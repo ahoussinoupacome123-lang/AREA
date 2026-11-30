@@ -1,0 +1,20 @@
+:root { color-scheme: light dark; --ok: #1a7f37; --ko: #b42318; --line: #d0d7de; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; display: grid; place-items: start center; padding: 2rem 1rem; }
+main { width: 100%; max-width: 34rem; }
+h1 { font-size: 1.25rem; margin: 0 0 .25rem; }
+p.sub { margin: 0 0 1.5rem; opacity: .7; font-size: .9rem; }
+label { display: block; font-weight: 600; font-size: .85rem; margin-bottom: .35rem; }
+input { width: 100%; padding: .55rem .7rem; font: inherit; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; }
+button { margin-top: 1rem; padding: .55rem 1.1rem; font: inherit; font-weight: 600; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; background: transparent; color: inherit; }
+button[disabled] { opacity: .5; cursor: progress; }
+.result { margin-top: 1.5rem; padding: 1rem; border: 1px solid var(--line); border-radius: 6px; }
+.result[data-state="ok"] { border-color: var(--ok); }
+.result[data-state="ko"] { border-color: var(--ko); }
+.verdict { font-weight: 600; margin: 0 0 .5rem; }
+.verdict[data-state="ok"] { color: var(--ok); }
+.verdict[data-state="ko"] { color: var(--ko); }
+pre { margin: 0; font-size: .85rem; white-space: pre-wrap; word-break: break-all; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: .25rem 1rem; margin: .75rem 0 0; font-size: .85rem; }
+dt { opacity: .7; }
+dd { margin: 0; font-variant-numeric: tabular-nums; }

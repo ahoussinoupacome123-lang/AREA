@@ -32,3 +32,6 @@ logs/
 
 # Claude Code personal overrides
 .claude/settings.local.json
+
+# PoC build output
+frontend/poc/*/dist/
