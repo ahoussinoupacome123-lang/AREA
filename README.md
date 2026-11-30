@@ -25,6 +25,9 @@ workflows that run on their own.
 
 | Path | What it holds |
 | ---- | ------------- |
+| `frontend/` | Web client. Working notes in [frontend/docs/frontend.md](frontend/docs/frontend.md) |
+| `backend/` | Application server. Working notes in [backend/docs/backend.md](backend/docs/backend.md) |
+| `mobile/` | Android client. Working notes in [mobile/docs/mobile.md](mobile/docs/mobile.md) |
 | `spikes/` | Three timeboxed backend spikes and the comparison of how far each one got |
 | `decision/` | The weighted decision matrix and the stack recommendation |
 | `docs/tech-selection/` | One selection document per layer: front-end, back-end, persistence |
