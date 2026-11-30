@@ -14,8 +14,26 @@ workflows that run on their own.
 
 ## Team
 
-| Member | Main responsibility for the Plan milestone |
-| ------ | ------------------------------------------ |
+### Component ownership
+
+| Component | Owner | Also working on it | Source |
+| --------- | ----- | ------------------ | ------ |
+| Web client | Pacome | — | `frontend/` |
+| Application server | Moses | Alexis — persistence and data model | `backend/` |
+| Android client | Murchid | — | `mobile/` |
+
+Two people are on the server because all the business logic lives there:
+autonomous hooks, the workflow engine, OAuth2, the OpenAPI contract and service
+discovery.
+
+> **Owner does not mean alone.** An owner is the person who answers when a
+> question is asked about that component. Every member must still be able to
+> explain the whole architecture — the evaluation is individual.
+
+### Plan milestone deliverables
+
+| Member | Responsible for |
+| ------ | --------------- |
 | Pacome | Front-end selection, project management method and tools, README |
 | Moses | Back-end selection, distance travelled, stack recommendation |
 | Murchid | Third spike, weighted matrix, moving WBS, bootstrap catch-up |
