@@ -45,10 +45,10 @@ discovery.
 | ---- | ------------- |
 | `frontend/` | Web client source. Its technology choice is in `docs/tech-selection/frontend.md` |
 | `backend/` | Application server source. Its technology choice is in `docs/tech-selection/backend.md` |
-| `mobile/` | Android client source |
+| `mobile/` | Android client source. Its technology choice is in `docs/tech-selection/mobile.md` |
 | `spikes/` | Three timeboxed backend spikes and the comparison of how far each one got |
 | `decision/` | The weighted decision matrix and the stack recommendation |
-| `docs/tech-selection/` | One selection document per layer: front-end, back-end, persistence |
+| `docs/tech-selection/` | One selection document per layer: front-end, back-end, persistence, mobile |
 | `docs/features-selection.md` | The additional features chosen from the catalogue, with an owner each |
 | `docs/architecture-questions.md` | One significant architecture question per member |
 | `docs/process.md` | The project management method and the tools, and why they were chosen |
