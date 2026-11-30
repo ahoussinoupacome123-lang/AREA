@@ -4,13 +4,14 @@ An automation platform inspired by IFTTT and Zapier: an application server, a we
 client and an Android client. A user connects third-party services, then builds
 workflows that run on their own.
 
-> **Status: Milestone 1 — Plan.** No product code yet. This repository currently
-> holds the investigation, the decisions and the planning that the Plan defence
-> is evaluated on.
+> **Status: Milestone 1 — Plan (defence 02/12).** No product code yet. This
+> repository currently holds the investigation, the decisions and the planning
+> that the Plan defence is evaluated on.
 
 ## Planning
 
-**[Task split and day plan (Google Sheets)](https://docs.google.com/spreadsheets/d/1t2CYLSRqJYRAUSmKdV9rNjzard8Bkqdwa_uCdwHK23g/edit)**
+- **[Task split and day plan (Google Sheets)](https://docs.google.com/spreadsheets/d/1t2CYLSRqJYRAUSmKdV9rNjzard8Bkqdwa_uCdwHK23g/edit)**
+- **Board — AREA Delivery (GitHub Projects): _TODO: paste the board URL here_**
 
 ## Team
 
@@ -36,26 +37,99 @@ discovery.
 | ------ | --------------- |
 | Pacome | Front-end selection, project management method and tools, README |
 | Moses | Back-end selection, distance travelled, stack recommendation |
-| Murchid | Third spike, weighted matrix, moving WBS, bootstrap catch-up |
+| Murchid | Third spike, mobile selection, weighted matrix, moving WBS, bootstrap catch-up |
 | Alexis | Persistence selection, catalogue selection, project WBS |
 
-## Repository map
+## Document index
 
-| Path | What it holds |
-| ---- | ------------- |
-| `frontend/` | Web client source. Its technology choice is in `docs/tech-selection/frontend.md` |
-| `backend/` | Application server source. Its technology choice is in `docs/tech-selection/backend.md` |
-| `mobile/` | Android client source. Its technology choice is in `docs/tech-selection/mobile.md` |
-| `spikes/` | Three timeboxed backend spikes and the comparison of how far each one got |
-| `decision/` | The weighted decision matrix and the stack recommendation |
-| `docs/tech-selection/` | One selection document per layer: front-end, back-end, persistence, mobile |
-| `docs/features-selection.md` | The additional features chosen from the catalogue, with an owner each |
-| `docs/architecture-questions.md` | One significant architecture question per member |
-| `docs/process.md` | The project management method and the tools, and why they were chosen |
-| `docs/adr/` | Architecture decision records |
-| `planning/` | Work breakdown structures, MoSCoW, and the bootstrap exercises |
+### Decisions
 
-## Target product (for reference)
+| Document | What it answers |
+| -------- | --------------- |
+| [docs/tech-selection/frontend.md](docs/tech-selection/frontend.md) | Which web stack, and why |
+| [docs/tech-selection/backend.md](docs/tech-selection/backend.md) | Which server stack, and why |
+| [docs/tech-selection/persistence.md](docs/tech-selection/persistence.md) | Which database and data model, and why |
+| [docs/tech-selection/mobile.md](docs/tech-selection/mobile.md) | Which Android toolkit, and why |
+| [decision/matrix.md](decision/matrix.md) | The weighted matrix, scored individually, and where we disagreed |
+| [decision/RECOMMENDATION.md](decision/RECOMMENDATION.md) | The stack recommendation in 250–300 words |
+| [docs/adr/](docs/adr/) | Architecture decision records, each with an accepted negative consequence |
+
+### Investigation
+
+| Document | What it answers |
+| -------- | --------------- |
+| [spikes/README.md](spikes/README.md) | How the three timeboxed spikes were run |
+| [spikes/TARGET.md](spikes/TARGET.md) | The identical target all three had to reach |
+| [spikes/DISTANCE.md](spikes/DISTANCE.md) | What "distance travelled" means to us, and the comparison |
+| [frontend/poc/README.md](frontend/poc/README.md) | The front-end PoC: two candidates, measurements, and what they do not prove |
+
+### Planning
+
+| Document | What it answers |
+| -------- | --------------- |
+| [docs/process.md](docs/process.md) | Our method, our tools, and why we chose them |
+| [planning/project-wbs.md](planning/project-wbs.md) | Every task to the MVP: owner, duration, dependencies, critical path |
+| [planning/moscow-features.md](planning/moscow-features.md) | What we will not build this time, and what that costs |
+| [planning/moving-wbs.md](planning/moving-wbs.md) | The bootstrap WBS exercise |
+| [planning/birthday-plan.md](planning/birthday-plan.md) | The bootstrap planning exercise |
+
+### Scope and people
+
+| Document | What it answers |
+| -------- | --------------- |
+| [docs/features-selection.md](docs/features-selection.md) | The 8 catalogue points, with a reason and an owner each |
+| [docs/architecture-questions.md](docs/architecture-questions.md) | One significant architecture question per member |
+
+## Repository layout
+
+```
+frontend/   web client source · frontend/poc/ holds the exploratory code
+backend/    application server source
+mobile/     Android client source
+spikes/     three timeboxed backend spikes and their comparison
+decision/   weighted matrix and stack recommendation
+docs/       technology selections, ADRs, process, features, questions
+planning/   work breakdown structures and prioritisation
+```
+
+## Running the project
+
+> Not available yet. The stack is delivered at the **MVP milestone (16/12)**.
+> When it exists, the whole product must be reproducibly buildable and runnable
+> with Docker Compose, and must produce an installable Android application.
+> This section will state the exact commands and the resulting endpoints and
+> artifacts.
+
+```sh
+# TODO (MVP): docker compose up --build
+#   web client  -> http://localhost:<port>
+#   server API  -> http://localhost:<port>
+#   OpenAPI     -> http://localhost:<port>/<path>
+#   APK         -> <path to the built artifact>
+```
+
+### Running the front-end PoC today
+
+The only runnable code in the repository so far.
+
+```sh
+cd frontend/poc/react-vite   # or frontend/poc/vue-vite
+npm install
+npm run dev                  # http://localhost:5173  (vue: 5174)
+```
+
+It calls `GET /ping` on whatever server address you type in. The three backend
+spikes produce exactly such a server.
+
+### Checking a spike
+
+```sh
+./spikes/check.sh            # defaults to port 8080
+```
+
+Passes only when the body is exactly `{"status":"ok"}`.
+
+## Target product
 
 | Component | Role |
 | --------- | ---- |
@@ -63,21 +137,26 @@ discovery.
 | Web client | Where users build workflows. The builder is web only |
 | Android client | Where users list, enable, disable and monitor their workflows |
 
-The whole stack must be reproducibly buildable and runnable with Docker Compose,
-and must produce an installable Android application.
-
 ## Delivery quotas
 
 The group has 4 members, so `M = 4`:
 
-- `S >= 1 + M`, that is **at least 5 services**, at least half of them behind OAuth2
-- `A + R >= 2 * M + 2`, that is **at least 10** Actions and REActions combined
-- `D >= 2 * M`, that is **at least 8 catalogue points**
+- `S >= 1 + M` — **at least 5 services**, at least half of them behind OAuth2
+- `A + R >= 2 * M + 2` — **at least 10** Actions and REActions combined
+- `D >= 2 * M` — **at least 8 catalogue points**, fully delivered
 
-Quotas are counted on the less complete of the two clients.
+Quotas are counted on the **less complete** of the two clients.
+
+## Milestones
+
+| Milestone | Date | What must exist |
+| --------- | ---- | --------------- |
+| Plan | **02/12** | Technology selections, catalogue selection, one architecture question per member, task breakdown, method and tools |
+| MVP | **16/12** | Reproducibly deployable product, one workflow running end to end with a trigger, two REActions and a condition, first technical documentation, updated plan, visible progress on a third of the catalogue points |
+| Final | *(date)* | Complete product with every selected feature, accessibility audit, final planning, post-mortem, presentation |
 
 ## Contributing
 
-See [HOWTOCONTRIBUTE.md](HOWTOCONTRIBUTE.md) once the product code exists. It is
-required at the final milestone and explains how to add a Service, an Action, a
-REAction and a workflow node.
+`HOWTOCONTRIBUTE.md` is required at the final milestone and will explain how to
+extend Services, Actions, REActions and workflow nodes. It will be written once
+those abstractions exist.
