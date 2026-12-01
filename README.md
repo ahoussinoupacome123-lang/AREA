@@ -12,7 +12,7 @@ workflows that run on their own.
 
 - **[Whole-project plan — every task to the MVP and the final, with owner, duration, dependencies and the critical path](planning/project-wbs.md)**
 - **[Task split and day plan (Google Sheets)](https://docs.google.com/spreadsheets/d/1t2CYLSRqJYRAUSmKdV9rNjzard8Bkqdwa_uCdwHK23g/edit)**
-- **Board — AREA Delivery (GitHub Projects)** — day-to-day state of every task, with WIP limits *(link added when the board is created)*
+- **[Board — AREA Delivery (GitHub Projects)](https://github.com/orgs/EpitechPGE3-2026/projects/762)** — day-to-day state of every task, with WIP limits
 
 ## Team
 

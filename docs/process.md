@@ -83,7 +83,7 @@ you review something.
 | Need | Tool | Why this one |
 | ---- | ---- | ------------ |
 | Repository | GitHub — [`EpitechPGE3-2026/G-YEP-500-COT-5-1-area-9`](https://github.com/EpitechPGE3-2026/G-YEP-500-COT-5-1-area-9) | Imposed, and it is where the evaluation happens: only what is on `main` at the deadline is graded. A personal mirror exists for convenience, but it is **not** what is graded |
-| Board | **GitHub Projects — AREA Delivery**, on the Epitech repository *(URL added when the board is created; owner: Murchid)* | Issues, pull requests and the board are the same objects. A board that lives elsewhere drifts from the code within a week — and one on a personal account cannot be opened by the APEs |
+| Board | **[GitHub Projects — AREA Delivery](https://github.com/orgs/EpitechPGE3-2026/projects/762)**, owned by the Epitech organisation and linked to the repository | Issues, pull requests and the board are the same objects. A board that lives elsewhere drifts from the code within a week — and one on a personal account cannot be opened by the APEs |
 | Planning and task split | [Google Sheets](https://docs.google.com/spreadsheets/d/1t2CYLSRqJYRAUSmKdV9rNjzard8Bkqdwa_uCdwHK23g/edit) | Faster than issues for the day-by-day split, and shareable with the APEs. Linked from the README as required |
 | Chat | The group's WhatsApp | Already where the group talks. Decisions taken there must be written into the repository, because chat is not documentation |
 | CI | GitHub Actions | Required from the MVP: on every contribution, automation runs the linter, the tests and the build, and a failure is visible on that contribution |
