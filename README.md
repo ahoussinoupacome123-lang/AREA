@@ -12,9 +12,7 @@ workflows that run on their own.
 
 - **[Whole-project plan — every task to the MVP and the final, with owner, duration, dependencies and the critical path](planning/project-wbs.md)**
 - **[Task split and day plan (Google Sheets)](https://docs.google.com/spreadsheets/d/1t2CYLSRqJYRAUSmKdV9rNjzard8Bkqdwa_uCdwHK23g/edit)**
-- **Board — AREA Delivery (GitHub Projects):** being set up. Until its link is
-  here, the authoritative task breakdown is
-  [`planning/project-wbs.md`](planning/project-wbs.md) above.
+- **[Board — AREA Delivery (GitHub Projects)](https://github.com/users/ahoussinoupacome123-lang/projects/2)** — day-to-day state of every task, with WIP limits
 
 ## Team
 
