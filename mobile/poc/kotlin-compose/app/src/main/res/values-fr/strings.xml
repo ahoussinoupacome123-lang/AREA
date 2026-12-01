@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">AREA PoC Kotlin</string>
+    <string name="server_address">Adresse du serveur</string>
+    <string name="ping">Ping</string>
+</resources>
