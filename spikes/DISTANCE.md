@@ -58,6 +58,29 @@ review (T32).
 | Why this length | Long enough for someone who has never used the language to install a toolchain, read a "getting started" and reach a server; short enough to run the three spikes in parallel in one morning and leave the afternoon for the matrix and the selection documents, which the Plan defence (02/12) is evaluated on. |
 | Was it respected on all three | Yes, by a wide margin: the first recorded runs reached the target in about one minute. **That is itself a warning:** a minute does not test a human learning curve. Go and NestJS are being re-run by hand with a timer, and their times will replace the current figures. |
 
+## A limit of this comparison, stated before anyone asks
+
+The exercise asks for three technologies **nobody in the team has already
+shipped something with**. That holds for the three *frameworks*: none of us had
+written a NestJS, Gin-less Go or FastAPI server before. It does **not** hold for
+one of the three *languages*: members of the team have already used Node.js and
+TypeScript on other projects, while Go and Python were new to everyone.
+
+We say it here rather than let it be found. Two consequences we accept:
+
+- **The familiarity criterion is not neutral.** NestJS scores highest on it in
+  `../decision/matrix.md`, and part of that score comes from the language, not
+  the framework. Anyone reading our matrix should know which part they are
+  looking at.
+- **The "distance travelled" is not measured from the same starting line.** The
+  NestJS run started with a known toolchain (`npm`, `tsc`) already understood,
+  where Go and Python runs started from zero. That favours NestJS on install
+  time and penalises nothing else, so it does not change the ranking on the
+  weight-3 criteria, which are about what the running server does.
+
+What we would do differently: pick the three technologies **by language** first,
+and only then by framework.
+
 ## Comparison
 
 | | Spike 1: NestJS 12 (TypeScript) | Spike 2: Go 1.26, `net/http` | Spike 3: FastAPI 0.165 (Python) |
