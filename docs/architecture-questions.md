@@ -78,11 +78,53 @@ final say at save time, whatever the browser believed.
 
 **Question:**
 
+How does the Android client log a user in through an external identity provider
+(OIDC), and keep that session safely on the phone, when the application
+server's address is only known at runtime because the user types it in?
+
 **Why it matters for AREA:**
+
+The subject asks for three things that pull against each other on mobile:
+
+- **Login through OIDC must work from the phone**, not only from the browser.
+- **The server address is configurable** in the app. A provider such as Google
+  or GitHub only redirects to a callback URL registered in advance, and it will
+  not accept whatever LAN address the user typed (`http://192.168.1.20:8080`).
+  So the redirect cannot simply point at "the server", wherever it is.
+- **The app holds no business logic and no third-party secret.** Delegated
+  OAuth2 tokens for Gmail, GitHub and the others must stay on the server. The
+  phone should only ever hold its own session with our server.
+
+Getting the return trip wrong is a security bug, not a usability one: a custom
+URL scheme such as `area://callback` can be claimed by another app on the same
+phone, which then receives the authorization code. And a session token stored
+in plain `SharedPreferences` can be read from a device backup.
 
 **How I intend to investigate it:**
 
+- In the mobile PoCs of `docs/tech-selection/mobile.md` (Kotlin + Compose,
+  Flutter, React Native), open the login page in the system browser (Custom
+  Tabs) and come back to the app through a redirect. Record how much code each
+  toolkit needs and which library it relies on.
+- Register a test OAuth app with Google and GitHub, and record which redirect
+  URIs each provider accepts: custom scheme, `localhost`, private IP address.
+- With Moses, compare two flows:
+  1. **The app talks to the provider directly** with PKCE, then sends the result
+     to our server.
+  2. **The server runs the whole OIDC flow** and hands the app a one-time code
+     through the app's redirect, which the app exchanges for its own session.
+- Store a session token with each toolkit's secure storage (Android Keystore
+  behind it) and check, through `adb backup` or the app's data folder, whether
+  it can be read in clear.
+
 **What evidence would settle it:**
+
+- An APK that completes a login against the Docker Compose stack, with the
+  server address set to the laptop's LAN IP.
+- A callback replayed or sent with a wrong `state` is rejected, from the phone.
+- The session token cannot be read in clear from the device's storage.
+- A short table of the redirect URIs each provider accepted, which decides
+  between the two flows above.
 
 ---
 
