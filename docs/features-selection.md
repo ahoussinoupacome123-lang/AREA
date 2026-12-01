@@ -1,9 +1,10 @@
 # Additional features selection
 
 - **Owner:** Alexis
-- **Date:** *(YYYY-MM-DD)*
-- **Detailed criteria:** `area-additional_features.pdf`
-- **Security evidence template:** `area-security_evidence.pdf` — **required** if any `SEC-*` feature is selected
+- **Date:** 2026-11-30
+- **Status:** Proposal — to be validated by the whole team before the Plan defence (02/12)
+- **Detailed criteria:** `area-additional_features.pdf` (v6.4.0)
+- **Security evidence template:** `area-security_evidence.pdf` — **required**, because three `SEC-*` features are selected
 
 ## Quota
 
@@ -11,52 +12,155 @@ The group has 4 members, so `M = 4` and we must select **`D >= 8` points**.
 
 | | Value |
 | --- | --- |
-| Points selected | *(fill in)* |
+| Points selected | **12** |
 | Required | 8 |
-| Families covered | *(fill in — AI, ENG, SEC, SYS)* |
+| Margin | 4 points: losing any **two** features (at most 2 + 2 points) still leaves us at 8 |
+| Families covered | ENG, SEC, SYS (AI deliberately not taken, see below) |
 
 ## Our selection
 
 | Id | Topic | Points | Owner | Why we chose it (learning rationale) |
 | -- | ----- | ------ | ----- | ------------------------------------ |
-| | | | | |
-| | | | | |
-| | | | | |
-| | | | | |
-| **Total** | | | | |
+| ENG-EXT | Extensible connectors | 2 | Moses | The engine has to receive at least 5 services and 10 Actions/REActions written by several people. A common node interface that registers itself is what lets connectors be added in parallel without touching the engine. It also feeds `HOWTOCONTRIBUTE.md` and the discovery endpoint, which are required anyway. |
+| ENG-ADR | Architecture decision records | 1 | Moses | We already started the practice (`docs/adr/0001`). The final defence asks each member to defend one decision, and ADRs are where that evidence lives. |
+| SEC-CRYPTO | Encryption at rest | 2 | Alexis | The common base requires us to store delegated OAuth2 tokens for unattended hooks. Those tokens are the most sensitive data in the product. Encrypting them belongs to the persistence design Alexis owns. |
+| SYS-BACKUP | Backup and restore | 2 | Alexis | It is also a persistence concern: schedule, restore script, worst-case data loss. One of its criteria (tokens in backups are protected) comes directly from SEC-CRYPTO. |
+| SEC-AUTH | Authentication hardening | 2 | Murchid | The subject requires OIDC and OAuth2 on **both** clients. This feature requires demonstrating the protections on the **mobile** login specifically: the OAuth redirect back into the app and authorization code interception. That is the riskiest part of the Android client. The server-side rate limiting is done with Moses. |
+| SEC-DEPS | Dependency scanning | 1 | Pacome | Three codebases with three dependency trees, two of them JavaScript-heavy. The scan runs in the CI that the MVP already requires on every contribution, so it extends work we must do anyway. |
+| ENG-RETRY | Retries and idempotency | 2 | Murchid (with Moses) | Our services are third-party APIs that fail transiently, and the subject asks for a product that "survives its own failures". A REAction that sends a message must not send it four times on retry. It also gives Murchid real server-side work, so the mobile owner understands the engine behind what the app displays. |
+| **Total** | | **12** | | |
+
+Points per member: Moses 3 · Alexis 4 · Murchid 4 · Pacome 1. Pacome also carries the whole web client, including the builder, i18n and WCAG AA, which is the heaviest client workload.
 
 ## Why this selection and not a cheaper one
 
-*(The subject asks you to choose **against your group's weaknesses rather than
-for comfort**, and across several domains when possible. Say which weakness each
-feature targets.)*
+The subject asks us to choose **against our weaknesses rather than for comfort**, and across several domains.
 
 | Feature | Weakness it targets | Who grows from it |
 | ------- | ------------------- | ----------------- |
-| | | |
+| ENG-EXT | *(to confirm as a team — e.g. designing a stable interface that others implement)* | Moses, and every connector author |
+| ENG-ADR | *(to confirm — e.g. writing down reasons before arguing them orally)* | Everyone |
+| SEC-CRYPTO | *(to confirm — e.g. no prior practice of authenticated encryption and key management)* | Alexis |
+| SYS-BACKUP | *(to confirm — e.g. never restored a database under pressure)* | Alexis |
+| SEC-AUTH | *(to confirm — e.g. OAuth2/OIDC flows on a native client)* | Murchid, Moses |
+| SEC-DEPS | *(to confirm — e.g. supply-chain security, CI pipelines)* | Pacome |
+| ENG-RETRY | *(to confirm — e.g. failure handling and idempotent side effects)* | Murchid, Moses |
+
+> Each member fills in their own row: the weakness must be real and personal,
+> otherwise it cannot be defended.
+
+## Synergies we are counting on
+
+- **SEC-CRYPTO → SYS-BACKUP:** the "tokens in backups are protected" criterion of SYS-BACKUP is satisfied by SEC-CRYPTO, because the dump contains only ciphertext.
+- **ENG-EXT → common base:** the `about.json` / discovery criterion and `HOWTOCONTRIBUTE.md` are required by the subject anyway.
+- **SEC-DEPS → MVP CI:** the scanner is one more job in the pipeline that runs lint, tests and build.
+- **ENG-ADR → final defence:** each member's individual decision becomes one ADR.
+- **ENG-RETRY → persistence and demo:** the dead letter store and the idempotency keys live in the database Alexis designs. Bounded retries also make the live demo more robust against flaky third parties.
 
 ## Features we considered and rejected
 
 | Id | Why we did not take it |
 | -- | ---------------------- |
-| | |
+| AI-NODE, AI-EVAL, AI-PROMPT, AI-GUARD, AI-MULTIMODAL | No workflow we plan has a real use for a language model yet, and the subject warns against features with no concrete use. AI-EVAL also requires AI-NODE (5 points stacked on one domain). |
+| AI-REVIEW | Suspended runs that survive a restart are attractive, but they add a third workflow state machine on top of the MVP engine. We may revisit it at the MVP if the engine is ahead. |
+| ENG-ASYNC (3) | It requires a broker and a separate worker. That is valuable, but it is a 3-point infrastructure bet before we have a single running workflow. |
+| ENG-TEMPLATES (3) | Export/import with re-binding of subscriptions is a large web feature on top of the builder, which already loads the web client. |
+| ENG-ADMIN (2) | Useful, but no user need is identified for an admin area in our demo scenario. |
+| SEC-GDPR (2) | Overlaps with our persistence work, but export, deletion and backup semantics on top of SYS-BACKUP would concentrate too much on one member. |
+| SEC-SSRF (2) | We have no user-supplied URL feature planned (no generic HTTP/webhook REAction). We revisit it if we add one, because SSRF then becomes a real risk. |
+| SEC-THREAT (3) | It requires playing a full attack chain with implemented detection. That is too costly next to three other SEC features that each need security evidence. |
+| SYS-HEALTH (1) | Cheap. It is the second substitute if we need one extra point at the MVP. |
+| SYS-K8S (3) | Nobody has a cluster available for the defence, and Docker Compose already covers the reproducibility requirement. |
+| SYS-OBS (3) | Its run records overlap with the execution history the mobile client must show. It is attractive, but 3 points with a provisioned dashboard is a risk for this team size. |
+| SYS-RELEASE (2) | It requires an image registry and automatic rollback, on top of the CI we still have to build. |
+| SYS-SECRETS (1) | Partly done by good practice anyway (`.env.example`, `.gitignore` already excludes `.env`). It is kept as a cheap fallback. |
+
+**Fallback order if a feature proves too hard at the MVP:** SYS-HEALTH (1), then SYS-SECRETS (1).
 
 ## Acceptance criteria tracking
 
-*(A feature is delivered **only when all of its acceptance criteria can be
-observed**. An unfinished feature is worth zero points. List the criteria from
-the catalogue document here, so that at the final defence you can point at where
-each one is observable.)*
+A feature is delivered **only when all of its acceptance criteria can be observed**. An unfinished feature is worth zero points.
 
-### *(Feature id)*
+### ENG-EXT — Extensible connectors (Moses)
 
 | Acceptance criterion | Where it can be observed | Status |
 | -------------------- | ------------------------ | ------ |
-| | | Not started |
+| Node implementations respect a common, documented interface covering validation and execution | | Not started |
+| Node types register at start up, isolated from workflow execution logic, with no dynamic loading of third party code | | Not started |
+| Adding the last node type did not change the engine: its commit touches only the new node and its registration | | Not started |
+| `HOWTOCONTRIBUTE.md` contains a reproducible procedure, and a trivial node type is added from it during the defence | | Not started |
+| A new Action or REAction appears in `about.json` without a second hard coded catalogue nor a change to the payload shape | | Not started |
+
+### ENG-ADR — Architecture decision records (Moses)
+
+| Acceptance criterion | Where it can be observed | Status |
+| -------------------- | ------------------------ | ------ |
+| At least three significant ADRs are committed, one of them about the workflow engine, each saying why it deserved a record | `docs/adr/` | Not started (0001 is about the practice itself, not a significant decision) |
+| Each gives context, real alternatives, decision and accepted consequences | `docs/adr/template.md` | Template ready |
+| Rejected alternatives are rejected for this project, not declared universally bad | | Not started |
+| Records are dated and carry a status, and superseded decisions point to their replacement | | Not started |
+| Any group member can say what the product would look like under a rejected option the evaluator picks | rehearsal | Not started |
+
+### SEC-CRYPTO — Encryption at rest (Alexis)
+
+| Acceptance criterion | Where it can be observed | Status |
+| -------------------- | ------------------------ | ------ |
+| The group shows what a database dump exposed before encryption and identifies the sensitive data | security evidence note | Not started |
+| Third party tokens are encrypted at rest with an authenticated cipher, and the evaluator reads ciphertext in the database | | Not started |
+| The key lives outside the source, the repository and the database, and its provisioning is documented | | Not started |
+| No token, in clear or encrypted, appears in the logs of a full AREA run | | Not started |
+| Key rotation is documented, including what happens to data encrypted with the previous key | | Not started |
+| A tampered token is detected and refused when the evaluator alters one byte | | Not started |
+
+### SYS-BACKUP — Backup and restore (Alexis)
+
+| Acceptance criterion | Where it can be observed | Status |
+| -------------------- | ------------------------ | ------ |
+| Timestamped database backups run on a schedule and are stored outside the database container | | Not started |
+| A single documented command or script restores a backup | | Not started |
+| The evaluator destroys data and sees a successful restore, with the product working on the previous data | live demo | Not started |
+| The worst case data loss is stated and follows from the schedule | | Not started |
+| Third party tokens in backups are encrypted, or the documentation states what protects them | via SEC-CRYPTO | Not started |
+
+### SEC-AUTH — Authentication hardening (Murchid, with Moses)
+
+| Acceptance criterion | Where it can be observed | Status |
+| -------------------- | ------------------------ | ------ |
+| Accepted redirect targets follow an exact allow list, documented with who controls it, and a close but invalid target is rejected | | Not started |
+| An unsolicited or replayed callback is rejected, and the group explains what distinguishes the second attempt | | Not started |
+| Authorization code interception is mitigated, and the group explains the mechanism and its limits | | Not started |
+| The same protections are demonstrated on the mobile login, not only in the browser | | Not started |
+| Registration and authentication are rate limited with documented limits | | Not started |
+| Exceeding a limit returns the dedicated HTTP status and a retry signal, observed by replaying the attack loop used before the limit existed | | Not started |
+| A legitimate user is never locked out permanently, and the recovery behaviour is stated | | Not started |
+| Limited attempts are recorded with address and time but never with passwords, and at least two indicators of such an attack are documented | | Not started |
+
+### SEC-DEPS — Dependency scanning (Pacome)
+
+| Acceptance criterion | Where it can be observed | Status |
+| -------------------- | ------------------------ | ------ |
+| Dependency vulnerability scanning runs automatically on every contribution across the server and both clients | CI | Not started |
+| A stated severity threshold blocks contributions, shown in the automation history or provoked live with a known vulnerable dependency | CI history | Not started |
+| The current report is reachable, and the group explains its most severe open finding | | Not started |
+| Accepted findings record rationale and compensating measures | | Not started |
+| The group explains how a newly disclosed vulnerability reaches its attention | | Not started |
+
+### ENG-RETRY — Retries and idempotency (Murchid, with Moses)
+
+| Acceptance criterion | Where it can be observed | Status |
+| -------------------- | ------------------------ | ------ |
+| Failed nodes are retried automatically a bounded number of times with growing delays, stated before the evaluator provokes a failure | | Not started |
+| Retries do not require a broker (never requires ENG-ASYNC) | | Not started |
+| A side effecting REAction is protected against duplicate effects during retry, and the mechanism is explained | | Not started |
+| Exhausted work is retained in a dead letter store from which it can be inspected and replayed | | Not started |
+| The evaluator removes the cause of failure and replays a dead lettered run successfully | live demo | Not started |
+| The retry policy, attempts and delays are configuration | | Not started |
+| The group explains how retry, persistence and idempotence depend on each other in its architecture | | Not started |
+
+## Security evidence
+
+Each selected `SEC-*` feature gets one evidence note following `area-security_evidence.pdf`: feature and claim, attack scenario, reproduction, observed evidence, protection, verification, limits. Planned location: `docs/security/<feature-id>.md`.
 
 ## Revision policy
 
-This selection is justified at the **Plan**, may be revised **once** at the
-**MVP**, and is **frozen** afterwards. If a feature turns out to be significantly
-harder than estimated, the local manager must be told **while the selection can
-still change**, and it must be mentioned again in the post-mortem.
+This selection is justified at the **Plan**, may be revised **once** at the **MVP**, and is **frozen** afterwards. If a feature turns out to be significantly harder than estimated, the local manager must be told **while the selection can still change**, and it must be mentioned again in the post-mortem.
