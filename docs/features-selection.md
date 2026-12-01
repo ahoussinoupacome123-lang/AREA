@@ -42,9 +42,9 @@ The subject asks us to choose **against our weaknesses rather than for comfort**
 | ENG-ADR | *(to confirm — e.g. writing down reasons before arguing them orally)* | Everyone |
 | SEC-CRYPTO | *(to confirm — e.g. no prior practice of authenticated encryption and key management)* | Alexis |
 | SYS-BACKUP | *(to confirm — e.g. never restored a database under pressure)* | Alexis |
-| SEC-AUTH | *(to confirm — e.g. OAuth2/OIDC flows on a native client)* | Murchid, Moses |
+| SEC-AUTH | Nobody in the team has secured an OAuth2/OIDC flow on a native client: redirect interception, PKCE, replayed callbacks, rate-limited login. It is the same problem as Murchid's architecture question | Murchid, Moses |
 | SEC-DEPS | *(to confirm — e.g. supply-chain security, CI pipelines)* | Pacome |
-| ENG-RETRY | *(to confirm — e.g. failure handling and idempotent side effects)* | Murchid, Moses |
+| ENG-RETRY | We have never designed a retry that does not repeat its side effect: idempotency keys, growing delays, and a dead-letter store that can be replayed | Murchid, Moses |
 
 > Each member fills in their own row: the weakness must be real and personal,
 > otherwise it cannot be defended.
