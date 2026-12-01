@@ -62,15 +62,68 @@ final say at save time, whatever the browser believed.
 
 ---
 
-## Moses
+## Moïse
+
+> **Proposed — make it your own before the defence.** Same rule as above: this
+> question comes from the component I own (the server: hooks and engine), and
+> I must be able to defend it alone.
 
 **Question:**
 
+How does a hook detect an Action **exactly once**: how is an occurrence
+identified, how is polling scheduled, and what is persisted so that a server
+restart, a slow third-party API or two overlapping polls never turn the same
+mail, issue or file into a second workflow run — nor silently lose one?
+
 **Why it matters for AREA:**
+
+The subject says it in one line — "hooks must avoid treating the same
+occurrence as a new event indefinitely" — and leaves the design to us, as a
+decision to document and defend. It is the part of the server that runs with
+nobody watching:
+
+- **Most services only offer polling.** Webhooks need a public URL that a
+  Docker Compose stack on a laptop does not have. So the server asks each API
+  "what is new since last time?", and "since last time" must survive a restart.
+- **Providers identify events differently.** Gmail gives message ids, GitHub
+  gives issue numbers and `updated_at`, a calendar gives events that change.
+  A timestamp cursor alone misses events with the same second, or replays them
+  after a clock skew.
+- **A duplicate is a visible bug.** If "new issue" fires twice, the user gets
+  two Discord messages. That ties straight into ENG-RETRY, which I share with
+  Murchid: a retry must not look like a new event, and a new event must not be
+  swallowed as a retry.
+- **Many users × many workflows.** Polling every workflow every few seconds
+  hits API rate limits; one poll per (user, service, Action) shared by several
+  workflows changes the data model.
 
 **How I intend to investigate it:**
 
+1. `docs/services.md` already writes "Polling, dedup on `message_id`" (and
+   similar) for each Action. For each one, check what the API really offers:
+   webhook, `since` cursor, stable ids, ETag, and its rate limit. For
+   `github.issue_assigned`, decide what "the same occurrence" means when an
+   issue is unassigned then reassigned.
+2. Compare three ways to identify an occurrence: a cursor per hook (last
+   timestamp or id), a table of seen event ids with a unique key (Alexis's
+   persistence PoC already showed `ON CONFLICT DO NOTHING` refusing a
+   duplicate), and both together.
+3. Prototype in NestJS: a `@nestjs/schedule` poller against a fake service
+   that returns the same event twice, events with identical timestamps, and
+   that is killed between "event detected" and "run recorded".
+4. Decide what is written in the same transaction as the run, so a crash in
+   between leads to a replay that is caught, not to a loss.
+
 **What evidence would settle it:**
+
+- A test where the fake service returns the same occurrence on three polls
+  and exactly one run is recorded.
+- A test where the server is stopped mid-poll and restarted: no duplicate run
+  and no missed event.
+- A measured number of API calls per minute for N workflows on one service,
+  compared with that service's rate limit.
+- An ADR (planned 0004, workflow engine and hooks) recording the chosen
+  identification scheme, the rejected one and its cost.
 
 ---
 

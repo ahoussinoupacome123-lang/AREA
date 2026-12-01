@@ -4,8 +4,7 @@
 - **Options:** the three back-end spikes in [`../spikes/`](../spikes/)
   - **A: Python + FastAPI** ([`spikes/fastapi/`](../spikes/fastapi/SPIKE.md))
   - **B: Go, standard library** ([`spikes/go/`](../spikes/go/SPIKE.md))
-  - **C: Moses's spike** (`spikes/spike-1/`, not pushed yet; its column stays
-    empty until it is)
+  - **C: TypeScript + NestJS** ([`spikes/nestjs/`](../spikes/nestjs/SPIKE.md))
 
 ## Protocol
 
@@ -36,7 +35,7 @@ Maximum weighted total: 5 × 14 = **70**.
 
 ### Murchid
 
-| Criterion | Weight | A: FastAPI | B: Go | C: Moses's spike |
+| Criterion | Weight | A: FastAPI | B: Go | C: NestJS |
 | --------- | ------ | ---------- | ----- | ---------------- |
 | OpenAPI contract | 3 | 5 | 2 | |
 | Hooks running in the background | 3 | 3 | 5 | |
@@ -60,7 +59,7 @@ Why, in one line per score that is not obvious:
 
 ### Pacome
 
-| Criterion | Weight | A: FastAPI | B: Go | C: Moses's spike |
+| Criterion | Weight | A: FastAPI | B: Go | C: NestJS |
 | --------- | ------ | ---------- | ----- | ---------------- |
 | OpenAPI contract | 3 | | | |
 | Hooks running in the background | 3 | | | |
@@ -70,21 +69,33 @@ Why, in one line per score that is not obvious:
 | Docker packaging | 1 | | | |
 | **Weighted total** | | | | |
 
-### Moses
+### Moïse
 
-| Criterion | Weight | A: FastAPI | B: Go | C: Moses's spike |
-| --------- | ------ | ---------- | ----- | ---------------- |
-| OpenAPI contract | 3 | | | |
-| Hooks running in the background | 3 | | | |
-| Security defaults | 3 | | | |
-| OAuth2/OIDC and PostgreSQL libraries | 2 | | | |
-| Team familiarity | 2 | | | |
-| Docker packaging | 1 | | | |
-| **Weighted total** | | | | |
+| Criterion | Weight | A: FastAPI | B: Go | C: NestJS |
+| --------- | ------ | ---------- | ----- | --------- |
+| OpenAPI contract | 3 | 5 | 2 | 4 |
+| Hooks running in the background | 3 | 3 | 5 | 5 |
+| Security defaults | 3 | 3 | 4 | 2 |
+| OAuth2/OIDC and PostgreSQL libraries | 2 | 5 | 4 | 5 |
+| Team familiarity | 2 | 3 | 2 | 3 |
+| Docker packaging | 1 | 3 | 5 | 3 |
+| **Weighted total** | | **52** | **50** | **52** |
+
+Why, in one line per score that is not obvious (evidence in
+[`spikes/DISTANCE.md`](../spikes/DISTANCE.md) and
+[`docs/tech-selection/backend.md`](../docs/tech-selection/backend.md)):
+
+- **OpenAPI:** NestJS served a spec and a UI, but `/ping` had an empty body
+  schema until a DTO class is declared; FastAPI's was empty too, but one return
+  type fixes it. Hence 5 against 4.
+- **Hooks:** `@nestjs/schedule` ran next to the HTTP server in the NestJS
+  probe; FastAPI needs a scheduler nobody ran.
+- **Security:** NestJS sends `X-Powered-By: Express` and pulls 98 packages for
+  one route. It does have default header/request timeouts, which Go lacks.
 
 ### Alexis
 
-| Criterion | Weight | A: FastAPI | B: Go | C: Moses's spike |
+| Criterion | Weight | A: FastAPI | B: Go | C: NestJS |
 | --------- | ------ | ---------- | ----- | ---------------- |
 | OpenAPI contract | 3 | | | |
 | Hooks running in the background | 3 | | | |
@@ -108,11 +119,11 @@ discriminate.
 
 ## Consolidated result
 
-| Option | Pacome | Moses | Murchid | Alexis | Average |
+| Option | Pacome | Moïse | Murchid | Alexis | Average |
 | ------ | ------ | ----- | ------- | ------ | ------- |
-| A: FastAPI | | | 52 | | |
-| B: Go | | | 50 | | |
-| C: Moses's spike | | | | | |
+| A: FastAPI | | 52 | 52 | | |
+| B: Go | | 50 | 50 | | |
+| C: NestJS | | 52 | | | |
 
 **First reading (Murchid's scores only):** FastAPI and Go are two points apart.
 The decision will not come from the total but from the two weight-3 criteria

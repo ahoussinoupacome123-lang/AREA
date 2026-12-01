@@ -1,0 +1,21 @@
+{
+  "name": "spike-nestjs",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Spike T10: NestJS. Target: GET /ping -> {\"status\":\"ok\"} on $PORT (default 8080).",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.0.0",
+    "@nestjs/core": "^12.0.0",
+    "@nestjs/platform-express": "^12.0.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.0"
+  }
+}
