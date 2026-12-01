@@ -10,8 +10,8 @@ working or not.**
    something with**.
 2. Agree on **one single timebox** for all three, and write down *why that
    length* in `DISTANCE.md`.
-3. Rename `spike-1/`, `spike-2/` and `spike-3/` to the technology name, for
-   example `spikes/fastapi/`.
+3. Rename each `spike-N/` folder to the technology it tested, for example
+   `spikes/fastapi/`.
 4. Reach the same target in all three: see [TARGET.md](TARGET.md).
 5. The moment the timer rings, stop and fill in that spike's `SPIKE.md`
    immediately. Not tonight, not tomorrow.
