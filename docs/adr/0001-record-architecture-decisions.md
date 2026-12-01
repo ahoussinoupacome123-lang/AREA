@@ -3,7 +3,6 @@
 - **Status:** Accepted
 - **Date:** *(fill in)*
 - **Deciders:** Pacome, Moses, Murchid, Alexis
-- **Informed by:** `area-bootstrap.pdf`, section "Architecture decision records"
 
 ## Context
 

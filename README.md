@@ -37,7 +37,7 @@ discovery.
 | ------ | --------------- |
 | Pacome | Front-end selection, project management method and tools, README |
 | Moses | Back-end selection, distance travelled, stack recommendation |
-| Murchid | Third spike, mobile selection, weighted matrix, moving WBS, bootstrap catch-up |
+| Murchid | Third spike, mobile selection, weighted matrix |
 | Alexis | Persistence selection, catalogue selection, project WBS |
 
 ## Document index
@@ -70,7 +70,6 @@ discovery.
 | [docs/process.md](docs/process.md) | Our method, our tools, and why we chose them |
 | [planning/project-wbs.md](planning/project-wbs.md) | Every task to the MVP: owner, duration, dependencies, critical path |
 | [planning/moscow-features.md](planning/moscow-features.md) | What we will not build this time, and what that costs |
-| [planning/moving-wbs.md](planning/moving-wbs.md) | The bootstrap WBS exercise |
 
 ### Scope and people
 

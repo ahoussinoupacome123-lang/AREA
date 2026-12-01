@@ -5,7 +5,6 @@
 - **Status:** **proposed — confirm once the catalogue selection (T20) is settled.**
   The *Must have* bucket is not a judgement call: it is the common base the
   subject imposes. The other three are ours to argue about.
-- **Exercise:** `area-bootstrap.pdf`, "A party on a fixed budget"
 
 > Two rules make this work: the **won't have this time** bucket cannot be empty,
 > and everything dropped into it has to be **said out loud to the group**, not
@@ -100,8 +99,8 @@ harder than estimated.
 ## What this cost us
 
 *(Fill in after the group discusses it: which item was hardest to move into
-"won't have", and who argued for keeping it? The bootstrap debrief asks exactly
-this, and the honest answer is worth more than a tidy table.)*
+"won't have", and who argued for keeping it? The honest answer is worth more
+than a tidy table.)*
 
 ## When this gets revisited
 

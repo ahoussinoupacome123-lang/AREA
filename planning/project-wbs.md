@@ -2,9 +2,6 @@
 
 - **Owner:** Alexis
 - **Scope:** from today to the MVP defence on **16/12**, then to the final defence
-- **Exercise:** `area-bootstrap.pdf` — "Then do it again, on the weeks between
-  today and your own first deadline. The second one is always the one people get
-  wrong, and it is rarely because the project is harder."
 
 > The subject requires a task breakdown of the whole project **where every task
 > is actionable, scheduled, assigned and has its dependencies identified**, and

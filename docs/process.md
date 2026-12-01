@@ -34,10 +34,9 @@ for three days". WIP limits exist exactly for that: when a column is full, nobod
 may pull anything new, so the only way forward is to unblock what is already
 there.
 
-The bootstrap flatshare exercise taught us this, and the uncomfortable part was
-the point: the blocked column filling up while nobody may start anything new is
-the same discomfort this project produces in week three, except there it is
-silent.
+The uncomfortable part is the point: the blocked column filling up while nobody
+may start anything new makes visible the blockage that would otherwise stay
+silent until week three.
 
 **What we rejected:**
 
