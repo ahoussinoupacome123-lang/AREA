@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -41,7 +42,7 @@ fun PingScreen() {
     var result by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
 
-    Column(Modifier.padding(16.dp)) {
+    Column(Modifier.safeDrawingPadding().padding(16.dp)) {
         OutlinedTextField(
             value = address,
             onValueChange = { address = it },
