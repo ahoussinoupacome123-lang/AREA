@@ -1,0 +1,81 @@
+# Output of ./poc/persistence/run.sh — 2026-11-30, Docker 29.8.2
+##### S0 security default: Postgres image without a password
+Error: Database is uninitialized and superuser password is not specified.
+
+##### PostgreSQL 17
+=== T1 save a workflow: trigger + condition + 4 reactions, in one transaction
+ nodes_saved 
+-------------
+           6
+(1 row)
+
+=== T2 node pointing to a workflow that does not exist (expect: rejected by FK)
+=== T3 node with an unknown kind (expect: rejected by CHECK)
+psql:/poc/postgres.sql:60: ERROR:  insert or update on table "nodes" violates foreign key constraint "nodes_workflow_id_fkey"
+psql:/poc/postgres.sql:63: ERROR:  new row for relation "nodes" violates check constraint "nodes_kind_check"
+=== T4 the hook sees the same mail twice (expect: 1 then 0 rows inserted)
+  result   
+-----------
+ new event
+(1 row)
+
+ result 
+--------
+(0 rows)
+
+=== T5 a save fails halfway (expect: rollback, still 1 workflow)
+psql:/poc/postgres.sql:72: ERROR:  new row for relation "nodes" violates check constraint "nodes_kind_check"
+ workflows 
+-----------
+         1
+(1 row)
+
+=== T6 query inside node config (jsonb): workflows triggered by mails from billing@
+        name         
+---------------------
+ Invoice mail triage
+(1 row)
+
+=== T7 delete the user (expect: tokens, workflows, nodes, events all gone)
+ orphan_tokens | orphan_workflows 
+---------------+------------------
+             0 |                0
+(1 row)
+
+
+##### MongoDB 8.0
+=== S1 security default: anonymous client lists databases
+admin, config, local
+=== T1 save a workflow with embedded nodes (one document)
+true
+=== T2 workflow pointing to a user that does not exist (no FK in Mongo)
+true
+=== T3 node with an unknown kind, no $jsonSchema validator
+1
+=== T4a hook sees a mail
+true
+=== T4b hook sees the same mail again (expect: duplicate key)
+ERROR: undefined E11000 duplicate key error collection: area.hook_events index: workflow_id_1_external_id_1 dup key: { workflow_id: 1, external_id: "gmail:18c2f" }
+=== T5 multi-document transaction on the default single-node deployment
+ERROR: undefined This MongoDB deployment does not support retryable writes. Please add retryWrites=false to your connection string.
+=== T6 query inside node config
+[
+  {
+    name: 'Invoice mail triage'
+  }
+]
+=== T7 delete the user: what remains?
+{
+  orphan_tokens: 1,
+  orphan_workflows: 1
+}
+
+##### T8 what a database dump reveals (motivation for SEC-CRYPTO)
+pg_dump   : ya29.FAKE-ACCESS-TOKEN-FOR-POC
+mongodump : ya29.FAKE-ACCESS-TOKEN-FOR-POC
+
+##### S2 resources after the run
+area-persistence-poc-mongo-1 99.49MiB / 14.64GiB
+area-persistence-poc-postgres-1 27.39MiB / 14.64GiB
+mongo:8.0 952MB
+postgres:17-alpine 298MB

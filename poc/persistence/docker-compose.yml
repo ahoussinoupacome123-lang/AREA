@@ -1,0 +1,15 @@
+# Persistence PoC: the two candidates side by side, ports bound to localhost only.
+# Mongo is started WITHOUT root credentials on purpose, to observe its default.
+name: area-persistence-poc
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POC_PG_PASSWORD:?set POC_PG_PASSWORD}
+      POSTGRES_DB: area
+    ports: ["127.0.0.1:55432:5432"]
+    volumes: ["./postgres.sql:/poc/postgres.sql:ro"]
+  mongo:
+    image: mongo:8.0
+    ports: ["127.0.0.1:57017:27017"]
+    volumes: ["./mongo.js:/poc/mongo.js:ro"]
