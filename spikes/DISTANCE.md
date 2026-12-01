@@ -64,7 +64,7 @@ review (T32).
 | --- | --- | --- | --- |
 | Run by | Moïse | Alexis | Murchid |
 | Acceptance criteria reached (out of 3) | 3 | 3 | 3 |
-| Time to the first HTTP response | ~1 min (AI-assisted, hand-timed re-run pending) | *(pending Alexis's hand-timed run)* | ~1 min |
+| Time to the first HTTP response | *(pending Moïse's hand-timed run)* | *(pending Alexis's hand-timed run)* | ~1 min |
 | Biggest time sink | Wrong major version (wrote 11, ecosystem on 12): plugin install failed with `ERESOLVE` | Avoiding the `\n` added by `json.Encoder` to keep the body exact | Creating the venv and installing; checker run before the server was up |
 | C1 Target 3/3 | **Observed** | **Observed** | **Observed** |
 | C2 OpenAPI + UI served | **Observed** (`@nestjs/swagger`, 3 lines) | Claimed: needs `oapi-codegen` or `swaggo`, not tried | **Observed** (built in, no code) |

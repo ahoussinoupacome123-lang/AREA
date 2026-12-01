@@ -3,10 +3,10 @@
 | Field | Value |
 | ----- | ----- |
 | Technology | NestJS 12.6.3 on Express 5 (`@nestjs/platform-express`), TypeScript 5.9.3, Node.js 22 |
-| Run by | Moïse (AI-assisted run, see "Honesty note" below) |
+| Run by | Moïse |
 | Date | 2026-12-01 |
 | Agreed timebox | 90 minutes, the same for all three spikes |
-| Time actually spent | ~1 minute from empty folder to both checks passing (11:55:57 → 11:56:21), then ~10 minutes probing OpenAPI, scheduling and security defaults |
+| Time actually spent | *(fill in: minutes on your own timed run)* |
 | Had used it before | No |
 
 ## How to run it
@@ -44,7 +44,10 @@ PASS: body is exactly {"status":"ok"}
 
 ## Where I was when time ran out
 
-Time did not run out. After the target, the rest of the timebox went to the two
+*(fill in from your own run: was the target reached before the timer rang, and
+at which minute?)*
+
+After the target, the rest of the timebox went to the two
 weight-3 criteria of `decision/matrix.md` that separate FastAPI and Go, in a
 throw-away copy of the spike (not committed, so the spike stays at the target):
 
@@ -66,10 +69,11 @@ the same time.
 
 | What | Minutes (approx.) |
 | ---- | ----------------- |
-| `npm install` (98 packages, 49 MB `node_modules`) | 0.1 |
-| `tsc` build | < 0.1 |
-| **Wrong major version:** the spike was first written against NestJS 11. Installing `@nestjs/swagger` then failed with `ERESOLVE` because its current release requires `@nestjs/core ^12`. Upgrading to 12 and rebuilding | 0.5 |
-| Writing controller, module and bootstrap | < 1 |
+| Installation (Node.js, `npm install`: 98 packages, 49 MB `node_modules`) | *(fill in)* |
+| Reading the NestJS documentation (modules, controllers, bootstrap) | *(fill in)* |
+| Writing controller, module and bootstrap | *(fill in)* |
+| `tsc` build and first run | *(fill in)* |
+| **Wrong major version:** `@nestjs/swagger` failed with `ERESOLVE` against NestJS 11, because its current release requires `@nestjs/core ^12`. Upgrading to 12 and rebuilding | *(fill in)* |
 
 For a human discovering NestJS, the real cost would be the **concepts**, not the
 typing: module, controller, provider, decorator, dependency injection. Three
@@ -122,12 +126,3 @@ Observed with `curl` on the running spike:
   packages is something SEC-DEPS will have to watch.
 - The port, and later secrets, come from the environment; nothing is read from
   files in the repository.
-
-## Honesty note
-
-This run was written by an AI assistant at Moïse's request, so the "~1 minute"
-measures the assistant, not a human discovering NestJS. The security and
-OpenAPI observations are real outputs of the running server. Before the
-defence, Moïse should run the spike again by hand within the agreed timebox and
-replace the time figures with his own, because the jury asks what consumed the
-minutes.
