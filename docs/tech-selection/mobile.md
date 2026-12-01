@@ -125,9 +125,32 @@ react-native   exit=0 time=771s
 -rw-r--r--  55475909  react-native.apk
 ```
 
-The APKs land in `mobile/poc/apks/` (not committed). **Not yet done:** running
-each APK on a phone or emulator against the FastAPI spike. The build proves the
-toolchain, not the network call.
+The APKs land in `mobile/poc/apks/` (not committed).
+
+### The Kotlin APK run on a real phone
+
+![The Kotlin PoC answering 200 {"status":"ok"} on an Android phone](../../mobile/poc/evidence/kotlin-ping-on-device.jpg)
+
+Installed on an Android phone, pointed at the FastAPI spike running on a
+laptop on the same Wi-Fi (`http://192.168.1.138:8080`), and the app answered
+`200 {"status":"ok"}`. This exercises the whole requirement at once: an
+installable APK, a **server address typed by the user**, and a call to a server
+discovered only at runtime.
+
+The screenshot also shows the interface in **French**, picked from the phone's
+own locale through `values-fr/strings.xml`, with no code: the two-language
+requirement works on a real device, not only in theory.
+
+**A real bug the device found, which the build never would have.** The first
+run failed with a connection error: the address field was drawn **behind the
+action bar**, so it could not be seen or edited, and the app kept the
+emulator-only default `10.0.2.2`. Fixed by dropping the action bar and applying
+`safeDrawingPadding()` — on `targetSdk 36` Android draws edge to edge, and an
+app that ignores window insets hides its own first input. Worth remembering for
+the real client, where the same mistake would hide a login field.
+
+**Not yet done:** the Flutter and React Native APKs have not been run on a
+device. Only the selected toolkit was verified end to end.
 
 Two problems met on the way, both now fixed in the script:
 
