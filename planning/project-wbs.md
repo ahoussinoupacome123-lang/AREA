@@ -1,92 +1,153 @@
 # AREA: work breakdown structure
 
 - **Owner:** Alexis
-- **Scope:** from today to the MVP defence on **16/12**, then to the final defence
+- **Date:** 2026-11-30
+- **Status:** Proposal, to be reviewed by the team before the Plan defence
+- **Scope:** the whole project: Plan (02/12), MVP (16/12), Final *(date to confirm)*
+- **Inputs:** subject, `docs/features-selection.md` (12 points), component ownership in `README.md`
 
-> The subject requires a task breakdown of the whole project **where every task
-> is actionable, scheduled, assigned and has its dependencies identified**, and
-> the plan must cover the common base, the selected features, documentation,
-> verification and the MVP deadline.
+> Every task is actionable, scheduled, assigned and has its dependencies
+> identified. Durations are in working days (d). One day = one member's day
+> on the project. Dates are working days (Mon–Fri).
 
 ## Milestones
 
 | Milestone | Date | What must exist |
 | --------- | ---- | --------------- |
 | Plan | 02/12 | Technology selections, feature selection, architecture questions, task breakdown, method and tools |
-| MVP | 16/12 | Reproducibly deployable product, one workflow running end to end with a trigger, two REActions and one condition, first technical documentation, updated plan, visible progress on a third of the catalogue points |
-| Final | *(date)* | Complete product with every selected feature, accessibility audit, final planning, post-mortem, presentation |
+| MVP | 16/12 | Reproducibly deployable product. One workflow running end to end with a trigger, two REActions and one condition. First technical documentation, updated plan. Observable progress on ≥ 1/3 of the catalogue points (≥ 4 of 12). |
+| Final | *(to confirm with the local manager)* | Complete product with every selected feature, accessibility audit, final planning, post-mortem, presentation |
 
-## Tasks
+## Phase 1 — Plan (30/11 → 02/12)
 
-| # | Task | Duration | Predecessors | Owner | Due | Milestone |
-| - | ---- | -------- | ------------ | ----- | --- | --------- |
-| | **Common base — server** | | | | | |
-| | Authentication: local username and password | | | | | MVP |
-| | Authentication: OIDC | | | | | |
-| | OAuth2 delegated access and credential storage | | | | | |
-| | Service / Action / REAction model | | | | | MVP |
-| | Workflow model: trigger, reaction, condition nodes | | | | | MVP |
-| | Structural validation at save time | | | | | MVP |
-| | Data passing between nodes (`{{ trigger.subject }}`) | | | | | MVP |
-| | Hook execution without a client open | | | | | MVP |
-| | Event deduplication | | | | | |
-| | Service discovery endpoint | | | | | MVP |
-| | OpenAPI description served, plus a browsable interface | | | | | MVP |
-| | **Common base — web client** | | | | | |
-| | Registration and login | | | | | MVP |
-| | Service subscription | | | | | |
-| | Workflow builder (web only) | | | | | MVP |
-| | Internationalisation, two languages | | | | | |
-| | WCAG AA accessibility | | | | | |
-| | **Common base — Android client** | | | | | |
-| | Configurable server address | | | | | MVP |
-| | List, enable, disable workflows | | | | | MVP |
-| | Execution history | | | | | |
-| | Internationalisation and accessibility | | | | | |
-| | **Infrastructure** | | | | | |
-| | Docker Compose: everything up with one command | | | | | MVP |
-| | APK build | | | | | MVP |
-| | CI: linter, tests and build on every contribution | | | | | MVP |
-| | **Connectors** — at least 5 services, half behind OAuth2 | | | | | |
-| | | | | | | |
-| | **Selected catalogue features** | | | | | |
-| | | | | | | |
-| | **Documentation** | | | | | |
-| | README.md | | | | | |
-| | HOWTOCONTRIBUTE.md | | | | | Final |
-| | Workflow model and failure semantics | | | | | MVP |
-| | Persistence model and important data structures | | | | | MVP |
-| | Accessibility audit report | | | | | Final |
-| | Post-mortem | | | | | Final |
+Tracked task by task in the [team sheet](https://docs.google.com/spreadsheets/d/1t2CYLSRqJYRAUSmKdV9rNjzard8Bkqdwa_uCdwHK23g/edit)
+(T01–T34). Its outputs feed phase 2:
+
+| # | Output | Owner | Due |
+| - | ------ | ----- | --- |
+| P1 | Back-end stack decided (`backend.md`, `RECOMMENDATION.md`) | Moses | 02/12 |
+| P2 | Front-end stack decided (`frontend.md`) | Pacome | 02/12 |
+| P3 | Mobile stack decided (`mobile.md`) | Murchid | 02/12 |
+| P4 | Persistence decided: PostgreSQL (`persistence.md`) | Alexis | 02/12 |
+| P5 | Feature selection validated (12 points) | Alexis | 02/12 |
+
+## Phase 2 — MVP (03/12 → 16/12)
+
+| # | Task | Dur. | Predecessors | Owner | Dates | Done when |
+| - | ---- | ---- | ------------ | ----- | ----- | --------- |
+| | **Foundations** | | | | | |
+| M1 | Server skeleton in the chosen stack, config from environment, `GET /ping` | 0.5 | P1 | Moses | 03/12 | Runs locally |
+| M2 | `docker-compose.yml`: server + PostgreSQL + web, one command to start | 1 | M1, P4 | Alexis | 03–04/12 | `docker compose up` serves the server and the web |
+| M3 | `.env.example` with every variable, secrets only from environment | 0.5 | M2 | Alexis | 04/12 | Fresh clone starts from the example file |
+| M4 | Web skeleton calling `GET /ping` through Compose | 0.5 | P2, M2 | Pacome | 04/12 | Page shows server status |
+| M5 | Android skeleton with configurable server address, builds an APK | 1 | P3 | Murchid | 03–04/12 | APK installs and pings the server |
+| M6 | CI: lint + tests + build for server, web, mobile on every pull request | 1 | M1, M4, M5 | Pacome | 07/12 | A failing check is visible on the PR |
+| M7 | SEC-DEPS: dependency scan job in the CI with a blocking severity threshold | 0.5 | M6 | Pacome | 08/12 | A known vulnerable dependency fails the PR |
+| | **Contract** | | | | | |
+| M8 | **OpenAPI v0 frozen**: auth, services/about, workflows CRUD, enable/disable, runs, error schema | 1 | M1 | Moses | 04–05/12 | Spec served + browsable UI. Clients can code against it. |
+| M9 | Discovery endpoint `about.json` schema (versioned) | 0.5 | M8 | Moses | 07/12 | Schema documented in the spec |
+| | **Persistence** | | | | | |
+| M10 | Schema v1 + migrations: users, service_connections, workflows, nodes, hook_events, runs | 1 | M2, M8 | Alexis | 05–07/12 | Migrations run on `compose up` |
+| M11 | Repository layer used by the server (no SQL in handlers) | 1 | M10 | Alexis | 08/12 | Server tests pass against a real DB |
+| M12 | SEC-CRYPTO step 1: tokens encrypted with an authenticated cipher, key from env | 1 | M10 | Alexis | 09/12 | Dump shows ciphertext (rerun of PoC T8) |
+| | **Authentication** | | | | | |
+| M13 | Local register / confirm / login, password hashing, session or token | 1.5 | M10, M8 | Moses | 08–09/12 | Covered by tests |
+| M14 | Web: register and login screens | 1 | M13 | Pacome | 09–10/12 | Works end to end |
+| M15 | Mobile: login screen | 1 | M13, M5 | Murchid | 09–10/12 | Works end to end |
+| | **Workflow engine** | | | | | |
+| M16 | Node interface (validate, execute, declared keys) + registry at start-up (ENG-EXT) | 1 | M8 | Moses | 07–08/12 | Interface documented |
+| M17 | Structural validation at save (one condition, two branches, no merge, key paths declared) | 1 | M16, M11 | Moses | 09/12 | Invalid workflows refused with 4xx |
+| M18 | Executor: walks the chain, substitutes `{{ }}` as data only, records each run | 1.5 | M17 | Moses | 10–11/12 | Unit tests on success and missing value |
+| M19 | Hook scheduler (polling) + dedup through `hook_events` | 1 | M18, M10 | Alexis | 11–14/12 | Same event never runs twice, survives restart |
+| | **Connectors for the MVP workflow** | | | | | |
+| M20 | Timer service (Action) + condition node `text.contains` | 0.5 | M16 | Murchid | 10/12 | Registered, appears in `about.json` |
+| M21 | OAuth2 subscription flow (generic) + first OAuth service (e.g. Google) | 2 | M12, M13 | Moses | 10–11/12 | Token stored encrypted, refreshed |
+| M22 | Two REActions on real services (e.g. Discord message, Gmail send) | 1.5 | M16, M21 | Murchid | 11–14/12 | Each tested in isolation |
+| | **Clients** | | | | | |
+| M23 | Web builder v0 (form-based list of steps) from `about.json` | 2.5 | M9, M14 | Pacome | 10–14/12 | Creates the MVP workflow |
+| M24 | Mobile: list workflows, enable/disable | 1.5 | M15, M8 | Murchid | 11–14/12 | Toggle reflected server-side |
+| | **Selected features started (≥ 4 points observable)** | | | | | |
+| M25 | ENG-ADR: ADR 0002 (stack), 0003 (persistence), 0004 (workflow engine) | 0.5 | P1, P4, M18 | Moses | 14/12 | 3 significant ADRs committed |
+| M26 | SYS-BACKUP step 1: scheduled `pg_dump` outside the DB container + restore script | 1 | M10 | Alexis | 14/12 | Destroy + restore demonstrated once |
+| M27 | ENG-RETRY step 1: bounded retries with growing delays in the executor | 1 | M18 | Murchid | 15/12 | Provoked failure retried then succeeds |
+| | **MVP closing** | | | | | |
+| M28 | End-to-end demo workflow: trigger → condition → 2 REActions, run from Compose | 0.5 | M19, M22, M23 | Moses | 15/12 | Runs without a client open |
+| M29 | First technical doc: architecture, workflow model and failure semantics, persistence model | 1 | M18, M10 | Alexis + Moses | 15/12 | Committed in `docs/` |
+| M30 | Updated plan + analysis of changes (this file, "Updates") | 0.5 | all | Alexis | 15/12 | Committed |
+| M31 | Fallback recording of the demo + rehearsal | 0.5 | M28 | All | 16/12 | Video stored |
+
+## Phase 3 — Final (after 16/12)
+
+Weeks are counted from the MVP. **Exact dates are set as soon as the final
+defence date is confirmed.**
+
+| # | Task | Dur. | Predecessors | Owner | Week |
+| - | ---- | ---- | ------------ | ----- | ---- |
+| | **Common base completion** | | | | |
+| F1 | OIDC login (external identity provider) + linking to local accounts | 2 | M13 | Moses | W+1 |
+| F2 | Remaining services from `docs/services.md`: 5 services (4 OAuth2), A + R = 11 | 5 | M16, M21 | Murchid + Moses | W+1–W+2 |
+| F3 | Meaningful workflow with ≥ 4 reactions demonstrated (W2 "urgent issue escalation") | 0.5 | F2 | Moses | W+2 |
+| F4 | Builder: data mapping between nodes, condition branches | 3 | M23 | Pacome | W+1–W+2 |
+| F5 | Mobile: execution history, feature parity with the web | 3 | M24 | Murchid | W+1–W+2 |
+| F6 | i18n: two languages on the whole main flow, web and mobile | 2 + 2 | F4, F5 | Pacome, Murchid | W+2 |
+| F7 | WCAG AA on both clients + accessibility audit report | 2 + 2 | F6 | Pacome, Murchid | W+3 |
+| F8 | OpenAPI conformance tests (spec vs implementation) | 1 | M8 | Moses | W+1 |
+| F9 | Automated deployment without manual steps | 1 | M6 | Pacome | W+2 |
+| | **Selected features to completion** | | | | |
+| F10 | ENG-EXT: last node type added touching only its own files, HOWTOCONTRIBUTE procedure | 1 | F2 | Moses | W+2 |
+| F11 | SEC-CRYPTO: key rotation doc, tamper detection, no token in logs, evidence note | 2 | M12 | Alexis | W+1 |
+| F12 | SYS-BACKUP: worst-case data loss stated, backups protected (via SEC-CRYPTO) | 1 | M26, F11 | Alexis | W+2 |
+| F13 | SEC-AUTH: redirect allow list, state/replay, PKCE on mobile, rate limits + 429, evidence note | 4 | F1, M15 | Murchid + Moses | W+1–W+2 |
+| F14 | ENG-RETRY: idempotency of side effects, dead letter store + replay | 2 | M27, M11 | Murchid + Alexis | W+2 |
+| F15 | SEC-DEPS: report reachable, accepted findings documented, evidence note | 1 | M7 | Pacome | W+2 |
+| F16 | ENG-ADR: one ADR per member's defended decision, statuses up to date | 1 | M25 | All | W+3 |
+| | **Documentation and defence** | | | | |
+| F17 | README (setup, commands, endpoints, artifacts), HOWTOCONTRIBUTE.md | 1 | F10 | Pacome + Moses | W+3 |
+| F18 | Selected features: where each acceptance criterion is observable | 0.5 | F10–F16 | Alexis | W+3 |
+| F19 | Final planning artifacts reflecting what happened | 0.5 | all | Alexis | W+3 |
+| F20 | Post-mortem | 1 | all | All | W+3 |
+| F21 | Presentation, live demo script, fallback recording, rehearsal | 1.5 | F3, F20 | All | W+3 |
 
 ## Critical path to the MVP
 
 ```
-Task -> Task -> Task -> ...   TOTAL: __ days
+P1 back-end stack (02/12) -> M1 skeleton (0.5d) -> M8 OpenAPI v0 frozen (1d)
+  -> M16 node interface (1d) -> M17 validation (1d) -> M18 executor (1.5d)
+  -> M19 hooks + dedup (1d) -> M28 end-to-end demo (0.5d) -> MVP 16/12
+TOTAL: 6.5 working days of 10 available → 3.5 days of slack overall
 ```
 
-**Which task moves everything the moment it slips:**
+M10 (schema) runs in parallel and joins at M17/M19. A one-day delay on M10
+consumes slack but does not move the path.
 
-**Which tasks have slack:**
+**Which task moves everything the moment it slips:** P1, the back-end stack
+decision. Nothing in phase 2 can start without it, and the OpenAPI contract
+(M8) that the three other members code against depends on it.
 
-**Where two tasks fight over the same person:**
+**Which tasks have slack:** M7 (SEC-DEPS), M25 (ADRs), M26 (backup), M27
+(retry), M24 (mobile list): each can slip 2 days without moving the MVP demo,
+but each moves the "≥ 4 catalogue points observable" criterion.
+
+**Where two tasks fight over the same person:** Moses holds M13 (auth), M16–M18
+(engine) and M21 (OAuth2) between 08/12 and 11/12. That is the overload of the
+plan. Mitigation: Alexis takes M19 (hooks), Murchid takes M20/M22 (connectors),
+and M21 is the first task to hand over if M18 is late.
 
 ## Parallelism
 
-The clients and the server are built **in parallel by different members**, and
-the OpenAPI description is the contract between them. Note here who is blocked on
-whom, and what the contract must freeze first so nobody waits.
+Clients and server are built in parallel. The OpenAPI description is the contract.
 
 | Blocked member | Waiting on | What unblocks them |
 | -------------- | ---------- | ------------------ |
-| | | |
+| Pacome (web) | M8 OpenAPI v0, M9 `about.json` | Code against the frozen spec with a mock server until the endpoints exist |
+| Murchid (mobile) | M8, M13 | Same: mock from the spec. The login screen can be built before the endpoint. |
+| Moses (engine) | M10/M11 schema and repositories | In-memory repository behind the same interface until M11 lands |
+| Alexis (hooks M19) | M18 executor | Hook scheduler and dedup are testable alone against `hook_events` |
 
 ## Updates
 
-*(A milestone is evidence of progress, not a contract forbidding change. Record
-every meaningful change here with the evidence that caused it and the cost of the
-decision. An unchanged plan is not inherently better than a revised one.)*
+*(A milestone is evidence of progress, not a contract forbidding change.)*
 
 | Date | What changed | Evidence that caused it | Cost |
 | ---- | ------------ | ----------------------- | ---- |
-| | | | |
+| 2026-11-30 | Persistence fixed to PostgreSQL in the plan | `poc/persistence/RESULT.txt` | SQL migrations to maintain (M10) |
