@@ -71,7 +71,6 @@ discovery.
 | [planning/project-wbs.md](planning/project-wbs.md) | Every task to the MVP: owner, duration, dependencies, critical path |
 | [planning/moscow-features.md](planning/moscow-features.md) | What we will not build this time, and what that costs |
 | [planning/moving-wbs.md](planning/moving-wbs.md) | The bootstrap WBS exercise |
-| [planning/birthday-plan.md](planning/birthday-plan.md) | The bootstrap planning exercise |
 
 ### Scope and people
 
