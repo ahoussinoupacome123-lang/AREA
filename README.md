@@ -76,7 +76,7 @@ discovery.
 
 | Document | What it answers |
 | -------- | --------------- |
-| [docs/features-selection.md](docs/features-selection.md) | The 8 catalogue points, with a reason and an owner each |
+| [docs/features-selection.md](docs/features-selection.md) | The 12 catalogue points we selected (quota: 8), with a reason and an owner each |
 | [docs/architecture-questions.md](docs/architecture-questions.md) | One significant architecture question per member |
 
 ## Repository layout

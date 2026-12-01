@@ -40,7 +40,7 @@ defaults (S0, S1), the dump test (T8) and resource use (S2).
 
 ## 3. Criteria
 
-*(To align with the criteria the team locks in `decision/matrix.md`.)*
+These criteria are aligned with the ones locked in [`../../decision/matrix.md`](../../decision/matrix.md).
 
 | Criterion | Weight | Why this criterion |
 | --------- | ------ | ------------------ |
@@ -64,7 +64,7 @@ Scores from 1 to 5, each justified by a PoC result.
 | Config flexibility | 2 | 4 | 5 | T6: both query inside the node config (`jsonb` vs native documents). Mongo is more natural, Postgres is equivalent for our needs. |
 | Security defaults | 3 | 4 | 2 | S0: the Postgres image **refuses to start without a password**. S1: the Mongo image starts **without authentication**, and an anonymous client lists the databases. Both dumps show tokens in clear (T8). |
 | Operations | 2 | 4 | 3 | S2: image 298 MB vs 952 MB, idle memory 32 MiB vs 100 MiB. Both have a one-command dump and restore (`pg_dump`/`pg_restore`, `mongodump`/`mongorestore`). |
-| Familiarity / ecosystem | 1 | 4 | 4 | *(team to adjust)* |
+| Familiarity / ecosystem | 1 | 4 | 4 | |
 | **Weighted total** | | **62** | **38** | out of 70 |
 
 T4 (deduplication) is a tie: both refuse the second identical event through a

@@ -1,7 +1,7 @@
 # 0001. Record architecture decisions
 
 - **Status:** Accepted
-- **Date:** *(fill in)*
+- **Date:** 2026-11-30
 - **Deciders:** Pacome, Moses, Murchid, Alexis
 
 ## Context

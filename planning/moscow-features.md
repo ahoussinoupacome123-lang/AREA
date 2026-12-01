@@ -36,7 +36,7 @@ nothing here is negotiable — it is listed so we can see how little room is lef
 | Both clients at **WCAG AA**, in **two languages** | Explicitly required, and audited |
 | The whole stack reproducible with Docker Compose, producing an installable APK | Required |
 | CI running linter, tests and build on every contribution | Required from the MVP |
-| **8 catalogue points**, fully delivered | `D ≥ 2M`. Unfinished is worth zero |
+| **The 12 catalogue points we selected**, fully delivered | `D ≥ 2M` imposes 8; we selected 12. Unfinished is worth zero |
 | `README.md` and `HOWTOCONTRIBUTE.md` | Required at the final milestone |
 | Accessibility audit report, final planning, post-mortem | Required at the final milestone |
 
@@ -74,7 +74,7 @@ Only if the base is finished and the catalogue points are observable.
 | Item | Why not now | Would we revisit it |
 | ---- | ----------- | ------------------- |
 | **An iOS client** | The subject calls it a bonus side quest. Android alone already decides our quotas, since they count the less complete client | Only if both clients are complete well before the final milestone — which will not happen |
-| **More than 8 catalogue points** | Nine points half-delivered score less than eight fully delivered, because unfinished is worth zero | No. Depth over count |
+| **More catalogue points than the 12 we selected** | Thirteen points half-delivered score less than twelve fully delivered, because unfinished is worth zero. The 12 are listed in [`../docs/features-selection.md`](../docs/features-selection.md); four of them are the 50 % margin over the required 8 | No. Depth over count |
 | **A collaborative or real-time builder** | Multi-user editing is a project of its own | No |
 | **Sharing workflows between users** | That is `ENG-TEMPLATES`, a 3-point catalogue feature. It is in or out as a deliberate catalogue choice, never as a bonus we slip in | Only as a catalogue selection at T20 |
 | **A connector count beyond what we can demonstrate** | A service added only to reach a number, with no real use behind it, is worth nothing | No |
@@ -87,7 +87,7 @@ We choose how much of our effort each bucket may consume, and we justify it.
 
 | Bucket | Share of our effort | Why |
 | ------ | ------------------- | --- |
-| Must have | **70 %** | The common base plus 8 fully delivered catalogue points. Anything less and the project does not exist |
+| Must have | **70 %** | The common base plus the 12 selected catalogue points, fully delivered. Anything less and the project does not exist |
 | Should have | **20 %** | What turns a product that passes into one that is usable |
 | Could have | **0–10 %** | Whatever is left, and some weeks there will be nothing left |
 | Reserve | *(inside the 70 %)* | At least one week of the six absorbs something going wrong, because something will |
@@ -99,9 +99,26 @@ harder than estimated.
 
 ## What this cost us
 
-*(Fill in after the group discusses it: which item was hardest to move into
-"won't have", and who argued for keeping it? The honest answer is worth more
-than a tidy table.)*
+**Confirmed on 2026-12-01.**
+
+The hardest line was not in *won't have* at all — it was deciding to carry
+**12 catalogue points when the quota requires 8**. The argument for stopping at
+8 is the one written in this file: unfinished is worth zero, so depth beats
+count. The argument that won is that two of the extra points (ENG-ADR, SEC-DEPS)
+are worth 1 each and sit on work we must do anyway — the ADRs the final defence
+demands, and a scan job inside a CI the MVP already requires. They are margin
+bought cheaply, not ambition.
+
+That is still a bet, and it is the one most likely to cost us. If at the MVP
+milestone fewer than 4 of the 12 points are observable, the honest move is to
+use the single revision the subject allows and drop back towards 8, rather than
+defend twelve half-finished features. We say that now, while it is a plan,
+because it is much harder to say in two weeks.
+
+The second hardest was the **iOS client**. The subject calls it a bonus, and a
+bonus is tempting precisely when the base is not finished. It is in *won't have*
+because quotas are counted on the less complete client: a third client cannot
+raise our score, it can only lower it.
 
 ## When this gets revisited
 

@@ -39,12 +39,12 @@ The subject asks us to choose **against our weaknesses rather than for comfort**
 
 | Feature | Weakness it targets | Who grows from it |
 | ------- | ------------------- | ----------------- |
-| ENG-EXT | *(to confirm as a team — e.g. designing a stable interface that others implement)* | Moses, and every connector author |
-| ENG-ADR | *(to confirm — e.g. writing down reasons before arguing them orally)* | Everyone |
-| SEC-CRYPTO | *(to confirm — e.g. no prior practice of authenticated encryption and key management)* | Alexis |
-| SYS-BACKUP | *(to confirm — e.g. never restored a database under pressure)* | Alexis |
+| ENG-EXT | None of us has designed a stable interface that other people then implement. Five services written by four authors is the first time our code has to survive being extended by someone who did not write it | Moses, and every connector author |
+| ENG-ADR | We argue decisions orally and then forget why we took them. Writing the reason, the alternatives and an accepted negative consequence before the argument is a habit none of us has | Everyone |
+| SEC-CRYPTO | No prior practice of authenticated encryption or key management. We have stored secrets; we have never had to answer where the key lives, how it rotates, and what a database dump reveals | Alexis |
+| SYS-BACKUP | None of us has ever restored a database under pressure. Taking a backup is easy; stating a worst-case data loss and proving a restore works is what we have never done | Alexis |
 | SEC-AUTH | Nobody in the team has secured an OAuth2/OIDC flow on a native client: redirect interception, PKCE, replayed callbacks, rate-limited login. It is the same problem as Murchid's architecture question | Murchid, Moses |
-| SEC-DEPS | *(to confirm — e.g. supply-chain security, CI pipelines)* | Pacome |
+| SEC-DEPS | We install dependencies without ever looking at what comes with them. Three codebases, two JavaScript-heavy, and no one here has read a scan report or decided what severity should block a merge | Pacome |
 | ENG-RETRY | We have never designed a retry that does not repeat its side effect: idempotency keys, growing delays, and a dead-letter store that can be replayed | Murchid, Moses |
 
 > Each member fills in their own row: the weakness must be real and personal,

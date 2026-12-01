@@ -13,11 +13,8 @@ observed result.
 
 ## Pacome
 
-> **Proposed — make it your own before the defence.** The question below comes
-> from the component you own. If you investigate a different one, replace this
-> wholesale: at the final milestone you must explain an architectural decision
-> *you materially contributed to*, and that only works if the question is really
-> yours.
+> **Confirmed on 2026-12-01.** This question comes from the component I own
+> (the web client and its builder), and I defend it alone.
 
 **Question:**
 
@@ -64,9 +61,8 @@ final say at save time, whatever the browser believed.
 
 ## Moïse
 
-> **Proposed — make it your own before the defence.** Same rule as above: this
-> question comes from the component I own (the server: hooks and engine), and
-> I must be able to defend it alone.
+> **Confirmed on 2026-12-01.** This question comes from the component I own
+> (the server: hooks and engine), and I defend it alone.
 
 **Question:**
 

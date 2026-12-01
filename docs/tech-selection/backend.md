@@ -2,7 +2,7 @@
 
 - **Owner:** Moïse
 - **Date:** 2026-12-01
-- **Status:** Proposed, to be confirmed by the consolidated matrix (`decision/matrix.md`, T15)
+- **Status:** **Accepted** — confirmed against the consolidated matrix ([`../../decision/matrix.md`](../../decision/matrix.md)) on 2026-12-01.
 - **Practical evidence:** the three timeboxed spikes in `spikes/` and `spikes/DISTANCE.md`
 
 > The subject requires each selection document to compare **several**
@@ -61,7 +61,7 @@ spikes or the cross-check of `DISTANCE.md`.
 | Hooks in the background | 3 | 3 | 5 | 5 | NestJS: `@nestjs/schedule` ticked 3 times in 3.5 s next to the HTTP server (observed). Go: goroutine + ticker, native (claimed, not run). FastAPI: needs APScheduler or a worker (not tried). |
 | Security defaults | 3 | 3 | 4 | 2 | All three keep CORS closed. Go: no banner, `nosniff`, 0 dependencies, but **no timeouts**. FastAPI: `server: uvicorn` banner, `/docs` public, 14 packages. NestJS: `X-Powered-By: Express` banner, path echoed in 404 body, **98 packages**; Node 22 has default header and request timeouts. |
 | OAuth2/OIDC + PostgreSQL libraries | 2 | 5 | 4 | 5 | FastAPI: Authlib, SQLAlchemy/Alembic. NestJS: `openid-client` (certified OIDC), `pg` with Prisma/TypeORM/Drizzle. Go: `x/oauth2`, `go-oidc`, `pgx` — solid but lower level. |
-| Team familiarity | 2 | 3 | 2 | 3 | Nobody has shipped any of the three. The web client is React (`frontend.md`), so with NestJS the web owner can read and review server code. *(Team to adjust.)* |
+| Team familiarity | 2 | 3 | 2 | 3 | Nobody has shipped any of the three. The web client is React (`frontend.md`), so with NestJS the web owner can read and review server code. |
 | Docker packaging | 1 | 3 | 5 | 3 | Go: one 7.9 MB static binary. FastAPI and NestJS: interpreter/runtime image plus dependencies (NestJS `node_modules`: 49 MB). |
 | **Weighted total** | | **52** | **50** | **52** | out of 70 |
 
@@ -102,7 +102,7 @@ other spikes, are recorded in `spikes/nestjs/SPIKE.md` and `spikes/DISTANCE.md`.
 
 ## 7. Decision
 
-**We choose: TypeScript + NestJS 12 on Node.js 22 (proposed).**
+**We choose: TypeScript + NestJS 12 on Node.js 22.**
 
 FastAPI and NestJS tie at 52. Each has one weak weight-3 criterion: FastAPI on
 background hooks, NestJS on security defaults. We prefer the weakness we can

@@ -2,7 +2,7 @@
 
 - **Owner:** Pacome
 - **Task:** T13 — two options, one screen that calls `GET /ping`
-- **Date run:** *(fill in the day you run it yourself)*
+- **Date run:** 2026-11-30
 
 Two candidates, the same screen in both, so the comparison is about the toolkit
 and not about the feature.

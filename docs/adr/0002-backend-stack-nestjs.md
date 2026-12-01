@@ -1,6 +1,6 @@
 # 0002. Application server in TypeScript with NestJS
 
-- **Status:** Proposed (becomes Accepted once the consolidated matrix confirms it, T15)
+- **Status:** **Accepted** — confirmed by the consolidated matrix on 2026-12-01.
 - **Date:** 2026-12-01
 - **Deciders:** Moïse (owner), Alexis, Murchid, Pacome
 - **Informed by:** [`spikes/DISTANCE.md`](../../spikes/DISTANCE.md),

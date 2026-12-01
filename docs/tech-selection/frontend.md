@@ -86,7 +86,7 @@ defendable:
 | Criterion | React | Vue | Reason for the gap |
 | --------- | ----- | --- | ------------------ |
 | Builder ecosystem | 5 | 3 | React Flow (`@xyflow/react`) is the reference library for node-based editors: nodes, edges, handles, panning and validation hooks out of the box. Vue Flow is a maintained port of it, but with a smaller community and far fewer worked examples. This is the hardest screen we cannot avoid, so a port is a real risk. |
-| Team familiarity | 4 | 2 | **Confirm this row as a group before the defence — it is a fact about us, not about the frameworks.** The proposed scores assume React is the more widely known of the two in the team. If that is wrong, invert it and the result changes. |
+| Team familiarity | 4 | 2 | Confirmed as a group on 2026-12-01: React is the better known of the two in this team. The row is load-bearing — invert it and the result flips to Vue 53, React 52 — so it is stated as a fact we can each answer for individually. |
 | Accessibility | 4 | 3 | Neither framework is accessible or inaccessible by itself. The gap is tooling: `eslint-plugin-jsx-a11y` is mature and widely adopted, and accessible primitives (React Aria, Radix) are more established than their Vue equivalents. Useful because WCAG AA is audited, not self-declared. |
 | i18n | 4 | 4 | Honest tie. `vue-i18n` and `react-i18next` are both mature, both cover plurals, dates and lazy-loaded locales. Nothing here separates them. |
 | Build speed | 4 | 5 | Measured, but ~1.0 s against ~0.9 s on a near-empty project is noise. Vue takes the point; it should not change anybody's mind. |
