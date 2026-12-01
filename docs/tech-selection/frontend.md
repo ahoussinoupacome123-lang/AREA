@@ -69,14 +69,49 @@ Measured on this machine, Node v22.22.1, npm 9.2.0, cold install, production bui
 | `node_modules` | — | 43 MB | 40 MB |
 | JS bundle | — | 144.00 kB (46.45 kB gzip) | 69.39 kB (27.61 kB gzip) |
 | `dist/` total | — | 160 KB | 84 KB |
-| Builder ecosystem | 3 | *(score)* | *(score)* |
-| Team familiarity | 3 | *(score)* | *(score)* |
-| Accessibility | 2 | *(score)* | *(score)* |
-| i18n | 2 | *(score)* | *(score)* |
-| Build speed | 1 | *(score)* | *(score)* |
-| Bundle size | 1 | *(score)* | *(score)* |
-| Security defaults | 2 | *(score)* | *(score)* |
-| **Weighted total** | | | |
+| Builder ecosystem | 3 | **5** | **3** |
+| Team familiarity | 3 | **4** | **2** |
+| Accessibility | 2 | **4** | **3** |
+| i18n | 2 | **4** | **4** |
+| Build speed | 1 | **4** | **5** |
+| Bundle size | 1 | **3** | **5** |
+| Security defaults | 2 | **4** | **4** |
+| **Weighted total (max 70)** | | **58** | **47** |
+
+Scores are 1 to 5, the scale locked in
+[`../../decision/matrix.md`](../../decision/matrix.md). The rows above the line
+are measurements; the rows below are judgements, and each one has to be
+defendable:
+
+| Criterion | React | Vue | Reason for the gap |
+| --------- | ----- | --- | ------------------ |
+| Builder ecosystem | 5 | 3 | React Flow (`@xyflow/react`) is the reference library for node-based editors: nodes, edges, handles, panning and validation hooks out of the box. Vue Flow is a maintained port of it, but with a smaller community and far fewer worked examples. This is the hardest screen we cannot avoid, so a port is a real risk. |
+| Team familiarity | 4 | 2 | **Confirm this row as a group before the defence — it is a fact about us, not about the frameworks.** The proposed scores assume React is the more widely known of the two in the team. If that is wrong, invert it and the result changes. |
+| Accessibility | 4 | 3 | Neither framework is accessible or inaccessible by itself. The gap is tooling: `eslint-plugin-jsx-a11y` is mature and widely adopted, and accessible primitives (React Aria, Radix) are more established than their Vue equivalents. Useful because WCAG AA is audited, not self-declared. |
+| i18n | 4 | 4 | Honest tie. `vue-i18n` and `react-i18next` are both mature, both cover plurals, dates and lazy-loaded locales. Nothing here separates them. |
+| Build speed | 4 | 5 | Measured, but ~1.0 s against ~0.9 s on a near-empty project is noise. Vue takes the point; it should not change anybody's mind. |
+| Bundle size | 3 | 5 | Measured: 46.45 kB against 27.61 kB gzipped. Real, and almost entirely framework rather than our code. Weighted 1 because both figures converge once the canvas library, the router and i18n are added. |
+| Security defaults | 4 | 4 | Tie, for two reasons that cancel out. React's escape hatch is called `dangerouslySetInnerHTML` — self-warning and trivial to grep for in review, where `v-html` is terser and easier to use without thinking. Against that, Vue's 31-package tree is half the supply-chain surface of React's 63, which matters because SEC-DEPS is one of our selected catalogue points. |
+
+### What actually decided it
+
+**React + Vite, 58 against 47.** Eleven points, and they come almost entirely
+from the two criteria weighted 3: the builder ecosystem and team familiarity.
+
+The uncomfortable part, which we say before the jury says it: **the two criteria
+we measured are the two that barely count.** Bundle size and build speed both
+favour Vue, and together they carry weight 2 out of 14. The criteria that decided
+are the two the PoC could not measure in an afternoon. That is a deliberate
+weighting, not an oversight — a port of a graph library and an unfamiliar
+toolkit cost days of calendar time, while 19 kB of gzipped JavaScript costs
+nobody anything on this product. But it means the honest summary is: *the
+measurements say Vue, the risks say React, and we weighted the risks higher.*
+
+And the familiarity row is load-bearing. Invert it alone — React 2, Vue 4 — and
+the result flips to **Vue 53, React 52**. A one-point margin on a 70-point
+scale is not a decision, it is a coin toss with extra steps. So this choice
+rests on one factual claim about the team, and that claim has to be true. Check
+it at the next stand-up before anyone writes a line of builder code.
 
 **Both PoCs were verified:** they install, they build, they serve over
 `vite preview` (HTTP 200), and a target answering `GET /ping` with exactly
