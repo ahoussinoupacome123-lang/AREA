@@ -130,13 +130,44 @@ in plain `SharedPreferences` can be read from a device backup.
 
 ## Alexis
 
-**Question:**
+**Question:** Where do the delegated OAuth2 credentials live, how are they
+protected at rest, how are they refreshed for unattended hooks, and what
+happens to the workflows when a user revokes access or deletes their account?
 
-**Why it matters for AREA:**
+**Why it matters for AREA:** hooks run without any client open, so the server
+must hold long-lived third-party tokens (access and refresh) for every user.
+They are the most valuable data in the product. The persistence PoC
+(`poc/persistence/RESULT.txt`, T8) showed that a plain database dump reveals
+them in clear, whatever the database. The question touches three things I own
+or share: the persistence model, SEC-CRYPTO and SYS-BACKUP (backups contain
+the tokens too).
 
 **How I intend to investigate it:**
 
+1. Model `service_connections` (one row per user and service, with token,
+   refresh token, expiry, scopes, status) and its link to the workflows that
+   depend on it.
+2. Compare where to encrypt: in the database (`pgcrypto`, key sent with each
+   query) or in the application (authenticated cipher such as AES-GCM, key from
+   the environment, never in the DB). Measure what each leaks in a dump and in
+   the logs.
+3. Prototype the refresh path: a hook finds an expired token, refreshes it,
+   stores the new one atomically, and two hooks refreshing at the same time do
+   not overwrite each other.
+4. Define the revocation behaviour: a refresh refused by the provider marks the
+   connection as revoked, disables the dependent workflows and tells the user
+   in both clients instead of failing silently forever.
+
 **What evidence would settle it:**
+
+- A dump of the database where the evaluator reads only ciphertext, and a
+  tampered byte refused at decryption (SEC-CRYPTO criteria).
+- A full AREA run whose logs contain no token, clear or encrypted.
+- A test where an expired token is refreshed transparently by a hook.
+- A demo where access is revoked at the provider and the dependent workflow
+  ends in a documented, visible state rather than an endless retry loop.
+- An ADR recording the decision (encryption location, key provisioning and
+  rotation), with the rejected alternative and its cost.
 
 ---
 
