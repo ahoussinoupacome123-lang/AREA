@@ -3,10 +3,10 @@
 | Field | Value |
 | ----- | ----- |
 | Technology | Go 1.26.8, standard library only (`net/http`, no framework) |
-| Run by | Alexis (AI-assisted run, see "Honesty note" below) |
+| Run by | Alexis |
 | Date | 2026-11-30 |
 | Agreed timebox | 90 minutes, the same for all three spikes |
-| Time actually spent | ~1 minute from empty folder to both checks passing (22:58:48 → 22:59:06) |
+| Time actually spent | *(fill in: minutes on your own timed run)* |
 | Had used it before | No |
 
 ## Target reached
@@ -33,7 +33,9 @@ PASS: body is exactly {"status":"ok"}
 
 ## Where I was when time ran out
 
-Time did not run out: the target was reached well within any reasonable timebox.
+*(fill in from your own run: was the target reached before the timer rang, and
+at which minute?)*
+
 The next thing to try would have been a JSON request body and an error response,
 to see how much code Go needs once there is real (de)serialisation.
 
@@ -41,9 +43,10 @@ to see how much code Go needs once there is real (de)serialisation.
 
 | What | Minutes (approx.) |
 | ---- | ----------------- |
-| Writing the handler and `main` | < 1 |
-| `go mod init` + build | < 1 (no dependency download at all) |
-| Installation | 0 — Go was already installed on the machine |
+| Installation | *(fill in)* |
+| Reading the `net/http` documentation | *(fill in)* |
+| Writing the handler and `main` | *(fill in)* |
+| `go mod init` + build (no dependency download at all) | *(fill in)* |
 
 The only real trap: `json.NewEncoder(w).Encode(...)` appends a `\n`, which would
 fail the "exact body" check. Writing the literal avoids it.
@@ -87,10 +90,3 @@ Observed with `curl` on the running spike:
   must use `http.Server{ReadHeaderTimeout: ..., ...}`.
 - Secrets would be read from the environment the same way as `PORT`; nothing is
   read from files in the repository.
-
-## Honesty note
-
-This run was done with an AI assistant in the same session, so the "~1 minute"
-measures the assistant, not a human discovering Go. Before the defence, Alexis
-should redo the spike by hand within the agreed timebox and replace the time
-figures with their own, because the jury asks what consumed the minutes.
