@@ -151,7 +151,7 @@ Full method, instructions and caveats: [`frontend/poc/README.md`](../../frontend
 
 ## 7. Decision
 
-**We choose: _(fill in — read the caveat below first)_**
+**We choose: React 18.3 + Vite 5.4.** Weighted total 58 against 47.
 
 > **What the PoC proves, and what it does not.** The numbers above are real, but
 > this screen uses almost none of either framework. Bundle size and install time
@@ -164,15 +164,32 @@ Full method, instructions and caveats: [`frontend/poc/README.md`](../../frontend
 > ecosystem, and say what evidence supports that. Both are defensible. Pretending
 > a 75 kB bundle difference decided it is not.
 
-*(Three or four sentences: what decided it, and what you are giving up.)*
+What decided it is the builder. React Flow is the reference library for
+node-based editors and Vue Flow is a port of it, so on the hardest screen of the
+project — the one the subject makes compulsory and web-only — React lets us
+depend on the original rather than on someone's translation of it. Team
+familiarity points the same way, and those two criteria carry weight 3 each.
+
+What we give up is measured and real: twice the gzipped bundle (46 kB against
+27 kB), twice the dependency count (63 packages against 31), and a marginally
+slower build. The dependency count is the one that actually costs us something,
+because SEC-DEPS is one of our selected catalogue points, so every package is a
+line in a scan report we have to read. We accept that: a bigger dependency tree
+is a chore, whereas a graph library that lags behind its upstream is a risk to
+the deliverable.
+
+And one caveat we carry forward rather than hide: the familiarity row is
+load-bearing. Invert it and Vue wins by a single point. That claim about the
+team is checked at the next stand-up, not assumed.
 
 ## 8. Why we rejected the alternatives
 
 | Rejected | Reason, in one sentence |
 | -------- | ----------------------- |
 | Next.js, Nuxt and other full-stack frameworks | Strongly discouraged by the subject: one codebase blurs the client/server boundary and makes splitting the work harder |
-| *(the candidate you do not pick)* | *(fill in)* |
-| Svelte, Angular, Solid | *(fill in: not tried, and say why — time, or no team exposure)* |
+| **Vue 3 + Vite** | Built and measured, and it wins on every number we could measure — but it loses both criteria weighted 3: Vue Flow is a port of React Flow with a smaller community and fewer worked examples, and it is the less familiar of the two in this team |
+| **Svelte, SolidJS** | Not tried. The timebox allowed two candidates taken to the same working screen, and we judged that worth more than skimming four; both also have thinner node-editor ecosystems, which is our highest-weighted criterion |
+| **Angular** | Not tried. Its size and conventions are a poor return over six weeks with one member on the web client, and nobody in the team has used it |
 
 ## 9. What would make us revisit this
 
