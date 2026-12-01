@@ -2,7 +2,9 @@
 
 - **Owner:** Alexis
 - **Date:** 2026-11-30
-- **Status:** Proposed, to be confirmed with the back-end choice (`backend.md`)
+- **Status:** **Accepted** — PostgreSQL, agreed on 2026-12-01 on the evidence in
+  `poc/persistence/`. The choice stands on its own: no criterion in it depends
+  on which back-end language is picked in [`backend.md`](backend.md).
 - **Practical evidence:** [`poc/persistence/`](../../poc/persistence/): both candidates run in Docker
   Compose against the same AREA scenarios. Raw output: [`RESULT.txt`](../../poc/persistence/RESULT.txt).
   Reproduce with `./poc/persistence/run.sh`.

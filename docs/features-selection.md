@@ -2,7 +2,8 @@
 
 - **Owner:** Alexis
 - **Date:** 2026-11-30
-- **Status:** Proposal — to be validated by the whole team before the Plan defence (02/12)
+- **Status:** **Accepted** — validated by the whole team on 2026-12-01. Revisable
+  once at the MVP milestone, as the subject allows, then frozen.
 - **Detailed criteria:** `area-additional_features.pdf` (v6.4.0)
 - **Security evidence template:** `area-security_evidence.pdf` — **required**, because three `SEC-*` features are selected
 

@@ -2,7 +2,8 @@
 
 - **Owner:** Alexis
 - **Date:** 2026-11-30
-- **Status:** Proposal, to be reviewed by the team before the Plan defence
+- **Status:** **Accepted** — reviewed by the team on 2026-12-01. Updated at each
+  milestone, with the changes and their reasons recorded under "Updates".
 - **Scope:** the whole project: Plan (02/12), MVP (16/12), Final *(date to confirm)*
 - **Inputs:** subject, `docs/features-selection.md` (12 points), component ownership in `README.md`
 

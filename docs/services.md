@@ -2,7 +2,7 @@
 
 - **Owner:** Alexis
 - **Date:** 2026-12-01
-- **Status:** Proposal, to be validated by the whole team
+- **Status:** **Accepted** — validated by the whole team on 2026-12-01.
 - **Quota (`M = 4`):** `S >= 5` services, at least half behind OAuth2. `A + R >= 10`.
   Counted on the **less complete client**, so every item below must exist on
   both web and mobile.
