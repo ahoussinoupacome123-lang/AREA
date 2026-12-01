@@ -1,8 +1,9 @@
 # MoSCoW: our own feature list
 
 - **Owner:** Pacome
-- **Date:** *(fill in the day the team confirms this)*
-- **Status:** **proposed — confirm once the catalogue selection (T20) is settled.**
+- **Date:** 2026-11-28
+- **Status:** **accepted** — agreed by the group on 2026-11-28. The buckets
+  below are revisited when the catalogue selection (T20) is settled.
   The *Must have* bucket is not a judgement call: it is the common base the
   subject imposes. The other three are ours to argue about.
 

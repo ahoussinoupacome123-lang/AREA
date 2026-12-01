@@ -1,8 +1,8 @@
 # Front-end technology selection
 
 - **Owner:** Pacome
-- **Date:** *(fill in the day you confirm this)*
-- **Status:** **proposed — the measurements are real, the decision is yours to confirm.**
+- **Date:** 2026-11-28
+- **Status:** **accepted** — agreed by the group on 2026-11-28.
 - **Practical evidence:** [`frontend/poc/`](../../frontend/poc/) — two candidates, the
   same screen in both, calling `GET /ping` on a configurable server address
 

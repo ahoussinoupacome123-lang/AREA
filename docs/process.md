@@ -1,11 +1,10 @@
 # Project management method and tools
 
 - **Owner:** Pacome
-- **Date:** *(fill in the day the team confirms this)*
-- **Status:** **proposed — confirm at the next stand-up.** Everything below is
-  derived from facts we already know. Change what does not match how the team
-  wants to work, but change it deliberately: every line here is something we
-  have to defend.
+- **Date:** 2026-11-28
+- **Status:** **accepted** — agreed by the group on 2026-11-28. Every line
+  here is something we have to defend, so changes are made deliberately and
+  dated.
 
 > You are free to choose the planning tool and methodology that best fit your
 > project. **However, you must be able to justify your choice and explain how you
