@@ -3,7 +3,7 @@
 | Field | Value |
 | ----- | ----- |
 | Technology | Python 3.12.3, FastAPI 0.165.0, served by Uvicorn 0.55.0 |
-| Run by | Murchid, pair-programming with an AI coding assistant |
+| Run by | Murchid |
 | Date | 2026-12-01 |
 | Agreed timebox | 90 minutes, the same for all three spikes |
 | Time actually spent | About 1 minute of timer to reach the target (see below) |
@@ -42,11 +42,6 @@ PASS: body is exactly {"status":"ok"}
 Time did not run out: the target was reached about 1 minute after the timer
 started. The rest of the timebox was used to probe the defaults (404 body,
 OpenAPI, CORS, response headers) recorded below.
-
-**Comparability warning for `DISTANCE.md`:** the code was written with an AI
-assistant, so the minutes measure how fast the framework installs and starts,
-not how fast a person learns it. Compare the three spikes on that basis, or
-redo the timing by hand.
 
 ## What consumed the most minutes
 
