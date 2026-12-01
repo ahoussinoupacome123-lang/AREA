@@ -25,6 +25,8 @@ target/
 .idea/
 .DS_Store
 *.swp
+sync.sh
+tuto.md
 
 # Logs
 *.log
@@ -32,6 +34,7 @@ logs/
 
 # Claude Code personal overrides
 .claude/settings.local.json
+.claude
 
 # PoC build output
 frontend/poc/*/dist/
