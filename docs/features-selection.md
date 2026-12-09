@@ -86,20 +86,20 @@ A feature is delivered **only when all of its acceptance criteria can be observe
 
 | Acceptance criterion | Where it can be observed | Status |
 | -------------------- | ------------------------ | ------ |
-| Node implementations respect a common, documented interface covering validation and execution | | Not started |
-| Node types register at start up, isolated from workflow execution logic, with no dynamic loading of third party code | | Not started |
-| Adding the last node type did not change the engine: its commit touches only the new node and its registration | | Not started |
-| `HOWTOCONTRIBUTE.md` contains a reproducible procedure, and a trivial node type is added from it during the defence | | Not started |
-| A new Action or REAction appears in `about.json` without a second hard coded catalogue nor a change to the payload shape | | Not started |
+| Node implementations respect a common, documented interface covering validation and execution | `backend/src/nodes/node.types.ts` (params, publishes, `execute`, `poll`) | Done |
+| Node types register at start up, isolated from workflow execution logic, with no dynamic loading of third party code | `nodes/registry.service.ts` reads the static list in `connectors/index.ts`; refuses duplicates at start-up (tested) | Done |
+| Adding the last node type did not change the engine: its commit touches only the new node and its registration | git log of the last connector added (F10) | Not yet observable |
+| `HOWTOCONTRIBUTE.md` contains a reproducible procedure, and a trivial node type is added from it during the defence | `backend/HOWTOCONTRIBUTE.md` | Procedure written; rehearse it |
+| A new Action or REAction appears in `about.json` without a second hard coded catalogue nor a change to the payload shape | `discovery/about.controller.ts` is generated from the registry | Done |
 
 ### ENG-ADR — Architecture decision records (Moïse)
 
 | Acceptance criterion | Where it can be observed | Status |
 | -------------------- | ------------------------ | ------ |
-| At least three significant ADRs are committed, one of them about the workflow engine, each saying why it deserved a record | `docs/adr/` | Not started (0001 is about the practice itself, not a significant decision) |
-| Each gives context, real alternatives, decision and accepted consequences | `docs/adr/template.md` | Template ready |
-| Rejected alternatives are rejected for this project, not declared universally bad | | Not started |
-| Records are dated and carry a status, and superseded decisions point to their replacement | | Not started |
+| At least three significant ADRs are committed, one of them about the workflow engine, each saying why it deserved a record | `docs/adr/0002` (back-end stack), `0003` (persistence), `0004` (workflow engine), each with a "Why this deserved a record" section | Done (0001 is about the practice itself and is not counted) |
+| Each gives context, real alternatives, decision and accepted consequences | 0002–0004, at least one real negative consequence each | Done |
+| Rejected alternatives are rejected for this project, not declared universally bad | "Why we did not take it" columns of 0002–0004 | Done, to check in cross review |
+| Records are dated and carry a status, and superseded decisions point to their replacement | Header of each ADR | Done (none superseded yet) |
 | Any group member can say what the product would look like under a rejected option the evaluator picks | rehearsal | Not started |
 
 ### SEC-CRYPTO — Encryption at rest (Alexis)

@@ -1,0 +1,2065 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/v1/ping": {
+      "get": {
+        "operationId": "PingController_ping",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The server is up",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PingResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Liveness, used by the clients to validate a typed address",
+        "tags": [
+          "discovery"
+        ]
+      }
+    },
+    "/api/v1/about.json": {
+      "get": {
+        "description": "Contract section 5. Clients build the builder and the Android list from this at runtime.",
+        "operationId": "AboutController_about",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The catalogue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/About"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The catalogue of services, Actions, REActions and conditions",
+        "tags": [
+          "discovery"
+        ]
+      }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "description": "Answers 202 even when the email already has an account, so emails cannot be enumerated.",
+        "operationId": "AuthController_register",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Account created, confirmation pending"
+          },
+          "422": {
+            "description": "VALIDATION_FAILED, or for workflows WORKFLOW_INVALID_STRUCTURE / WORKFLOW_UNDECLARED_REFERENCE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED. Honour the Retry-After header; never retry in a tight loop.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create an account; a confirmation is sent",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/confirm": {
+      "post": {
+        "operationId": "AuthController_confirm",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Confirmed"
+          },
+          "422": {
+            "description": "VALIDATION_FAILED, or for workflows WORKFLOW_INVALID_STRUCTURE / WORKFLOW_UNDECLARED_REFERENCE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED. Honour the Retry-After header; never retry in a tight loop.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Confirm an account from the emailed token",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "description": "Contract 8.1. The access token is in the body for both clients. For `client: web` (default) the refresh token is set as an httpOnly, SameSite=Strict cookie; for `client: android` it is returned in the body. An unconfirmed account answers 403 AUTH_NOT_CONFIRMED.",
+        "operationId": "AuthController_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A session",
+            "headers": {
+              "Set-Cookie": {
+                "description": "Web only — the refresh token, httpOnly and SameSite=Strict",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (AUTH_INVALID_CREDENTIALS) or the access token expired (AUTH_TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "AUTH_NOT_CONFIRMED: right password, account not confirmed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "VALIDATION_FAILED, or for workflows WORKFLOW_INVALID_STRUCTURE / WORKFLOW_UNDECLARED_REFERENCE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED. Honour the Retry-After header; never retry in a tight loop.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Exchange credentials for a session",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "description": "Contract 8.1: one endpoint, two sources. Android sends `refresh_token` in the body and gets the new one in the body; the web client sends nothing and the cookie is read and rotated. The old refresh token stops working.",
+        "operationId": "AuthController_refresh",
+        "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A new access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (AUTH_INVALID_CREDENTIALS) or the access token expired (AUTH_TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED. Honour the Retry-After header; never retry in a tight loop.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Trade a refresh token for a new access token",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "AuthController_logout",
+        "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Signed out"
+          }
+        },
+        "summary": "Revoke the refresh token and clear the cookie",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/oidc/{provider}/start": {
+      "get": {
+        "description": "Contract 8.2b. The client opens this URL in the system browser (Custom Tabs on Android) and never touches the authorization code.",
+        "operationId": "AuthController_oidcStart",
+        "parameters": [
+          {
+            "name": "provider",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "examples": [
+                "google",
+                "github"
+              ]
+            }
+          },
+          {
+            "name": "client",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "web",
+                "android"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirect to the provider"
+          },
+          "501": {
+            "description": "NOT_IMPLEMENTED: the route is frozen in the contract, its behaviour lands with F1",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Begin an OIDC login, driven by the server",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/oidc/{provider}/callback": {
+      "get": {
+        "description": "Verifies `state`, then redirects to the web client or to `area://oauth/done?code=<one-time>`.",
+        "operationId": "AuthController_oidcCallback",
+        "parameters": [
+          {
+            "name": "state",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "provider",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Back to the client that started the flow"
+          },
+          "400": {
+            "description": "OAUTH_STATE_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "NOT_IMPLEMENTED: the route is frozen in the contract, its behaviour lands with F1",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Where the provider redirects, on the server",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/oidc/exchange": {
+      "post": {
+        "description": "Single-use, short-lived code; without the PKCE verifier an intercepted code gets nothing.",
+        "operationId": "AuthController_oidcExchange",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OidcExchangeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A session, same shape as a local login",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Code used, expired, or verifier mismatch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "NOT_IMPLEMENTED: the route is frozen in the contract, its behaviour lands with F1",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Trade the one-time code for a session (mobile leg, PKCE)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/me": {
+      "get": {
+        "operationId": "MeController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (AUTH_INVALID_CREDENTIALS) or the access token expired (AUTH_TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The signed-in user",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/services": {
+      "get": {
+        "operationId": "ServicesController_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 25,
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Opaque. Pass it back, never parse it."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of subscriptions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Subscription"
+                      }
+                    },
+                    "next_cursor": {
+                      "type": "string",
+                      "description": "Absent on the last page"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (AUTH_INVALID_CREDENTIALS) or the access token expired (AUTH_TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Which services this user has connected — one entry per service in the catalogue",
+        "tags": [
+          "services"
+        ]
+      }
+    },
+    "/api/v1/oauth/{service}/start": {
+      "post": {
+        "description": "Contract 8.2. Open `authorization_url` in the system browser. The provider redirects to the server, never to a client. `client` says where the user is sent back at the end.",
+        "operationId": "ServicesController_start",
+        "parameters": [
+          {
+            "name": "service",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "examples": [
+                "google",
+                "github",
+                "discord",
+                "notion"
+              ]
+            }
+          },
+          {
+            "name": "client",
+            "required": false,
+            "in": "query",
+            "description": "Default: web",
+            "schema": {
+              "enum": [
+                "web",
+                "android"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Where to send the user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthStart"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (AUTH_INVALID_CREDENTIALS) or the access token expired (AUTH_TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such resource, or not visible to this user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "NOT_IMPLEMENTED: the route is frozen in the contract, its behaviour lands with the provider credentials being set in the server environment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Begin the OAuth2 delegation flow for a service",
+        "tags": [
+          "services"
+        ]
+      }
+    },
+    "/api/v1/oauth/{service}/callback": {
+      "get": {
+        "description": "Exchanges the code, stores the token (encrypted with SEC-CRYPTO), then redirects to the web client (`/services?service=…&status=connected|denied|error`) or to `area://oauth/done?service=…&status=…`.",
+        "operationId": "ServicesController_callback",
+        "parameters": [
+          {
+            "name": "service",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "error",
+            "required": false,
+            "in": "query",
+            "description": "Set by the provider when the user refused",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Back to the client that started the flow"
+          },
+          "400": {
+            "description": "OAUTH_STATE_INVALID: unknown, replayed or expired state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Where the provider redirects, on the server",
+        "tags": [
+          "services"
+        ]
+      }
+    },
+    "/api/v1/workflows": {
+      "get": {
+        "operationId": "WorkflowsController_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 25,
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Opaque. Pass it back, never parse it."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of workflows",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Workflow"
+                      }
+                    },
+                    "next_cursor": {
+                      "type": "string",
+                      "description": "Absent on the last page"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (AUTH_INVALID_CREDENTIALS) or the access token expired (AUTH_TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The user's workflows, oldest first",
+        "tags": [
+          "workflows"
+        ]
+      },
+      "post": {
+        "description": "Structural validation happens here, on the server (M17, contract section 6).",
+        "operationId": "WorkflowsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workflow"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (AUTH_INVALID_CREDENTIALS) or the access token expired (AUTH_TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SERVICE_NOT_CONNECTED: enabling needs every service of the workflow; `details.services` lists the missing ones",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "VALIDATION_FAILED, or for workflows WORKFLOW_INVALID_STRUCTURE / WORKFLOW_UNDECLARED_REFERENCE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a workflow",
+        "tags": [
+          "workflows"
+        ]
+      }
+    },
+    "/api/v1/workflows/validate": {
+      "post": {
+        "description": "Runs exactly the validation of POST /workflows and writes nothing. The builder asks this instead of re-implementing the rules (answer to Pacome’s architecture question).",
+        "operationId": "WorkflowsController_validate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The workflow would be accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationVerdict"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (AUTH_INVALID_CREDENTIALS) or the access token expired (AUTH_TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "VALIDATION_FAILED, or for workflows WORKFLOW_INVALID_STRUCTURE / WORKFLOW_UNDECLARED_REFERENCE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Check a workflow without saving it",
+        "tags": [
+          "workflows"
+        ]
+      }
+    },
+    "/api/v1/workflows/{id}": {
+      "get": {
+        "operationId": "WorkflowsController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The workflow",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workflow"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (AUTH_INVALID_CREDENTIALS) or the access token expired (AUTH_TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such resource, or not visible to this user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One workflow",
+        "tags": [
+          "workflows"
+        ]
+      },
+      "put": {
+        "operationId": "WorkflowsController_replace",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workflow"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (AUTH_INVALID_CREDENTIALS) or the access token expired (AUTH_TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such resource, or not visible to this user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SERVICE_NOT_CONNECTED: enabling needs every service of the workflow; `details.services` lists the missing ones",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "VALIDATION_FAILED, or for workflows WORKFLOW_INVALID_STRUCTURE / WORKFLOW_UNDECLARED_REFERENCE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Replace a workflow",
+        "tags": [
+          "workflows"
+        ]
+      },
+      "delete": {
+        "operationId": "WorkflowsController_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "No valid session (AUTH_INVALID_CREDENTIALS) or the access token expired (AUTH_TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such resource, or not visible to this user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a workflow and its runs",
+        "tags": [
+          "workflows"
+        ]
+      }
+    },
+    "/api/v1/workflows/{id}/enabled": {
+      "put": {
+        "description": "The one write the mobile client makes (M24): a phone never sends a whole definition to flip a switch.",
+        "operationId": "WorkflowsController_setEnabled",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnabledRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The new state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workflow"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (AUTH_INVALID_CREDENTIALS) or the access token expired (AUTH_TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such resource, or not visible to this user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SERVICE_NOT_CONNECTED: enabling needs every service of the workflow; `details.services` lists the missing ones",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "VALIDATION_FAILED, or for workflows WORKFLOW_INVALID_STRUCTURE / WORKFLOW_UNDECLARED_REFERENCE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Enable or disable a workflow",
+        "tags": [
+          "workflows"
+        ]
+      }
+    },
+    "/api/v1/runs": {
+      "get": {
+        "description": "Contract 8.3. Per-node outcomes name the failing step; `attempts` shows ENG-RETRY.",
+        "operationId": "RunsController_list",
+        "parameters": [
+          {
+            "name": "workflow_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 25,
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Opaque. Pass it back, never parse it."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of runs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Run"
+                      }
+                    },
+                    "next_cursor": {
+                      "type": "string",
+                      "description": "Absent on the last page"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session (AUTH_INVALID_CREDENTIALS) or the access token expired (AUTH_TOKEN_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND: no such resource, or not visible to this user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "What the workflows did, newest first",
+        "tags": [
+          "runs"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "AREA application server",
+    "description": "Generated from the server code: **the single source of truth** for what endpoints exist (docs/api-contract.md, section 1). Conventions — snake_case, UUID v4, ISO 8601 UTC, the error envelope, cursor pagination — are in that contract.\n\nEvery error carries a stable `error.code`. Clients translate the code and never show `message`.",
+    "version": "0.1.0",
+    "contact": {}
+  },
+  "tags": [
+    {
+      "name": "discovery",
+      "description": "What this server can do (M9)"
+    },
+    {
+      "name": "auth",
+      "description": "Local accounts, sessions and refresh (M13); OIDC (F1)"
+    },
+    {
+      "name": "services",
+      "description": "The user's third-party subscriptions (M21)"
+    },
+    {
+      "name": "workflows",
+      "description": "Create, validate, list, enable, disable (M17)"
+    },
+    {
+      "name": "runs",
+      "description": "What the workflows actually did (M18)"
+    }
+  ],
+  "servers": [
+    {
+      "url": "/",
+      "description": "This server"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http",
+        "description": "The 15-minute access token (contract 8.1)"
+      }
+    },
+    "schemas": {
+      "PingResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "ServerInfo": {
+        "type": "object",
+        "properties": {
+          "current_time": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 UTC like every other timestamp"
+          }
+        },
+        "required": [
+          "current_time"
+        ]
+      },
+      "ParamSpecDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "string",
+              "integer",
+              "boolean",
+              "enum"
+            ]
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "options": {
+            "description": "Only for `enum`",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "required"
+        ]
+      },
+      "PublishSpecDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "examples": [
+              "subject",
+              "from",
+              "attachment_id"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "string",
+              "integer",
+              "boolean"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "type"
+        ]
+      },
+      "ComponentSpec": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "examples": [
+              "gmail.new_mail",
+              "discord.send_message"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "examples": [
+              "New mail received"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "params": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParamSpecDto"
+            }
+          },
+          "publishes": {
+            "description": "The keys this component may publish, with their type. The builder uses it to know which `{{ }}` references are legal before saving. Always empty for conditions.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublishSpecDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "params",
+          "publishes"
+        ]
+      },
+      "ServiceSpec": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "examples": [
+              "google",
+              "github",
+              "discord",
+              "notion",
+              "timer"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "examples": [
+              "Google"
+            ]
+          },
+          "auth": {
+            "type": "string",
+            "enum": [
+              "oauth2",
+              "none"
+            ]
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComponentSpec"
+            }
+          },
+          "reactions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComponentSpec"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "auth",
+          "actions",
+          "reactions"
+        ]
+      },
+      "About": {
+        "type": "object",
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "examples": [
+              "1.1"
+            ],
+            "description": "A string: a minor bump (additive) stays tolerable to clients, a major one does not."
+          },
+          "server": {
+            "$ref": "#/components/schemas/ServerInfo"
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceSpec"
+            }
+          },
+          "conditions": {
+            "description": "Expressions a condition node may use (`Node.expression`). Added in 1.1.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComponentSpec"
+            }
+          }
+        },
+        "required": [
+          "schema_version",
+          "server",
+          "services",
+          "conditions"
+        ]
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "ErrorCode": {
+        "type": "string",
+        "enum": [
+          "AUTH_INVALID_CREDENTIALS",
+          "AUTH_TOKEN_EXPIRED",
+          "AUTH_NOT_CONFIRMED",
+          "AUTH_FORBIDDEN",
+          "VALIDATION_FAILED",
+          "WORKFLOW_INVALID_STRUCTURE",
+          "WORKFLOW_UNDECLARED_REFERENCE",
+          "NOT_FOUND",
+          "SERVICE_NOT_CONNECTED",
+          "RATE_LIMITED",
+          "OAUTH_STATE_INVALID",
+          "NOT_IMPLEMENTED",
+          "INTERNAL"
+        ],
+        "description": "Stable and machine-readable. The field the clients switch on and translate. A sentence cannot be translated; a code can."
+      },
+      "ErrorDetail": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "description": "Stable and machine-readable. The field the clients switch on and translate. A sentence cannot be translated; a code can.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ErrorCode"
+              }
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "English, for developers and logs. Never shown to a user."
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Optional. On VALIDATION_FAILED, `fields` maps each offending field to the failed constraints. On a workflow failure, `node_id` names the node."
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "ErrorEnvelope": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorDetail"
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "ConfirmRequest": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "The token from the confirmation link"
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "LoginRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string"
+          },
+          "client": {
+            "type": "string",
+            "enum": [
+              "web",
+              "android"
+            ],
+            "default": "web",
+            "description": "Which client is signing in. `web` receives the refresh token as an httpOnly cookie; `android` receives it in the body (contract 8.1)."
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "confirmed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "confirmed"
+        ]
+      },
+      "Session": {
+        "type": "object",
+        "properties": {
+          "access_token": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "15 minutes out (contract 8.1)"
+          },
+          "refresh_token": {
+            "type": "string",
+            "description": "Android only. The web client receives it as an httpOnly cookie and this field is omitted: absent means \"does not apply here\" (contract section 3)."
+          },
+          "user": {
+            "$ref": "#/components/schemas/User"
+          }
+        },
+        "required": [
+          "access_token",
+          "expires_at",
+          "user"
+        ]
+      },
+      "RefreshRequest": {
+        "type": "object",
+        "properties": {
+          "refresh_token": {
+            "type": "string",
+            "description": "Android only. The web client sends the cookie instead."
+          }
+        }
+      },
+      "OidcExchangeRequest": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "code_verifier": {
+            "type": "string",
+            "description": "PKCE verifier, mandatory on mobile"
+          }
+        },
+        "required": [
+          "code",
+          "code_verifier"
+        ]
+      },
+      "Subscription": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Same as `service`; makes the item paginable"
+          },
+          "service": {
+            "type": "string",
+            "examples": [
+              "google",
+              "github"
+            ]
+          },
+          "connected": {
+            "type": "boolean"
+          },
+          "connected_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "null = never connected"
+          }
+        },
+        "required": [
+          "id",
+          "service",
+          "connected"
+        ]
+      },
+      "OAuthStart": {
+        "type": "object",
+        "properties": {
+          "authorization_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "state": {
+            "type": "string",
+            "description": "Single-use, bound to this user and client, valid 10 minutes"
+          }
+        },
+        "required": [
+          "authorization_url",
+          "state"
+        ]
+      },
+      "TriggerNode": {
+        "type": "object",
+        "properties": {
+          "node_id": {
+            "type": "string",
+            "examples": [
+              "trigger"
+            ],
+            "description": "What `{{ }}` references point at. Lower snake_case, at most 40 characters. Stable for the life of the workflow."
+          },
+          "action_id": {
+            "type": "string",
+            "examples": [
+              "gmail.new_mail"
+            ],
+            "description": "An Action id from about.json"
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "node_id",
+          "action_id"
+        ]
+      },
+      "Node": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "examples": [
+              "node_1"
+            ],
+            "description": "Lower snake_case, at most 40 characters. Stable for the life of the workflow."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "reaction",
+              "condition"
+            ]
+          },
+          "reaction_id": {
+            "type": "string",
+            "description": "Reaction nodes only: a REAction id from about.json"
+          },
+          "expression": {
+            "type": "string",
+            "examples": [
+              "text.contains"
+            ],
+            "description": "Condition nodes only: an id from `about.json` `conditions`"
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Values are strings and may contain references such as `{{ trigger.subject }}`. Substitution replaces data only and never evaluates user-supplied code."
+          },
+          "next": {
+            "type": "string",
+            "description": "Reaction nodes: the next node. Absent = end of the workflow."
+          },
+          "on_true": {
+            "type": "string",
+            "description": "Condition nodes: the branch when true. Absent = empty branch, the run ends."
+          },
+          "on_false": {
+            "type": "string",
+            "description": "Condition nodes: the branch when false. Absent = empty branch, the run ends."
+          }
+        },
+        "required": [
+          "id",
+          "type"
+        ]
+      },
+      "NodeRunDto": {
+        "type": "object",
+        "properties": {
+          "node_id": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "success",
+              "failed",
+              "skipped"
+            ]
+          },
+          "error_code": {
+            "type": "string",
+            "description": "Omitted unless the node failed. RUN_MISSING_VALUE when a `{{ }}` reference had no value."
+          },
+          "attempts": {
+            "type": "number",
+            "description": "Grows with ENG-RETRY"
+          }
+        },
+        "required": [
+          "node_id",
+          "outcome",
+          "attempts"
+        ]
+      },
+      "Run": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workflow_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finished_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "success",
+              "failed",
+              "rejected",
+              "running"
+            ],
+            "description": "`rejected` = the engine refused to run the workflow; `failed` = it ran and a node failed."
+          },
+          "nodes": {
+            "description": "Per-node outcomes, in execution order",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NodeRunDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "workflow_id",
+          "started_at",
+          "finished_at",
+          "outcome",
+          "nodes"
+        ]
+      },
+      "Workflow": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "enabled": {
+            "type": "boolean",
+            "default": false
+          },
+          "trigger": {
+            "$ref": "#/components/schemas/TriggerNode"
+          },
+          "nodes": {
+            "description": "**The run starts at `nodes[0]`**, right after the trigger. Then each node names its successor(s). No structural maximum on the number of reactions (subject, page 6).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Node"
+            }
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_run": {
+            "description": "The most recent run. Omitted if the workflow never ran.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Run"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "enabled",
+          "trigger",
+          "nodes",
+          "id",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "WorkflowInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "enabled": {
+            "type": "boolean",
+            "default": false
+          },
+          "trigger": {
+            "$ref": "#/components/schemas/TriggerNode"
+          },
+          "nodes": {
+            "description": "**The run starts at `nodes[0]`**, right after the trigger. Then each node names its successor(s). No structural maximum on the number of reactions (subject, page 6).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Node"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "trigger",
+          "nodes"
+        ]
+      },
+      "ValidationVerdict": {
+        "type": "object",
+        "properties": {
+          "valid": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "valid"
+        ]
+      },
+      "EnabledRequest": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ]
+      }
+    }
+  }
+}
