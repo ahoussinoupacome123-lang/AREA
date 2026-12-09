@@ -76,14 +76,60 @@ We agree on the decision; we should not pretend we agree on the risk.
 ### Pacome
 
 | Criterion | Weight | A: FastAPI | B: Go | C: NestJS |
-| --------- | ------ | ---------- | ----- | ---------------- |
-| OpenAPI contract | 3 | | | |
-| Hooks running in the background | 3 | | | |
-| Security defaults | 3 | | | |
-| OAuth2/OIDC and PostgreSQL libraries | 2 | | | |
-| Team familiarity | 2 | | | |
-| Docker packaging | 1 | | | |
-| **Weighted total** | | | | |
+| --------- | ------ | ---------- | ----- | --------- |
+| OpenAPI contract | 3 | 5 | 2 | 4 |
+| Hooks running in the background | 3 | 3 | 5 | 5 |
+| Security defaults | 3 | 3 | 4 | 3 |
+| OAuth2/OIDC and PostgreSQL libraries | 2 | 5 | 4 | 5 |
+| Team familiarity | 2 | 2 | 2 | 5 |
+| Docker packaging | 1 | 3 | 5 | 2 |
+| **Weighted total** | | **50** | **50** | **58** |
+
+**What my scores are worth, stated before the scores are used.** I ran the
+front-end PoC, not the back-end spikes. Criteria 1 to 3 I scored from the
+evidence in the three `SPIKE.md` files and from `backend.md`, not from having
+sat in front of the servers myself. Criteria 4 to 6 I can defend first-hand.
+That is why my spread is wider than Murchid's and Moïse's: I am scoring the
+*consequences for the web client*, which is the seat I actually occupy.
+
+Why, in one line per score that is not obvious:
+
+- **OpenAPI (FastAPI 5, NestJS 4, Go 2):** this criterion is my interface to the
+  server, so I weight what it costs *me* to consume. FastAPI generates the
+  description from the code with nothing to maintain. NestJS generates it too,
+  but from decorators someone has to keep correct — and the NestJS spike already
+  hit a version conflict on `@nestjs/swagger`, which is exactly the failure mode
+  of a generated artefact with its own dependency. Go means a second artefact
+  maintained by hand, and the client would be coding against a description that
+  can silently disagree with the server.
+- **Hooks (Go 5, NestJS 5, FastAPI 3):** I did not observe any of these myself.
+  I am taking Moïse's and Murchid's observation that NestJS scheduling ran, and
+  the documented fact that Python needs APScheduler or a worker.
+- **Security defaults (Go 4, FastAPI 3, NestJS 3):** I score NestJS one point
+  above the other two, and I should say why rather than let it look like
+  carelessness. `X-Powered-By: Express` and a path echoed in a 404 are real, but
+  from the browser side they change nothing an attacker can use against the web
+  client — unlike CORS, token storage and the OAuth2 redirect, which all three
+  candidates leave to us anyway. What does worry me is the **98-package tree**:
+  SEC-DEPS is mine, so that tree is a report I personally have to read and
+  accept. That is the part of this score I would defend hardest.
+- **Team familiarity (NestJS 5, FastAPI 2, Go 2):** my highest score anywhere,
+  and the most self-interested, so it needs the clearest justification. The web
+  client is React + TypeScript. With NestJS the server speaks my language: I can
+  read it, review it, and share generated types from one OpenAPI description
+  instead of two type systems. With FastAPI we carry three languages across
+  three codebases (TypeScript, Python, Kotlin) with four people. That is not a
+  judgement about Python; it is a judgement about a six-week schedule.
+- **Docker packaging (Go 5, FastAPI 3, NestJS 2):** 98 packages and a 49 MB
+  `node_modules` go into the image. Weighted 1, so it changes nothing, but it is
+  the one place my preferred option is clearly worst and it should be visible.
+
+**Where my total differs from the others, and what it does not mean.** I put
+NestJS at 58 against 52 and 53. Nothing in my table disagrees with theirs by
+more than two points on any single criterion — the gap is accumulated, not a
+dispute. The honest reading is that the three of us agree on the evidence and
+differ on how much the team's own language is worth, which is a question about
+us and not about the frameworks.
 
 ### Moïse
 
@@ -123,11 +169,18 @@ Why, in one line per score that is not obvious (evidence in
 
 ## Divergences above 2 points
 
-To fill once the four tables are in.
+Three of four tables are in. Nothing yet exceeds the two-point threshold that
+makes a score gap a formal finding, but two differences are worth recording,
+because a table left empty would mean we either did not look or did not score
+independently.
 
 | Criterion | Option | Who scored low | Who scored high | What we found out |
 | --------- | ------ | -------------- | --------------- | ----------------- |
-| | | | | |
+| Team familiarity | C: NestJS | Moïse (3) | Pacome (5) | Spread of 2, at the threshold. Not a disagreement about NestJS but about what a shared language is worth. It is the whole reason Pacome totals 58 against 52 and 53 |
+| Security defaults | C: NestJS | Moïse and Murchid (2) | Pacome (3) | Spread of 1, but the *reasoning* diverges more than the number: Murchid weights the leaky defaults heavily because the phone reaches the server over a user-typed address; Pacome weights the 98-package tree instead, because SEC-DEPS is his. Same option, two different risks |
+
+**Still open:** Alexis has not scored. Until that table is in, the consolidated
+average is three readings, not four, and it is labelled as such.
 
 An empty table here would be suspicious: four people scoring six criteria the
 same way without talking means either they talked, or the criteria do not
@@ -135,14 +188,17 @@ discriminate.
 
 ## Consolidated result
 
-| Option | Pacome | Moïse | Murchid | Alexis | Average |
-| ------ | ------ | ----- | ------- | ------ | ------- |
-| A: FastAPI | | 52 | 52 | | |
-| B: Go | | 50 | 50 | | |
-| C: NestJS | | 52 | 53 | | |
+| Option | Pacome | Moïse | Murchid | Alexis | Average (3 in) |
+| ------ | ------ | ----- | ------- | ------ | -------------- |
+| A: FastAPI | 50 | 52 | 52 | | 51.3 |
+| B: Go | 50 | 50 | 50 | | 50.0 |
+| C: NestJS | **58** | 52 | 53 | | **54.3** |
 
-**Reading with two members in (Moïse and Murchid).** Three options inside three
-points, so **the total decides nothing**. What the two tables agree on:
+**Reading with three members in (Moïse, Murchid and Pacome).** FastAPI and Go
+sit inside two points, so between those two **the total decides nothing**.
+NestJS is three points clear on the average, and the whole of that gap comes
+from one member's reading of one criterion — see the divergence table. What all
+three tables agree on:
 
 - **Go loses on the OpenAPI contract** (2 from both of us). The description is
   our contract with the web and Android clients, and Go is the only candidate
@@ -156,5 +212,13 @@ points, so **the total decides nothing**. What the two tables agree on:
 security identically (2) and drew opposite conclusions: he accepts it as
 closable with `helmet` and a CORS list; I weight it harder because the Android
 client reaches this server over an address the user types, so a leaky default
-reaches the phone. Same score, different risk reading. That belongs in the
-divergence table above once Pacome and Alexis have scored.
+reaches the phone. Same score, different risk reading.
+
+**The second divergence, now that Pacome has scored.** Team familiarity for
+NestJS: Moïse 3, Murchid 4, Pacome 5. A spread of two, so not a finding by our
+own rule — but it is the single criterion that produces Pacome's 58 against the
+other two totals of 52 and 53. It is worth naming because it is not a
+disagreement about NestJS. It is a disagreement about how much it is worth that
+the server speaks the same language as the web client, and the member who owns
+the web client is the one who scores it highest. Alexis's table is the one that
+settles whether that is a shared view or one seat's view.
