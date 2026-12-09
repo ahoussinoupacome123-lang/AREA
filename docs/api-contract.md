@@ -122,7 +122,7 @@ Shape, frozen with M8 and M9:
 
 ```json
 {
-  "schema_version": 1,
+  "schema_version": "1.0",
   "server": { "current_time": "2026-12-16T09:00:00Z" },
   "services": [
     {
@@ -156,8 +156,12 @@ Shape, frozen with M8 and M9:
 }
 ```
 
-`schema_version` is what makes it *versionable*, which the subject requires by
-name. Connector identifiers come from
+`schema_version` is a **string** (`"1.0"`), which makes it *versionable* as the
+subject requires by name and leaves room for a minor bump that clients tolerate.
+
+`current_time` is **ISO 8601 UTC like every other timestamp**, not Unix seconds.
+Section 3 allows no exception: one rule for dates, or clients end up with two
+parsers. Connector identifiers come from
 [`services.md`](services.md) and must match it exactly.
 
 **`publishes` is the field the builder depends on.** It is how the web client
@@ -267,6 +271,12 @@ This is the server side of **SEC-AUTH**, one of our twelve catalogue points.
 
 ### 8.2 Where the OAuth2 redirect lands
 
+> **Two different flows, and this section is about one of them.** *Subscribing to
+> a service* (Gmail, Discord) is OAuth2 delegation: the user lets us act on their
+> behalf. *Logging in* with an external identity provider is OIDC: it answers who
+> the user is. They look alike and are not the same decision. This section covers
+> service subscription. OIDC login is **8.2b**.
+
 **It lands on the server, never on a client.**
 
 ```
@@ -288,6 +298,23 @@ usable. This is exactly the attack Murchid's architecture question is about.
 A secret in a web bundle is public; a secret in an APK is extractable in minutes.
 The code never reaches our clients at all.
 
+### 8.2b OIDC login — the contract's constraint, not the design
+
+The design belongs to **Murchid's architecture question**, and his mobile login
+screen (M15) is built differently depending on it. The contract fixes only two
+things, because both are security properties rather than design preferences:
+
+1. **No client secret ever ships in a client.** It is public in a web bundle and
+   extractable from an APK in minutes. Any flow that needs one is driven by the
+   server.
+2. **PKCE is mandatory on the mobile leg**, whichever flow is chosen. A custom
+   scheme such as `area://` can be registered by another installed app, so without
+   PKCE an intercepted authorization code is usable by that app.
+
+Everything else — whether the server drives the whole exchange and hands the app
+a session, or the app drives it with PKCE against a public client — is open, and
+Murchid decides it with Moïse. Both satisfy the two rules above.
+
 ### 8.3 Hooks: what the contract guarantees
 
 Polling intervals, scheduling and the dedup mechanism are the server's design and
@@ -297,8 +324,15 @@ clients can see:
 - **An Action occurrence triggers at most one run.** Clients may rely on it. How
   it is guaranteed is server-side.
 - Every run is readable at `GET /api/v1/runs`, newest first, with `workflow_id`,
-  `status` (`succeeded` / `failed` / `running`), `started_at`, `finished_at`, and
-  the failing node id when it failed.
+  `outcome` (`success` / `failed` / `rejected` / `running`), `started_at`,
+  `finished_at`, and a `nodes` array giving each node's `outcome`, its
+  `error_code` when it failed, and `attempts`.
+
+  *(This shape comes from Murchid's OpenAPI draft and replaces the single
+  `status` + failing-node-id I first wrote. Per-node outcomes let a client show
+  which step failed without a second request, `rejected` distinguishes a
+  workflow the engine refused from one that ran and failed, and `attempts` is
+  where **ENG-RETRY** becomes observable.)*
 - **Default polling interval: 60 seconds**, configurable per service by
   environment variable. Named here so both clients can tell a user what "soon"
   means rather than inventing a number.
@@ -332,7 +366,9 @@ Only one thing, and it is not ours to close:
 
 | Question | Who | When |
 | -------- | --- | ---- |
-| The exact `about.json` field names beyond section 5 | Moïse, with both client owners | Frozen with M9 |
+| Who drives the OIDC login flow (see 8.2b) | Murchid with Moïse | With M13 and M15 |
+| A type for each entry in `publishes` | Moïse, requested by Pacome | With M9 |
+| Whether `POST /workflows/validate` exists | Moïse, requested by Pacome | With M8 |
 
 Everything else in this document is decided.
 
