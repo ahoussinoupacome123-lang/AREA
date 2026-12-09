@@ -177,6 +177,103 @@ paths:
         "204": { description: Signed out }
         "401": { $ref: "#/components/responses/Unauthorized" }
 
+  /auth/oidc/{provider}/start:
+    get:
+      tags: [auth]
+      summary: Begin an OIDC login, driven by the server
+      description: |
+        Contract section 8.2b, decided: **the server drives the flow.** The
+        client opens this URL in the system browser (Custom Tabs on Android),
+        and never touches the authorization code.
+
+        The provider redirects to the server's own callback, registered once
+        with the provider — which is what makes a user-typed server address
+        workable at all: a provider will never redirect to a LAN address
+        somebody typed into a phone.
+      security: []
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema: { type: string, examples: [google, github] }
+        - name: client
+          in: query
+          required: true
+          schema: { type: string, enum: [web, android] }
+          description: Where to send the user back. Carried in `state` and verified on return.
+      responses:
+        "302": { description: Redirect to the provider }
+
+  /auth/oidc/{provider}/callback:
+    get:
+      tags: [auth]
+      summary: Where the provider redirects, on the server
+      description: |
+        The server verifies `state`, exchanges the code, links the external
+        identity to a local account, and redirects back to the client that
+        started the flow:
+
+        - web → back to the web client
+        - Android → `area://oauth/done?code=<one-time>`
+
+        **PKCE is mandatory on the mobile leg** (contract 8.2b): `area://`
+        can be registered by another installed app, so without PKCE an
+        intercepted one-time code would be usable by that app.
+      security: []
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema: { type: string }
+        - name: code
+          in: query
+          required: true
+          schema: { type: string }
+        - name: state
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        "302": { description: Back to the client that started the flow }
+        "400":
+          description: Unknown or replayed state; the flow is abandoned
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+
+  /auth/oidc/exchange:
+    post:
+      tags: [auth]
+      summary: Trade the one-time code for a session
+      description: |
+        The last step of the mobile leg. The app receives a one-time code on
+        its custom scheme and exchanges it here, with the PKCE verifier it
+        generated before starting the flow. The code is single-use and
+        short-lived, so an app that intercepted the redirect without holding
+        the verifier gets nothing.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, code_verifier]
+              properties:
+                code: { type: string }
+                code_verifier: { type: string, description: PKCE, mandatory on mobile }
+      responses:
+        "200":
+          description: A session, same shape as a local login
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "400":
+          description: Code already used, expired, or the verifier does not match
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+
   /me:
     get:
       tags: [auth]
