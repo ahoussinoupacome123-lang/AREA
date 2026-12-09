@@ -41,3 +41,6 @@ logs/
 
 # PoC build output
 frontend/poc/*/dist/
+
+# Web client build output
+frontend/dist/

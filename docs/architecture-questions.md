@@ -175,6 +175,46 @@ in plain `SharedPreferences` can be read from a device backup.
 - A short table of the redirect URIs each provider accepted, which decides
   between the two flows above.
 
+**Decided on 2026-12-09: the server drives the flow.**
+
+The app opens `/auth/oidc/{provider}/start` in the system browser, the provider
+redirects to the **server's** callback, and the app is sent back to
+`area://oauth/done?code=<one-time>` which it trades for a session at
+`/auth/oidc/exchange`, holding the PKCE verifier it generated before starting.
+The routes are drafted in
+[`backend/docs/openapi-v0-proposal.yaml`](../backend/docs/openapi-v0-proposal.yaml);
+Moïse owns the implementation.
+
+**What decided it, in order of weight:**
+
+1. **It is the only shape that survives a user-typed server address.** A
+   provider redirects only to a callback registered in advance. It will never
+   redirect to `http://192.168.1.20:8080`, which is the whole difficulty this
+   question started from. With the server as the callback, one URI is
+   registered once and the typed address stays a client-side concern.
+2. **One mechanism instead of two.** Service subscription (OAuth2 delegation)
+   is already server-driven, decided in `api-contract.md` section 8.2 because
+   the exchange needs a client secret. Driving OIDC from the app would mean two
+   different redirect mechanisms in one product, two things to secure and two
+   to explain.
+3. **No client secret anywhere near a client**, which the contract requires and
+   which an APK cannot honour otherwise: a secret in an APK is extractable in
+   minutes.
+
+**What we give up, and how we survive it.** The app-driven flow with PKCE is
+what the standards recommend for native clients, and an evaluator may well ask
+why we did not take it. The honest answer is that its advantage — no server
+round trip and no server-held secret — is worth less to us than registering a
+single callback, because our server address is not fixed. We keep its essential
+protection: **PKCE is mandatory on the mobile leg**, so the one-time code
+returned on `area://` is useless to another app that registers the same scheme
+without holding the verifier.
+
+**What this does not settle.** That the custom scheme can be hijacked at all is
+a property of Android, not of our choice. PKCE makes the stolen code worthless;
+it does not stop the theft. App Links over HTTPS would, and are the next step
+if SEC-AUTH shows the scheme is the weak point.
+
 ---
 
 ## Alexis

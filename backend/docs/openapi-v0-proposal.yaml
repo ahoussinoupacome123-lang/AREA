@@ -1,0 +1,840 @@
+openapi: 3.1.0
+info:
+  title: AREA application server
+  version: 0.1.0-proposal
+  description: |
+    **A proposal, not the contract.** Written by the mobile owner to unblock
+    both clients while M8 is being frozen. The server owner decides.
+
+    **This draft obeys [`docs/api-contract.md`](../../docs/api-contract.md)**,
+    which is the decided source of conventions: `/api/v1`, `snake_case`, UUID
+    v4 identifiers, ISO 8601 UTC timestamps, the nested error envelope, and
+    cursor pagination on every collection. Where this file and the contract
+    disagree, the contract wins and this file is wrong.
+
+    Per the contract's section 1, the served description generated from the
+    server code is the single source of truth for what endpoints exist. This
+    is a starting point for that description, not a rival to it.
+
+servers:
+  - url: "{server}/api/v1"
+    description: The address the user types into the client, plus the versioned base path
+    variables:
+      server:
+        default: http://localhost:8080
+
+tags:
+  - name: auth
+    description: Local accounts, sessions and refresh (M13)
+  - name: discovery
+    description: What this server can do (M9)
+  - name: services
+    description: The user's third-party subscriptions (M21)
+  - name: workflows
+    description: Create, list, enable, disable (M17)
+  - name: runs
+    description: What the workflows actually did
+
+paths:
+  /ping:
+    get:
+      tags: [discovery]
+      summary: Liveness, used by the clients to validate a typed address
+      security: []
+      responses:
+        "200":
+          description: The server is up
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, const: ok }
+
+  /about.json:
+    get:
+      tags: [discovery]
+      summary: The catalogue of services, Actions and REActions
+      description: |
+        Contract section 5. The connector catalogue is never hard-coded in a
+        client: the web builder and the Android list are built from this
+        response at runtime.
+      security: []
+      responses:
+        "200":
+          description: The catalogue
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/About" }
+
+  /auth/register:
+    post:
+      tags: [auth]
+      summary: Create an account; a confirmation is sent
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8 }
+      responses:
+        "202": { description: Account created, confirmation pending }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /auth/confirm:
+    post:
+      tags: [auth]
+      summary: Confirm an account from the emailed token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string }
+      responses:
+        "204": { description: Confirmed }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /auth/login:
+    post:
+      tags: [auth]
+      summary: Exchange credentials for a session
+      description: |
+        Contract section 8.1. The access token is returned in the body for
+        both clients. The refresh token is **also** set as an httpOnly,
+        Secure, SameSite=Strict cookie for the web client, and returned in
+        the body for Android, which cannot read a cookie it is not allowed
+        to see.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        "200":
+          description: A session
+          headers:
+            Set-Cookie:
+              schema: { type: string }
+              description: Web clients only — the refresh token, httpOnly and SameSite=Strict
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /auth/refresh:
+    post:
+      tags: [auth]
+      summary: Trade a refresh token for a new access token
+      description: |
+        Contract section 8.1: one endpoint, two sources. The refresh token
+        comes from the cookie for the web client, or from the body for
+        Android. The access token lives 15 minutes, so the web client makes
+        one silent call to this after a page reload.
+      security: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refresh_token:
+                  type: string
+                  description: Android only; the web client sends the cookie instead
+      responses:
+        "200":
+          description: A new access token
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: Revoke the refresh token and clear the cookie
+      responses:
+        "204": { description: Signed out }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /auth/oidc/{provider}/start:
+    get:
+      tags: [auth]
+      summary: Begin an OIDC login, driven by the server
+      description: |
+        Contract section 8.2b, decided: **the server drives the flow.** The
+        client opens this URL in the system browser (Custom Tabs on Android),
+        and never touches the authorization code.
+
+        The provider redirects to the server's own callback, registered once
+        with the provider — which is what makes a user-typed server address
+        workable at all: a provider will never redirect to a LAN address
+        somebody typed into a phone.
+      security: []
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema: { type: string, examples: [google, github] }
+        - name: client
+          in: query
+          required: true
+          schema: { type: string, enum: [web, android] }
+          description: Where to send the user back. Carried in `state` and verified on return.
+      responses:
+        "302": { description: Redirect to the provider }
+
+  /auth/oidc/{provider}/callback:
+    get:
+      tags: [auth]
+      summary: Where the provider redirects, on the server
+      description: |
+        The server verifies `state`, exchanges the code, links the external
+        identity to a local account, and redirects back to the client that
+        started the flow:
+
+        - web → back to the web client
+        - Android → `area://oauth/done?code=<one-time>`
+
+        **PKCE is mandatory on the mobile leg** (contract 8.2b): `area://`
+        can be registered by another installed app, so without PKCE an
+        intercepted one-time code would be usable by that app.
+      security: []
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema: { type: string }
+        - name: code
+          in: query
+          required: true
+          schema: { type: string }
+        - name: state
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        "302": { description: Back to the client that started the flow }
+        "400":
+          description: Unknown or replayed state; the flow is abandoned
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+
+  /auth/oidc/exchange:
+    post:
+      tags: [auth]
+      summary: Trade the one-time code for a session
+      description: |
+        The last step of the mobile leg. The app receives a one-time code on
+        its custom scheme and exchanges it here, with the PKCE verifier it
+        generated before starting the flow. The code is single-use and
+        short-lived, so an app that intercepted the redirect without holding
+        the verifier gets nothing.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, code_verifier]
+              properties:
+                code: { type: string }
+                code_verifier: { type: string, description: PKCE, mandatory on mobile }
+      responses:
+        "200":
+          description: A session, same shape as a local login
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "400":
+          description: Code already used, expired, or the verifier does not match
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+
+  /me:
+    get:
+      tags: [auth]
+      summary: The signed-in user
+      responses:
+        "200":
+          description: The user
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /services:
+    get:
+      tags: [services]
+      summary: Which services this user has connected
+      description: A collection, so it is an object with a named array (contract section 3).
+      parameters:
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Cursor" }
+      responses:
+        "200":
+          description: One entry per service in the catalogue
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Subscription" }
+                  next_cursor: { type: string }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /oauth/{service}/start:
+    post:
+      tags: [services]
+      summary: Begin the OAuth2 delegation flow for a service
+      description: |
+        Contract section 8.2. The client never receives the authorization
+        code: the exchange needs the client secret, which is public in a web
+        bundle and extractable from an APK.
+      parameters:
+        - name: service
+          in: path
+          required: true
+          schema: { type: string, examples: [gmail, github, discord, notion] }
+      responses:
+        "200":
+          description: Where to send the user
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [authorization_url, state]
+                properties:
+                  authorization_url: { type: string, format: uri }
+                  state:
+                    type: string
+                    description: |
+                      Carries which client started the flow, and is verified on
+                      return. An unknown or replayed state is refused with
+                      OAUTH_STATE_INVALID (SEC-AUTH).
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /oauth/{service}/callback:
+    get:
+      tags: [services]
+      summary: Where the provider redirects, on the server
+      description: |
+        Contract section 8.2. The server exchanges the code, encrypts the
+        token (SEC-CRYPTO) and stores it, then redirects the user back to
+        whichever client started the flow — the web client, or the Android
+        custom scheme `area://oauth/done?status=...`.
+      security: []
+      parameters:
+        - name: service
+          in: path
+          required: true
+          schema: { type: string }
+        - name: code
+          in: query
+          required: true
+          schema: { type: string }
+        - name: state
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        "302": { description: Back to the client that started the flow }
+        "400":
+          description: The state did not match; the flow is abandoned
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+
+  /workflows:
+    get:
+      tags: [workflows]
+      summary: The user's workflows
+      description: What the mobile client lists (M24)
+      parameters:
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Cursor" }
+      responses:
+        "200":
+          description: A page of workflows
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Workflow" }
+                  next_cursor: { type: string }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [workflows]
+      summary: Create a workflow
+      description: |
+        Structural validation happens here, on the server (M17, contract
+        section 6). The web builder may mirror the rules for immediate
+        feedback; this endpoint has the final say.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WorkflowInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Workflow" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /workflows/validate:
+    post:
+      tags: [workflows]
+      summary: Check a workflow without saving it
+      description: |
+        A dry run of exactly the validation `POST /workflows` performs
+        (M17): structure, and every `{{ }}` reference against what earlier
+        nodes declare in `about.json`.
+
+        **Why it exists.** It is the clean answer to Pacome's architecture
+        question. Without it, the builder reimplements the rules in
+        JavaScript to give immediate feedback, and the project has two
+        implementations of one specification — the second one being the one
+        the Android client does not have. With it, the rules stay in one
+        place and the builder asks.
+
+        Nothing is written, and nothing is returned but the verdict.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WorkflowInput" }
+      responses:
+        "200":
+          description: The workflow would be accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [valid]
+                properties:
+                  valid: { type: boolean, const: true }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /workflows/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [workflows]
+      summary: One workflow
+      responses:
+        "200":
+          description: The workflow
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Workflow" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [workflows]
+      summary: Replace a workflow
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WorkflowInput" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Workflow" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [workflows]
+      summary: Delete a workflow
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /workflows/{id}/enabled:
+    put:
+      tags: [workflows]
+      summary: Enable or disable a workflow
+      description: |
+        The one write the mobile client makes (M24). Separate from PUT on the
+        workflow so a phone never sends a whole definition back to flip a
+        switch.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled: { type: boolean }
+      responses:
+        "200":
+          description: The new state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Workflow" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: A service the workflow needs is not connected
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+
+  /runs:
+    get:
+      tags: [runs]
+      summary: What the workflows did, newest first
+      description: |
+        Contract section 8.3. Mobile execution history (F5). Each run carries
+        per-node outcomes, so a client names the failing step without a
+        second request, and `attempts` is where ENG-RETRY becomes observable.
+      parameters:
+        - name: workflow_id
+          in: query
+          schema: { type: string, format: uuid }
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Cursor" }
+      responses:
+        "200":
+          description: A page of runs
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Run" }
+                  next_cursor: { type: string }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      description: The 15-minute access token (contract section 8.1)
+
+  parameters:
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, default: 25, minimum: 1, maximum: 100 }
+      description: Contract section 8.4
+    Cursor:
+      name: cursor
+      in: query
+      schema: { type: string }
+      description: Opaque. Clients pass it back and never parse it.
+
+  responses:
+    Unauthorized:
+      description: No valid session, or the access token expired
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+    NotFound:
+      description: No such resource, or not visible to this user
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+    ValidationFailed:
+      description: The body failed validation, or the workflow is not structurally valid
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+    RateLimited:
+      description: Too many requests (SEC-AUTH)
+      headers:
+        Retry-After:
+          schema: { type: integer }
+          description: Seconds to wait. Both clients honour it and never retry in a tight loop.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      description: Contract section 4. Every error response has this shape.
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              description: |
+                Stable and machine-readable. **The field the clients switch
+                on.** Both clients are bilingual, so a sentence from the
+                server cannot be shown to a user; a code can be translated.
+              enum:
+                - AUTH_INVALID_CREDENTIALS
+                - AUTH_TOKEN_EXPIRED
+                - AUTH_FORBIDDEN
+                - VALIDATION_FAILED
+                - WORKFLOW_INVALID_STRUCTURE
+                - WORKFLOW_UNDECLARED_REFERENCE
+                - NOT_FOUND
+                - SERVICE_NOT_CONNECTED
+                - RATE_LIMITED
+                - OAUTH_STATE_INVALID
+                - INTERNAL
+            message:
+              type: string
+              description: English, for developers and logs. Never shown to a user.
+            details:
+              type: object
+              additionalProperties: true
+              description: |
+                Optional and free-form. On VALIDATION_FAILED it names the
+                offending fields, and on a structural failure the node id, so
+                the builder can point at the right node.
+
+    Session:
+      type: object
+      required: [access_token, expires_at]
+      properties:
+        access_token: { type: string }
+        expires_at:
+          type: string
+          format: date-time
+          description: 15 minutes out (contract section 8.1)
+        refresh_token:
+          type: string
+          description: |
+            Android only. The web client receives it as an httpOnly cookie
+            instead, and this field is **omitted** — absent means "does not
+            apply here", per contract section 3.
+        user: { $ref: "#/components/schemas/User" }
+
+    User:
+      type: object
+      required: [id, email]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        confirmed: { type: boolean }
+
+    About:
+      type: object
+      required: [schema_version, server, services]
+      properties:
+        schema_version:
+          type: string
+          description: A string, so a minor bump stays tolerable to clients
+          examples: ["1.0"]
+        server:
+          type: object
+          properties:
+            current_time:
+              type: string
+              format: date-time
+              description: ISO 8601 UTC like every other timestamp — no exception
+        services:
+          type: array
+          items: { $ref: "#/components/schemas/ServiceSpec" }
+
+    ServiceSpec:
+      type: object
+      required: [id, name, actions, reactions]
+      properties:
+        id: { type: string, examples: [gmail, github, discord, notion, timer] }
+        name: { type: string, examples: ["Gmail"] }
+        auth: { type: string, enum: [oauth2, none] }
+        actions:
+          type: array
+          items: { $ref: "#/components/schemas/ComponentSpec" }
+        reactions:
+          type: array
+          items: { $ref: "#/components/schemas/ComponentSpec" }
+
+    ComponentSpec:
+      type: object
+      required: [id, name, params, publishes]
+      properties:
+        id: { type: string, examples: [gmail.new_mail, discord.send_message] }
+        name: { type: string, examples: ["New mail received"] }
+        params:
+          type: array
+          items:
+            type: object
+            required: [id, type, required]
+            properties:
+              id: { type: string }
+              type: { type: string, enum: [string, integer, boolean, enum] }
+              required: { type: boolean }
+              options:
+                type: array
+                items: { type: string }
+        publishes:
+          type: array
+          description: |
+            The keys this component may publish. **The field the builder
+            depends on:** it is how the web client knows which `{{ }}`
+            references are legal before the user saves, instead of learning
+            it from a 422.
+
+            Each entry carries a **type**, requested by Pacome: without it,
+            dropping `{{ node_2.file_id }}` into a parameter declared
+            `integer` cannot be refused until the server answers. With it the
+            builder refuses the mismatch as the user makes it.
+          items:
+            type: object
+            required: [id, type]
+            properties:
+              id: { type: string, examples: [subject, from, attachment_id] }
+              type: { type: string, enum: [string, integer, boolean] }
+
+    WorkflowInput:
+      type: object
+      required: [name, trigger, nodes]
+      description: Contract section 6.
+      properties:
+        name: { type: string }
+        enabled: { type: boolean, default: false }
+        trigger: { $ref: "#/components/schemas/TriggerNode" }
+        nodes:
+          type: array
+          items: { $ref: "#/components/schemas/Node" }
+
+    TriggerNode:
+      type: object
+      required: [node_id, action_id]
+      properties:
+        node_id:
+          type: string
+          description: |
+            What `{{ }}` references point at. **Stable for the life of the
+            workflow**, never renumbered on edit.
+          examples: [trigger]
+        action_id: { type: string, examples: [gmail.new_mail] }
+        params:
+          type: object
+          additionalProperties: { type: string }
+
+    Node:
+      type: object
+      required: [id, type]
+      properties:
+        id: { type: string, examples: [node_1, node_2] }
+        type: { type: string, enum: [reaction, condition] }
+        reaction_id: { type: string, description: Reaction nodes only }
+        expression:
+          type: string
+          description: Condition nodes only
+          examples: [text.contains, text.equals, number.gt]
+        params:
+          type: object
+          additionalProperties: { type: string }
+          description: |
+            Values may contain references such as `{{ trigger.subject }}`.
+            Substitution replaces **data only** and never evaluates
+            user-supplied code; a client never `eval`s one and never renders
+            one as HTML.
+        next: { type: string, description: Reaction nodes — the next node }
+        on_true: { type: string, description: Condition nodes only }
+        on_false: { type: string, description: Condition nodes only }
+
+    Workflow:
+      allOf:
+        - $ref: "#/components/schemas/WorkflowInput"
+        - type: object
+          required: [id, created_at]
+          properties:
+            id: { type: string, format: uuid }
+            created_at: { type: string, format: date-time }
+            last_run: { $ref: "#/components/schemas/Run" }
+
+    Subscription:
+      type: object
+      required: [service, connected]
+      properties:
+        service: { type: string }
+        connected: { type: boolean }
+        connected_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: null means "known to be never connected", per contract section 3
+
+    Run:
+      type: object
+      required: [id, workflow_id, started_at, outcome]
+      properties:
+        id: { type: string, format: uuid }
+        workflow_id: { type: string, format: uuid }
+        started_at: { type: string, format: date-time }
+        finished_at: { type: string, format: date-time, nullable: true }
+        outcome:
+          type: string
+          enum: [success, failed, rejected, running]
+          description: |
+            `rejected` distinguishes a workflow the engine refused from one
+            that ran and failed.
+        nodes:
+          type: array
+          description: Per-node outcomes, so a client names the failing step without a second request
+          items:
+            type: object
+            required: [node_id, outcome]
+            properties:
+              node_id: { type: string }
+              outcome: { type: string, enum: [success, failed, skipped] }
+              error_code:
+                type: string
+                description: |
+                  Omitted unless the node failed. `RUN_MISSING_VALUE` when a
+                  `{{ }}` reference had no value: the node fails and the run
+                  stops there (contract section 7).
+              attempts:
+                type: integer
+                description: Grows with ENG-RETRY
+
+security:
+  - bearer: []

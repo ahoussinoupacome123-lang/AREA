@@ -1,0 +1,29 @@
+{
+  "app": { "name": "AREA", "tagline": "Connect your services, then let them work for you." },
+  "lang": { "label": "Language", "en": "English", "fr": "Français" },
+  "server": {
+    "title": "Application server",
+    "address": "Server address",
+    "help": "The address of the AREA server this client talks to. Set with VITE_API_BASE_URL.",
+    "check": "Check the server",
+    "checking": "Contacting the server…",
+    "reachable": "Server reachable in {{ms}} ms.",
+    "unreachable": "Server unreachable."
+  },
+  "errors": {
+    "auth_invalid_credentials": "That email or password is not correct.",
+    "auth_token_expired": "Your session has expired. Please sign in again.",
+    "auth_forbidden": "You are not allowed to do that.",
+    "validation_failed": "Some of what you entered is not valid.",
+    "workflow_invalid_structure": "This workflow does not follow the rules: a condition has exactly two branches, there is at most one condition, and branches do not merge.",
+    "workflow_undeclared_reference": "This step uses a value the earlier step does not publish.",
+    "not_found": "That does not exist, or you cannot see it.",
+    "service_not_connected": "You have not connected that service yet.",
+    "rate_limited": "Too many attempts. Please wait a moment.",
+    "oauth_state_invalid": "That sign-in attempt could not be verified. Please start again.",
+    "internal": "Something went wrong on our side.",
+    "network_unreachable": "The server could not be reached. Check the address and that the stack is running.",
+    "network_timeout": "The server took too long to answer.",
+    "unknown": "Something went wrong."
+  }
+}
