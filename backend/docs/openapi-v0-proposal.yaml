@@ -317,6 +317,41 @@ paths:
         "422": { $ref: "#/components/responses/ValidationFailed" }
         "401": { $ref: "#/components/responses/Unauthorized" }
 
+  /workflows/validate:
+    post:
+      tags: [workflows]
+      summary: Check a workflow without saving it
+      description: |
+        A dry run of exactly the validation `POST /workflows` performs
+        (M17): structure, and every `{{ }}` reference against what earlier
+        nodes declare in `about.json`.
+
+        **Why it exists.** It is the clean answer to Pacome's architecture
+        question. Without it, the builder reimplements the rules in
+        JavaScript to give immediate feedback, and the project has two
+        implementations of one specification — the second one being the one
+        the Android client does not have. With it, the rules stay in one
+        place and the builder asks.
+
+        Nothing is written, and nothing is returned but the verdict.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WorkflowInput" }
+      responses:
+        "200":
+          description: The workflow would be accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [valid]
+                properties:
+                  valid: { type: boolean, const: true }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
   /workflows/{id}:
     parameters:
       - name: id
@@ -586,8 +621,18 @@ components:
             The keys this component may publish. **The field the builder
             depends on:** it is how the web client knows which `{{ }}`
             references are legal before the user saves, instead of learning
-            it from a 422. A type per entry is still open (contract 8.6).
-          items: { type: string, examples: [subject, from, attachment_id] }
+            it from a 422.
+
+            Each entry carries a **type**, requested by Pacome: without it,
+            dropping `{{ node_2.file_id }}` into a parameter declared
+            `integer` cannot be refused until the server answers. With it the
+            builder refuses the mismatch as the user makes it.
+          items:
+            type: object
+            required: [id, type]
+            properties:
+              id: { type: string, examples: [subject, from, attachment_id] }
+              type: { type: string, enum: [string, integer, boolean] }
 
     WorkflowInput:
       type: object

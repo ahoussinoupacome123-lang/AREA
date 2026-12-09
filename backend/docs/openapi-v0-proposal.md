@@ -46,6 +46,25 @@ anything the MVP does not need. `/runs` is in because mobile shows execution
 history at the final milestone, and leaving it out now would mean a breaking
 change later — which the contract's section 9 makes expensive on purpose.
 
+## What Pacome asked for, and where it is
+
+Both of his builder blockers are in this draft rather than left as a request:
+
+| Asked for | Where |
+| --------- | ----- |
+| A type per `publishes` entry | `ComponentSpec.publishes` is now `{id, type}` objects, not bare strings |
+| `POST /workflows/validate` | A dry run of the same validation `POST /workflows` performs, writing nothing |
+
+`/workflows/validate` is the clean answer to his architecture question: without
+it the builder reimplements the structural rules in JavaScript for immediate
+feedback, and the project ends up with two implementations of one
+specification — the second being the one the Android client does not have.
+
+Two further points of his were already fixed by the alignment commit and he
+read the earlier draft: `ComponentSpec` carries **both** `id` (for references)
+and `name` (for the screen), and `about.json`'s `current_time` is ISO 8601 like
+every other timestamp. No Unix seconds anywhere.
+
 ## The one decision still open that touches this file
 
 Contract section 8.2b leaves **who drives the OIDC login flow** to Murchid with
