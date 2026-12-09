@@ -1,6 +1,13 @@
 {
-  "app": { "name": "AREA", "tagline": "Connectez vos services, puis laissez-les travailler pour vous." },
-  "lang": { "label": "Langue", "en": "English", "fr": "Français" },
+  "app": {
+    "name": "AREA",
+    "tagline": "Connectez vos services, puis laissez-les travailler pour vous."
+  },
+  "lang": {
+    "label": "Langue",
+    "en": "English",
+    "fr": "Français"
+  },
   "server": {
     "title": "Serveur d'application",
     "address": "Adresse du serveur",
@@ -25,5 +32,25 @@
     "network_unreachable": "Le serveur n'a pas pu être contacté. Vérifiez l'adresse et que la stack tourne.",
     "network_timeout": "Le serveur a mis trop de temps à répondre.",
     "unknown": "Un problème est survenu."
+  },
+  "auth": {
+    "sign_in": "Se connecter",
+    "create_account": "Créer un compte",
+    "email": "E-mail",
+    "password": "Mot de passe",
+    "working": "En cours…",
+    "password_rule": "Au moins 12 caractères.",
+    "password_too_short": "Ce mot de passe est trop court.",
+    "email_invalid": "Cette adresse e-mail n'est pas valide.",
+    "not_confirmed": "Ce compte n'a pas encore été confirmé. Consultez votre messagerie pour le lien de confirmation.",
+    "retry_after": "Réessayez dans {{s}} secondes.",
+    "check_your_mail": "Compte créé. Consultez votre messagerie pour le lien de confirmation.",
+    "switch_to_register": "Pas encore de compte ? Créez-en un.",
+    "switch_to_login": "Vous avez déjà un compte ? Connectez-vous.",
+    "signed_in_as": "Connecté en tant que {{email}}.",
+    "sign_out": "Se déconnecter"
+  },
+  "fake": {
+    "banner": "Connecté à un faux serveur. Le vrai arrive avec M1 et M8 ; mettez VITE_USE_FAKE_API=false pour basculer."
   }
 }
