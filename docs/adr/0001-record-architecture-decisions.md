@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-30
-- **Deciders:** Pacome, Moses, Murchid, Alexis
+- **Deciders:** Pacome, Moïse, Murchid, Alexis
 
 ## Context
 

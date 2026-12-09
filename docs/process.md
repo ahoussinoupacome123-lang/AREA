@@ -98,7 +98,7 @@ you review something.
 | Member | Owns |
 | ------ | ---- |
 | Pacome | Web client · project management method and tools · README and board upkeep |
-| Moses | Application server: workflow engine, hooks, OAuth2, OpenAPI |
+| Moïse | Application server: workflow engine, hooks, OAuth2, OpenAPI |
 | Alexis | Persistence and data model · catalogue feature selection · project WBS |
 | Murchid | Android client · weighted decision matrix · planning artifacts |
 

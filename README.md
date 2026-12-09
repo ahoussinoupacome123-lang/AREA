@@ -23,7 +23,7 @@ workflows that run on their own.
 | Component | Owner | Also working on it | Source |
 | --------- | ----- | ------------------ | ------ |
 | Web client | Pacome | — | `frontend/` |
-| Application server | Moses | Alexis — persistence and data model | `backend/` |
+| Application server | Moïse | Alexis — persistence and data model | `backend/` |
 | Android client | Murchid | — | `mobile/` |
 
 Two people are on the server because all the business logic lives there:
@@ -39,7 +39,7 @@ discovery.
 | Member | Responsible for |
 | ------ | --------------- |
 | Pacome | Front-end selection, project management method and tools, README |
-| Moses | Back-end selection, distance travelled, stack recommendation |
+| Moïse | Back-end selection, distance travelled, stack recommendation |
 | Murchid | Third spike, mobile selection, weighted matrix |
 | Alexis | Persistence selection, catalogue selection, project WBS |
 
@@ -154,7 +154,7 @@ Quotas are counted on the **less complete** of the two clients.
 | --------- | ---- | --------------- |
 | Plan | **02/12** | Technology selections, catalogue selection, one architecture question per member, task breakdown, method and tools |
 | MVP | **16/12** | Reproducibly deployable product, one workflow running end to end with a trigger, two REActions and a condition, first technical documentation, updated plan, visible progress on a third of the catalogue points |
-| Final | *(date)* | Complete product with every selected feature, accessibility audit, final planning, post-mortem, presentation |
+| Final | **(not yet given — see [`planning/project-wbs.md`](planning/project-wbs.md))** | Complete product with every selected feature, accessibility audit, final planning, post-mortem, presentation |
 
 ## Contributing
 

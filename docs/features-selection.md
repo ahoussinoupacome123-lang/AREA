@@ -22,16 +22,16 @@ The group has 4 members, so `M = 4` and we must select **`D >= 8` points**.
 
 | Id | Topic | Points | Owner | Why we chose it (learning rationale) |
 | -- | ----- | ------ | ----- | ------------------------------------ |
-| ENG-EXT | Extensible connectors | 2 | Moses | The engine has to receive at least 5 services and 10 Actions/REActions written by several people. A common node interface that registers itself is what lets connectors be added in parallel without touching the engine. It also feeds `HOWTOCONTRIBUTE.md` and the discovery endpoint, which are required anyway. |
-| ENG-ADR | Architecture decision records | 1 | Moses | We already started the practice (`docs/adr/0001`). The final defence asks each member to defend one decision, and ADRs are where that evidence lives. |
+| ENG-EXT | Extensible connectors | 2 | Moïse | The engine has to receive at least 5 services and 10 Actions/REActions written by several people. A common node interface that registers itself is what lets connectors be added in parallel without touching the engine. It also feeds `HOWTOCONTRIBUTE.md` and the discovery endpoint, which are required anyway. |
+| ENG-ADR | Architecture decision records | 1 | Moïse | We already started the practice (`docs/adr/0001`). The final defence asks each member to defend one decision, and ADRs are where that evidence lives. |
 | SEC-CRYPTO | Encryption at rest | 2 | Alexis | The common base requires us to store delegated OAuth2 tokens for unattended hooks. Those tokens are the most sensitive data in the product. Encrypting them belongs to the persistence design Alexis owns. |
 | SYS-BACKUP | Backup and restore | 2 | Alexis | It is also a persistence concern: schedule, restore script, worst-case data loss. One of its criteria (tokens in backups are protected) comes directly from SEC-CRYPTO. |
-| SEC-AUTH | Authentication hardening | 2 | Murchid | The subject requires OIDC and OAuth2 on **both** clients. This feature requires demonstrating the protections on the **mobile** login specifically: the OAuth redirect back into the app and authorization code interception. That is the riskiest part of the Android client. The server-side rate limiting is done with Moses. |
+| SEC-AUTH | Authentication hardening | 2 | Murchid | The subject requires OIDC and OAuth2 on **both** clients. This feature requires demonstrating the protections on the **mobile** login specifically: the OAuth redirect back into the app and authorization code interception. That is the riskiest part of the Android client. The server-side rate limiting is done with Moïse. |
 | SEC-DEPS | Dependency scanning | 1 | Pacome | Three codebases with three dependency trees, two of them JavaScript-heavy. The scan runs in the CI that the MVP already requires on every contribution, so it extends work we must do anyway. |
-| ENG-RETRY | Retries and idempotency | 2 | Murchid (with Moses) | Our services are third-party APIs that fail transiently, and the subject asks for a product that "survives its own failures". A REAction that sends a message must not send it four times on retry. It also gives Murchid real server-side work, so the mobile owner understands the engine behind what the app displays. |
+| ENG-RETRY | Retries and idempotency | 2 | Murchid (with Moïse) | Our services are third-party APIs that fail transiently, and the subject asks for a product that "survives its own failures". A REAction that sends a message must not send it four times on retry. It also gives Murchid real server-side work, so the mobile owner understands the engine behind what the app displays. |
 | **Total** | | **12** | | |
 
-Points per member: Moses 3 · Alexis 4 · Murchid 4 · Pacome 1. Pacome also carries the whole web client, including the builder, i18n and WCAG AA, which is the heaviest client workload.
+Points per member: Moïse 3 · Alexis 4 · Murchid 4 · Pacome 1. Pacome also carries the whole web client, including the builder, i18n and WCAG AA, which is the heaviest client workload.
 
 ## Why this selection and not a cheaper one
 
@@ -39,13 +39,13 @@ The subject asks us to choose **against our weaknesses rather than for comfort**
 
 | Feature | Weakness it targets | Who grows from it |
 | ------- | ------------------- | ----------------- |
-| ENG-EXT | None of us has designed a stable interface that other people then implement. Five services written by four authors is the first time our code has to survive being extended by someone who did not write it | Moses, and every connector author |
+| ENG-EXT | None of us has designed a stable interface that other people then implement. Five services written by four authors is the first time our code has to survive being extended by someone who did not write it | Moïse, and every connector author |
 | ENG-ADR | We argue decisions orally and then forget why we took them. Writing the reason, the alternatives and an accepted negative consequence before the argument is a habit none of us has | Everyone |
 | SEC-CRYPTO | No prior practice of authenticated encryption or key management. We have stored secrets; we have never had to answer where the key lives, how it rotates, and what a database dump reveals | Alexis |
 | SYS-BACKUP | None of us has ever restored a database under pressure. Taking a backup is easy; stating a worst-case data loss and proving a restore works is what we have never done | Alexis |
-| SEC-AUTH | Nobody in the team has secured an OAuth2/OIDC flow on a native client: redirect interception, PKCE, replayed callbacks, rate-limited login. It is the same problem as Murchid's architecture question | Murchid, Moses |
+| SEC-AUTH | Nobody in the team has secured an OAuth2/OIDC flow on a native client: redirect interception, PKCE, replayed callbacks, rate-limited login. It is the same problem as Murchid's architecture question | Murchid, Moïse |
 | SEC-DEPS | We install dependencies without ever looking at what comes with them. Three codebases, two JavaScript-heavy, and no one here has read a scan report or decided what severity should block a merge | Pacome |
-| ENG-RETRY | We have never designed a retry that does not repeat its side effect: idempotency keys, growing delays, and a dead-letter store that can be replayed | Murchid, Moses |
+| ENG-RETRY | We have never designed a retry that does not repeat its side effect: idempotency keys, growing delays, and a dead-letter store that can be replayed | Murchid, Moïse |
 
 > Each member fills in their own row: the weakness must be real and personal,
 > otherwise it cannot be defended.
@@ -82,7 +82,7 @@ The subject asks us to choose **against our weaknesses rather than for comfort**
 
 A feature is delivered **only when all of its acceptance criteria can be observed**. An unfinished feature is worth zero points.
 
-### ENG-EXT — Extensible connectors (Moses)
+### ENG-EXT — Extensible connectors (Moïse)
 
 | Acceptance criterion | Where it can be observed | Status |
 | -------------------- | ------------------------ | ------ |
@@ -92,7 +92,7 @@ A feature is delivered **only when all of its acceptance criteria can be observe
 | `HOWTOCONTRIBUTE.md` contains a reproducible procedure, and a trivial node type is added from it during the defence | | Not started |
 | A new Action or REAction appears in `about.json` without a second hard coded catalogue nor a change to the payload shape | | Not started |
 
-### ENG-ADR — Architecture decision records (Moses)
+### ENG-ADR — Architecture decision records (Moïse)
 
 | Acceptance criterion | Where it can be observed | Status |
 | -------------------- | ------------------------ | ------ |
@@ -123,7 +123,7 @@ A feature is delivered **only when all of its acceptance criteria can be observe
 | The worst case data loss is stated and follows from the schedule | | Not started |
 | Third party tokens in backups are encrypted, or the documentation states what protects them | via SEC-CRYPTO | Not started |
 
-### SEC-AUTH — Authentication hardening (Murchid, with Moses)
+### SEC-AUTH — Authentication hardening (Murchid, with Moïse)
 
 | Acceptance criterion | Where it can be observed | Status |
 | -------------------- | ------------------------ | ------ |
@@ -146,7 +146,7 @@ A feature is delivered **only when all of its acceptance criteria can be observe
 | Accepted findings record rationale and compensating measures | | Not started |
 | The group explains how a newly disclosed vulnerability reaches its attention | | Not started |
 
-### ENG-RETRY — Retries and idempotency (Murchid, with Moses)
+### ENG-RETRY — Retries and idempotency (Murchid, with Moïse)
 
 | Acceptance criterion | Where it can be observed | Status |
 | -------------------- | ------------------------ | ------ |

@@ -157,7 +157,7 @@ in plain `SharedPreferences` can be read from a device backup.
   toolkit needs and which library it relies on.
 - Register a test OAuth app with Google and GitHub, and record which redirect
   URIs each provider accepts: custom scheme, `localhost`, private IP address.
-- With Moses, compare two flows:
+- With Moïse, compare two flows:
   1. **The app talks to the provider directly** with PKCE, then sends the result
      to our server.
   2. **The server runs the whole OIDC flow** and hands the app a one-time code
