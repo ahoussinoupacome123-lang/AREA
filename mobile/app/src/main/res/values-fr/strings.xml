@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name">AREA</string>
+
+    <!-- Adresse du serveur (M5) -->
     <string name="server_section">Serveur d\'application</string>
     <string name="server_address">Adresse du serveur</string>
     <string name="server_hint">http://192.168.1.10:8080</string>
@@ -10,4 +12,37 @@
     <string name="status_reachable">Serveur joignable.</string>
     <string name="status_unreachable">Serveur injoignable : %1$s</string>
     <string name="status_bad_address">Cette adresse n\'est pas valide. Elle doit commencer par http:// ou https://</string>
+
+    <!-- Connexion (M15) -->
+    <string name="login_title">Connexion</string>
+    <string name="email">Adresse e-mail</string>
+    <string name="password">Mot de passe</string>
+    <string name="sign_in">Se connecter</string>
+    <string name="signing_in">Connexion en cours…</string>
+    <string name="change_server">Changer l\'adresse du serveur</string>
+
+    <!-- Automatisations (M24) -->
+    <string name="workflows_title">Mes automatisations</string>
+    <string name="sign_out">Se déconnecter</string>
+    <string name="workflows_empty">Aucune automatisation. Créez-en une depuis le client web.</string>
+    <string name="state_enabled">Activée</string>
+    <string name="state_disabled">Désactivée</string>
+    <string name="never_run">Jamais exécutée</string>
+    <string name="last_run_success">Dernière exécution réussie le %1$s</string>
+    <string name="last_run_running">Exécution en cours</string>
+    <string name="last_run_rejected">Dernière exécution refusée</string>
+    <string name="last_run_failed">Dernière exécution en échec</string>
+    <string name="last_run_failed_at">Dernière exécution en échec à l\'étape %1$s</string>
+    <string name="last_run_unknown">Dernière exécution terminée dans un état inconnu</string>
+
+    <!-- Codes d'erreur du serveur, traduits ici plutôt qu'affichés tels quels -->
+    <string name="err_invalid_credentials">Adresse e-mail ou mot de passe incorrect.</string>
+    <string name="err_token_expired">Votre session a expiré. Reconnectez-vous.</string>
+    <string name="err_forbidden">Vous n\'avez pas le droit de faire cela.</string>
+    <string name="err_not_found">Cette automatisation n\'existe plus.</string>
+    <string name="err_service_not_connected">Connectez d\'abord le service nécessaire depuis le client web.</string>
+    <string name="err_rate_limited">Trop de tentatives. Patientez un instant avant de réessayer.</string>
+    <string name="err_validation_failed">Le serveur a refusé cette requête.</string>
+    <string name="err_unreachable">Impossible de joindre le serveur. Vérifiez l\'adresse et votre réseau.</string>
+    <string name="err_generic">Une erreur est survenue. Réessayez.</string>
 </resources>

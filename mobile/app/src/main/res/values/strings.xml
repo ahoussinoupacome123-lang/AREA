@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name">AREA</string>
+
+    <!-- Server address (M5) -->
     <string name="server_section">Application server</string>
     <string name="server_address">Server address</string>
     <string name="server_hint">http://192.168.1.10:8080</string>
@@ -10,4 +12,37 @@
     <string name="status_reachable">Server reachable.</string>
     <string name="status_unreachable">Server unreachable: %1$s</string>
     <string name="status_bad_address">That address is not valid. It must start with http:// or https://</string>
+
+    <!-- Login (M15) -->
+    <string name="login_title">Sign in</string>
+    <string name="email">Email</string>
+    <string name="password">Password</string>
+    <string name="sign_in">Sign in</string>
+    <string name="signing_in">Signing in…</string>
+    <string name="change_server">Change the server address</string>
+
+    <!-- Workflows (M24) -->
+    <string name="workflows_title">My automations</string>
+    <string name="sign_out">Sign out</string>
+    <string name="workflows_empty">No automation yet. Create one from the web client.</string>
+    <string name="state_enabled">Enabled</string>
+    <string name="state_disabled">Disabled</string>
+    <string name="never_run">Never run</string>
+    <string name="last_run_success">Last run succeeded on %1$s</string>
+    <string name="last_run_running">Running now</string>
+    <string name="last_run_rejected">Last run was rejected</string>
+    <string name="last_run_failed">Last run failed</string>
+    <string name="last_run_failed_at">Last run failed at step %1$s</string>
+    <string name="last_run_unknown">Last run finished in an unknown state</string>
+
+    <!-- Server error codes, mapped here rather than shown as sentences -->
+    <string name="err_invalid_credentials">Wrong email or password.</string>
+    <string name="err_token_expired">Your session expired. Sign in again.</string>
+    <string name="err_forbidden">You are not allowed to do that.</string>
+    <string name="err_not_found">That automation no longer exists.</string>
+    <string name="err_service_not_connected">Connect the service it needs from the web client first.</string>
+    <string name="err_rate_limited">Too many attempts. Wait a moment and try again.</string>
+    <string name="err_validation_failed">The server refused that request.</string>
+    <string name="err_unreachable">Cannot reach the server. Check the address and your network.</string>
+    <string name="err_generic">Something went wrong. Try again.</string>
 </resources>
