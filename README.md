@@ -73,6 +73,7 @@ discovery.
 | [docs/process.md](docs/process.md) | Our method, our tools, and why we chose them |
 | [planning/project-wbs.md](planning/project-wbs.md) | Every task to the MVP: owner, duration, dependencies, critical path |
 | [planning/moscow-features.md](planning/moscow-features.md) | What we will not build this time, and what that costs |
+| [planning/replan-2026-12-09.md](planning/replan-2026-12-09.md) | Why the plan changed seven days before the MVP, and what we cut |
 
 ### Scope and people
 

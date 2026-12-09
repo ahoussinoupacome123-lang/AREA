@@ -2,7 +2,7 @@
 
 - **Owner:** Pacome
 - **Date:** 2026-12-09
-- **Mirrors:** [`mobile/docs/M15-M24-against-a-fake-server.md`](../../mobile/docs/M15-M24-against-a-fake-server.md)
+- **Mirrors:** `mobile/docs/M15-M24-against-a-fake-server.md`, which arrives on `main` when `feat/mobile` is merged
 
 ## Why
 
