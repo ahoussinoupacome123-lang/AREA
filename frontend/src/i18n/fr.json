@@ -1,0 +1,29 @@
+{
+  "app": { "name": "AREA", "tagline": "Connectez vos services, puis laissez-les travailler pour vous." },
+  "lang": { "label": "Langue", "en": "English", "fr": "Français" },
+  "server": {
+    "title": "Serveur d'application",
+    "address": "Adresse du serveur",
+    "help": "L'adresse du serveur AREA auquel ce client parle. Définie par VITE_API_BASE_URL.",
+    "check": "Tester le serveur",
+    "checking": "Contact du serveur en cours…",
+    "reachable": "Serveur joignable en {{ms}} ms.",
+    "unreachable": "Serveur injoignable."
+  },
+  "errors": {
+    "auth_invalid_credentials": "Cet e-mail ou ce mot de passe est incorrect.",
+    "auth_token_expired": "Votre session a expiré. Veuillez vous reconnecter.",
+    "auth_forbidden": "Vous n'avez pas le droit de faire cela.",
+    "validation_failed": "Certaines informations saisies ne sont pas valides.",
+    "workflow_invalid_structure": "Ce workflow ne respecte pas les règles : une condition a exactement deux branches, il y a au plus une condition, et les branches ne fusionnent pas.",
+    "workflow_undeclared_reference": "Cette étape utilise une valeur que l'étape précédente ne publie pas.",
+    "not_found": "Cela n'existe pas, ou vous ne pouvez pas le voir.",
+    "service_not_connected": "Vous n'avez pas encore connecté ce service.",
+    "rate_limited": "Trop de tentatives. Veuillez patienter un instant.",
+    "oauth_state_invalid": "Cette tentative de connexion n'a pas pu être vérifiée. Veuillez recommencer.",
+    "internal": "Un problème est survenu de notre côté.",
+    "network_unreachable": "Le serveur n'a pas pu être contacté. Vérifiez l'adresse et que la stack tourne.",
+    "network_timeout": "Le serveur a mis trop de temps à répondre.",
+    "unknown": "Un problème est survenu."
+  }
+}
