@@ -9,6 +9,8 @@
 //   4    every error carries a machine-readable code
 //   8.1  the access token lives in memory only, never in localStorage
 
+import { handle as fakeHandle, isFake } from './fakeServer.js'
+
 const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080').replace(/\/+$/, '')
 const TIMEOUT_MS = 10_000
 
@@ -38,6 +40,19 @@ export const TIMEOUT_ERROR = 'NETWORK_TIMEOUT'
  * the error envelope are handled in exactly one place.
  */
 export async function request(path, { method = 'GET', body, signal } = {}) {
+  // Until M1 and M8 land, requests go to the fake server. Flipping
+  // VITE_USE_FAKE_API to false is the whole switch to the real one: nothing
+  // outside this file knows which answered.
+  if (isFake()) {
+    try {
+      return await fakeHandle(path, { method, body })
+    } catch (err) {
+      const env = err.__envelope
+      if (!env) throw new ApiError('INTERNAL', String(err), {}, 0)
+      throw new ApiError(env.body.error.code, env.body.error.message, env.body.error.details, env.status)
+    }
+  }
+
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
   if (signal) signal.addEventListener('abort', () => controller.abort(), { once: true })
@@ -89,4 +104,23 @@ export async function ping() {
  */
 export const fetchAbout = () => request('/about.json')
 
-export const apiBaseUrl = () => BASE_URL
+export const apiBaseUrl = () => (isFake() ? 'fake server (VITE_USE_FAKE_API)' : BASE_URL)
+export const usingFake = isFake
+
+// --- auth ------------------------------------------------------------------
+// Shapes from backend/docs/openapi-v0-proposal.yaml.
+
+export const register = (email, password) =>
+  request('/auth/register', { method: 'POST', body: { email, password } })
+
+export async function login(email, password) {
+  const session = await request('/auth/login', { method: 'POST', body: { email, password } })
+  setAccessToken(session.access_token)
+  return session
+}
+
+export async function logout() {
+  try { await request('/auth/logout', { method: 'POST' }) } finally { setAccessToken(null) }
+}
+
+export const me = () => request('/me')
