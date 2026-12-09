@@ -1,0 +1,583 @@
+openapi: 3.1.0
+info:
+  title: AREA application server
+  version: 0.1.0-proposal
+  description: |
+    **A proposal, not the contract.** Written by the mobile owner to unblock
+    both clients while M8 is being frozen. The server owner decides: change
+    anything, keep the shape. What the two clients need is that the shape
+    stops moving, not that it is this exact one.
+
+    Three properties the clients depend on, whatever the routes end up being:
+
+    1. **Every error carries a machine-readable `code`.** The clients are
+       bilingual (English and French), so an English sentence from the server
+       cannot be shown to a user. The client maps the code to its own strings.
+    2. **The catalogue is discovered, never hard-coded.** `/about.json` is the
+       only place a client learns which services, Actions and REActions exist.
+    3. **Node identifiers in a workflow are client-chosen and stable**, so key
+       paths such as `{{ node_2.file_id }}` can be written before the run.
+
+servers:
+  - url: "{server}"
+    description: The address the user types into the client
+    variables:
+      server:
+        default: http://localhost:8080
+
+tags:
+  - name: auth
+    description: Local accounts and sessions (M13)
+  - name: discovery
+    description: What this server can do (M9)
+  - name: services
+    description: The user's third-party subscriptions (M21)
+  - name: workflows
+    description: Create, list, enable, disable (M17)
+  - name: runs
+    description: What the workflows actually did (SYS-OBS territory)
+
+paths:
+  /ping:
+    get:
+      tags: [discovery]
+      summary: Liveness, used by the clients to validate a typed address
+      security: []
+      responses:
+        "200":
+          description: The server is up
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, const: ok }
+
+  /about.json:
+    get:
+      tags: [discovery]
+      summary: The catalogue of services, Actions and REActions
+      description: |
+        Required by the subject: clients must discover identifiers,
+        descriptions and parameters without hard-coding the catalogue.
+      security: []
+      responses:
+        "200":
+          description: The catalogue
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/About" }
+
+  /auth/register:
+    post:
+      tags: [auth]
+      summary: Create an account; a confirmation is sent
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8 }
+      responses:
+        "202": { description: Account created, confirmation pending }
+        "409":
+          description: That email already has an account
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /auth/confirm:
+    post:
+      tags: [auth]
+      summary: Confirm an account from the emailed token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string }
+      responses:
+        "204": { description: Confirmed }
+        "422": { $ref: "#/components/responses/Invalid" }
+
+  /auth/login:
+    post:
+      tags: [auth]
+      summary: Exchange credentials for a session
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        "200":
+          description: A session
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "401":
+          description: Wrong credentials, or the account is not confirmed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /auth/oidc/{provider}/start:
+    get:
+      tags: [auth]
+      summary: Begin an OIDC login
+      description: |
+        **The open question for mobile** (see `docs/architecture-questions.md`).
+        A provider only redirects to a callback registered in advance, so it
+        cannot redirect to the LAN address the user typed. Two shapes work:
+        the client drives the flow with PKCE, or the server drives it and
+        hands the client a one-time code. This route assumes the second; if
+        the team picks the first, this route disappears and the client calls
+        the provider directly. **Either is fine — it must be decided, not
+        left open.**
+      security: []
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema: { type: string, examples: [google, github] }
+      responses:
+        "302": { description: Redirect to the provider }
+
+  /me:
+    get:
+      tags: [auth]
+      summary: The signed-in user
+      responses:
+        "200":
+          description: The user
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /services:
+    get:
+      tags: [services]
+      summary: Which services this user has connected
+      responses:
+        "200":
+          description: One entry per service in the catalogue
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Subscription" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /services/{service}/subscribe:
+    post:
+      tags: [services]
+      summary: Start the OAuth2 flow for a service
+      parameters:
+        - name: service
+          in: path
+          required: true
+          schema: { type: string, examples: [google, github, discord, notion] }
+      responses:
+        "200":
+          description: Where to send the user, and how to finish
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [authorization_url, state]
+                properties:
+                  authorization_url: { type: string, format: uri }
+                  state: { type: string, description: Echoed back; a replayed or unknown state is refused (SEC-AUTH) }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /workflows:
+    get:
+      tags: [workflows]
+      summary: The user's workflows
+      description: What the mobile client lists (M24)
+      responses:
+        "200":
+          description: The workflows
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Workflow" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [workflows]
+      summary: Create a workflow
+      description: |
+        Structural validation happens here, on the server (M17): at most one
+        condition, never nested, two successors, branches terminate and never
+        merge, and every key path points at a key an earlier node declares.
+        The web builder may mirror these rules for immediate feedback, but
+        this endpoint has the final say.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WorkflowInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Workflow" }
+        "422":
+          description: The workflow is not structurally valid
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /workflows/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [workflows]
+      summary: One workflow
+      responses:
+        "200":
+          description: The workflow
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Workflow" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [workflows]
+      summary: Replace a workflow
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WorkflowInput" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Workflow" }
+        "422":
+          description: Not structurally valid
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ValidationError" }
+    delete:
+      tags: [workflows]
+      summary: Delete a workflow
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /workflows/{id}/enabled:
+    put:
+      tags: [workflows]
+      summary: Enable or disable a workflow
+      description: |
+        The one write the mobile client makes (M24). Separate from PUT on the
+        workflow so a phone never has to send the whole definition back to
+        flip a switch.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled: { type: boolean }
+      responses:
+        "200":
+          description: The new state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Workflow" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Cannot be enabled, for example a service is not connected
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /runs:
+    get:
+      tags: [runs]
+      summary: What the workflows did
+      description: The mobile execution history (F5)
+      parameters:
+        - name: workflow_id
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 20, maximum: 100 }
+        - name: cursor
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: A page of runs, newest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Run" }
+                  next_cursor: { type: string, nullable: true }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      description: |
+        Shown as a bearer token because that is what the Android client can
+        carry. If the team prefers an httpOnly cookie for the web, the server
+        can accept both; the mobile client cannot use a cookie it may not read.
+
+  responses:
+    Unauthorized:
+      description: No valid session
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NotFound:
+      description: No such object for this user
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Invalid:
+      description: The request body is not acceptable
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ValidationError" }
+    RateLimited:
+      description: Too many attempts (SEC-AUTH)
+      headers:
+        Retry-After:
+          schema: { type: integer }
+          description: Seconds to wait; the client shows a countdown rather than a raw 429
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+
+  schemas:
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: |
+            **The field the clients actually use.** Stable, uppercase,
+            machine-readable. Each client maps it to its own English and
+            French strings; the server never writes user-facing prose.
+          examples:
+            - AUTH_INVALID_CREDENTIALS
+            - AUTH_NOT_CONFIRMED
+            - AUTH_RATE_LIMITED
+            - SERVICE_NOT_CONNECTED
+            - WORKFLOW_NOT_FOUND
+            - WORKFLOW_INVALID_STRUCTURE
+            - WORKFLOW_UNDECLARED_KEY_PATH
+        message:
+          type: string
+          description: English, for developers and logs. Never shown to a user.
+        details:
+          type: object
+          additionalProperties: true
+
+    ValidationError:
+      allOf:
+        - $ref: "#/components/schemas/Error"
+        - type: object
+          properties:
+            errors:
+              type: array
+              description: One entry per problem, so the builder can point at the right node
+              items:
+                type: object
+                required: [code]
+                properties:
+                  code: { type: string, examples: [WORKFLOW_CONDITION_NESTED, WORKFLOW_BRANCH_MERGES] }
+                  node_id: { type: string, nullable: true }
+                  field: { type: string, nullable: true }
+
+    Session:
+      type: object
+      required: [token, expires_at]
+      properties:
+        token: { type: string }
+        expires_at: { type: string, format: date-time }
+        user: { $ref: "#/components/schemas/User" }
+
+    User:
+      type: object
+      required: [id, email]
+      properties:
+        id: { type: string }
+        email: { type: string, format: email }
+        confirmed: { type: boolean }
+
+    About:
+      type: object
+      required: [schema_version, server, services]
+      properties:
+        schema_version:
+          type: string
+          description: Versioned, as M9 requires, so a client can refuse a catalogue it does not understand
+          examples: ["1.0"]
+        server:
+          type: object
+          properties:
+            current_time: { type: integer, description: Unix seconds }
+        services:
+          type: array
+          items:
+            type: object
+            required: [name, actions, reactions]
+            properties:
+              name: { type: string, examples: [google, github, discord, notion, timer] }
+              requires_oauth: { type: boolean }
+              actions:
+                type: array
+                items: { $ref: "#/components/schemas/ComponentSpec" }
+              reactions:
+                type: array
+                items: { $ref: "#/components/schemas/ComponentSpec" }
+
+    ComponentSpec:
+      type: object
+      required: [name, description, parameters, publishes]
+      properties:
+        name: { type: string, examples: [gmail.new_mail, discord.send_message] }
+        description: { type: string, description: English; a client may translate it from the name }
+        parameters:
+          type: array
+          items:
+            type: object
+            required: [name, type, required]
+            properties:
+              name: { type: string }
+              type: { type: string, enum: [string, integer, boolean, enum] }
+              required: { type: boolean }
+              options:
+                type: array
+                items: { type: string }
+        publishes:
+          type: array
+          description: |
+            The keys this node may publish. A key path pointing anywhere else
+            is refused when the workflow is saved, so the builder can offer
+            exactly these and nothing more.
+          items: { type: string, examples: [subject, sender, file_id] }
+
+    WorkflowInput:
+      type: object
+      required: [name, nodes]
+      properties:
+        name: { type: string }
+        enabled: { type: boolean, default: false }
+        nodes:
+          type: array
+          items: { $ref: "#/components/schemas/NodeInput" }
+
+    NodeInput:
+      type: object
+      required: [id, kind]
+      properties:
+        id:
+          type: string
+          description: Chosen by the client and stable, so key paths can reference it
+          examples: [trigger, node_2]
+        kind: { type: string, enum: [trigger, reaction, condition] }
+        component: { type: string, description: For trigger and reaction, e.g. gmail.new_mail }
+        parameters:
+          type: object
+          additionalProperties: { type: string }
+          description: |
+            Values may contain key paths such as "{{ trigger.subject }}".
+            Substitution replaces data only and never evaluates anything.
+        condition:
+          type: object
+          description: For a condition node only
+          properties:
+            operator: { type: string, enum: [text.contains, text.equals, number.gt] }
+            left: { type: string }
+            right: { type: string }
+        next: { type: string, nullable: true, description: Next node, for a linear step }
+        on_true: { type: string, nullable: true }
+        on_false: { type: string, nullable: true }
+
+    Workflow:
+      allOf:
+        - $ref: "#/components/schemas/WorkflowInput"
+        - type: object
+          required: [id, created_at]
+          properties:
+            id: { type: string }
+            created_at: { type: string, format: date-time }
+            last_run: { $ref: "#/components/schemas/Run" }
+
+    Subscription:
+      type: object
+      required: [service, connected]
+      properties:
+        service: { type: string }
+        connected: { type: boolean }
+        connected_at: { type: string, format: date-time, nullable: true }
+
+    Run:
+      type: object
+      required: [id, workflow_id, started_at, outcome]
+      properties:
+        id: { type: string }
+        workflow_id: { type: string }
+        started_at: { type: string, format: date-time }
+        finished_at: { type: string, format: date-time, nullable: true }
+        outcome: { type: string, enum: [success, failed, rejected, running] }
+        nodes:
+          type: array
+          items:
+            type: object
+            properties:
+              node_id: { type: string }
+              outcome: { type: string, enum: [success, failed, skipped] }
+              error_code: { type: string, nullable: true }
+              attempts: { type: integer, description: Grows with ENG-RETRY }
+
+security:
+  - bearer: []
