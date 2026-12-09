@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">AREA</string>
+    <string name="server_section">Application server</string>
+    <string name="server_address">Server address</string>
+    <string name="server_hint">http://192.168.1.10:8080</string>
+    <string name="server_help">The address of the AREA server you want this phone to use.</string>
+    <string name="save_and_test">Save and test</string>
+    <string name="status_untested">Not tested yet.</string>
+    <string name="status_testing">Contacting the server…</string>
+    <string name="status_reachable">Server reachable.</string>
+    <string name="status_unreachable">Server unreachable: %1$s</string>
+    <string name="status_bad_address">That address is not valid. It must start with http:// or https://</string>
+</resources>
