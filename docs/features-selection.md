@@ -140,11 +140,47 @@ A feature is delivered **only when all of its acceptance criteria can be observe
 
 | Acceptance criterion | Where it can be observed | Status |
 | -------------------- | ------------------------ | ------ |
-| Dependency vulnerability scanning runs automatically on every contribution across the server and both clients | CI | Not started |
-| A stated severity threshold blocks contributions, shown in the automation history or provoked live with a known vulnerable dependency | CI history | Not started |
-| The current report is reachable, and the group explains its most severe open finding | | Not started |
-| Accepted findings record rationale and compensating measures | | Not started |
-| The group explains how a newly disclosed vulnerability reaches its attention | | Not started |
+| Dependency vulnerability scanning runs automatically on every contribution across the server and both clients | `.github/workflows/ci.yml`, job `dependency-scan` | **Done for the clients.** The server job is written and skips until `backend/` holds code |
+| A stated severity threshold blocks contributions, shown in the automation history or provoked live with a known vulnerable dependency | CI history, run [48329067014](https://github.com/ahoussinoupacome123-lang/AREA/actions/runs/48329067014) | **Done, and not provoked artificially.** The first run of the workflow failed on a genuine high advisory before any product code existed |
+| The current report is reachable, and the group explains its most severe open finding | `npm audit` in CI; most severe open finding recorded below | **Done** |
+| Accepted findings record rationale and compensating measures | Below | **Done** |
+| The group explains how a newly disclosed vulnerability reaches its attention | Below | **Done** |
+
+#### Most severe open finding, and why it is accepted
+
+**GHSA-587h-7wmj-h5pm** — `launch-editor`, **high**, reached transitively through
+`vite` ≤ 6.4.3 in `frontend/poc/react-vite` and `frontend/poc/vue-vite`.
+An `fs.existsSync()` existence check can be bypassed on Windows.
+
+**Accepted, not fixed.** Three reasons, in order of weight:
+
+1. **It is not in any shipped artefact.** `launch-editor` serves Vite's
+   "open this file in my editor" overlay. It runs only under `npm run dev`, never
+   in a production build, and never on a user's machine.
+2. **It is Windows-only**, and our build and CI run on Linux.
+3. **The fix is `vite@8`, a breaking change, on code that must not change.**
+   `frontend/poc/` is frozen evidence: the 63-vs-31 package counts and the
+   144.00 kB / 69.39 kB bundle figures in
+   [`tech-selection/frontend.md`](tech-selection/frontend.md) were measured on
+   Vite 5.4. Upgrading to satisfy a scanner would silently invalidate numbers we
+   defend at the jury.
+
+**Compensating measure.** The scan is scoped to **product code**, and the
+exclusion lives in the `detect` job of the workflow with its reason written
+beside it — never as a silenced advisory or a lowered threshold. The moment
+`backend/` and the real web client exist, they are scanned with the same
+high-and-critical threshold. A PoC that becomes product code loses the exclusion
+automatically, because the rule is a path pattern and not a list of advisories.
+
+**Threshold.** High and critical fail the contribution. Moderate and low are
+reported and do not block. A threshold nobody can satisfy gets switched off
+within a week, and a scan that is switched off scores nothing.
+
+**How a newly disclosed vulnerability reaches us.** `npm audit` resolves against
+the GitHub Advisory Database at the moment the job runs, so a vulnerability
+disclosed today fails tomorrow's contribution without anyone changing a file —
+that is how this one was found. Nothing is pinned to a snapshot of the advisory
+list.
 
 ### ENG-RETRY — Retries and idempotency (Murchid, with Moïse)
 

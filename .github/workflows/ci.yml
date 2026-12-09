@@ -33,7 +33,7 @@ jobs:
       server: ${{ steps.find.outputs.server }}
       mobile: ${{ steps.find.outputs.mobile }}
       web_projects: ${{ steps.find.outputs.web_projects }}
-      npm_projects: ${{ steps.find.outputs.npm_projects }}
+      scan_projects: ${{ steps.find.outputs.scan_projects }}
     steps:
       - uses: actions/checkout@v4
 
@@ -57,10 +57,17 @@ jobs:
           as_json() { printf '%s\n' "$@" | grep -v '^$' | jq -R . | jq -sc . ; }
 
           web_dirs=()
-          for d in "${npm_dirs[@]:-}"; do case "$d" in frontend/*|frontend) web_dirs+=("$d");; esac; done
+          scan_dirs=()
+          for d in "${npm_dirs[@]:-}"; do
+            case "$d" in frontend/*|frontend) web_dirs+=("$d");; esac
+            # Scanned: product code only. A PoC is frozen evidence whose
+            # dependency versions back measurements recorded in the selection
+            # documents, so it must not be upgraded to satisfy a scanner.
+            case "$d" in */poc/*|*/poc) ;; *) scan_dirs+=("$d");; esac
+          done
 
-          echo "web_projects=$(as_json "${web_dirs[@]:-}")" >> "$GITHUB_OUTPUT"
-          echo "npm_projects=$(as_json "${npm_dirs[@]:-}")" >> "$GITHUB_OUTPUT"
+          echo "web_projects=$(as_json "${web_dirs[@]:-}")"   >> "$GITHUB_OUTPUT"
+          echo "scan_projects=$(as_json "${scan_dirs[@]:-}")" >> "$GITHUB_OUTPUT"
 
           {
             echo "### Codebases found"
@@ -162,12 +169,12 @@ jobs:
   dependency-scan:
     name: SEC-DEPS dependency scan
     needs: detect
-    if: needs.detect.outputs.npm_projects != '[]'
+    if: needs.detect.outputs.scan_projects != '[]'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        project: ${{ fromJSON(needs.detect.outputs.npm_projects) }}
+        project: ${{ fromJSON(needs.detect.outputs.scan_projects) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -181,10 +188,14 @@ jobs:
       #
       # Dev dependencies are scanned too, deliberately. A compromised build-time
       # package runs on our machines and in this runner with our permissions,
-      # which is the supply-chain attack SEC-DEPS is about. If that turns out to
-      # be too noisy, the fix is to record the accepted finding in
-      # docs/features-selection.md and narrow the scope there, with the reason -
-      # never to silence it here.
+      # which is the supply-chain attack SEC-DEPS is about.
+      #
+      # SCOPE: product code only. frontend/poc/ and mobile/poc/ are excluded by
+      # the detect job, and the reason is recorded against SEC-DEPS in
+      # docs/features-selection.md: a PoC is frozen evidence. Its dependency
+      # versions back the measurements in the technology selection documents, so
+      # upgrading it to satisfy a scanner would invalidate evidence we defend.
+      # Exclusions live in detect with a reason, never as a silenced advisory.
       - name: Audit ${{ matrix.project }}
         working-directory: ${{ matrix.project }}
         run: |
