@@ -92,6 +92,7 @@ message, which is a bad user experience, not a crash.
 | ---- | ---- | ----- |
 | `AUTH_INVALID_CREDENTIALS` | 401 | Wrong email or password |
 | `AUTH_TOKEN_EXPIRED` | 401 | Token expired, client should refresh or re-login |
+| `AUTH_NOT_CONFIRMED` | 403 | Right password, but the account is not confirmed yet. Added with M13 |
 | `AUTH_FORBIDDEN` | 403 | Authenticated, but not allowed to touch this resource |
 | `VALIDATION_FAILED` | 422 | Body failed validation; `details` names the fields |
 | `WORKFLOW_INVALID_STRUCTURE` | 422 | Fails a structural rule in section 6 |
@@ -101,6 +102,7 @@ message, which is a bad user experience, not a crash.
 | `RATE_LIMITED` | 429 | Too many requests; `Retry-After` header is set |
 | `RUN_MISSING_VALUE` | — | A `{{ }}` reference had no value at runtime. Recorded on the run, not returned to a caller |
 | `OAUTH_STATE_INVALID` | 400 | The OAuth2 `state` did not match. The flow is abandoned |
+| `NOT_IMPLEMENTED` | 501 | The route is frozen in the contract but its behaviour lands later (OIDC before F1, a provider not configured on this server). Added with M8 |
 | `INTERNAL` | 500 | Unexpected. Never leaks a stack trace or a path |
 
 > `INTERNAL` never echoes the request path back. `backend.md` records that NestJS
