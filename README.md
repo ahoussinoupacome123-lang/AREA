@@ -96,19 +96,29 @@ planning/   work breakdown structures and prioritisation
 
 ## Running the project
 
-> Not available yet. The stack is delivered at the **MVP milestone (16/12)**.
-> When it exists, the whole product must be reproducibly buildable and runnable
-> with Docker Compose, and must produce an installable Android application.
-> This section will state the exact commands and the resulting endpoints and
-> artifacts.
+> In progress for the **MVP milestone (16/12)**. Today the Compose stack runs
+> the server, PostgreSQL and its backup schedule; the web client joins it once
+> `frontend/Dockerfile` exists.
 
 ```sh
-# TODO (MVP): docker compose up --build
-#   web client  -> http://localhost:<port>
-#   server API  -> http://localhost:<port>
-#   OpenAPI     -> http://localhost:<port>/<path>
-#   APK         -> <path to the built artifact>
+cp .env.example .env               # fill in every empty secret, the file says how
+mkdir -p backups                   # backups land here, owned by you
+docker compose up -d --build --wait
 ```
+
+| What | Where |
+| ---- | ----- |
+| Server API | `http://localhost:8080/api/v1` (`GET /api/v1/ping` → `{"status":"ok"}`) |
+| OpenAPI (browsable) | `http://localhost:8080/api/v1/docs` |
+| OpenAPI (raw JSON) | `http://localhost:8080/api/v1/docs-json` |
+| Service discovery | `http://localhost:8080/api/v1/about.json` |
+| Web client | *(once `frontend/Dockerfile` exists)* `http://localhost:8081` |
+| APK | *(to come)* |
+
+Compose refuses to start while `POSTGRES_PASSWORD`, `JWT_SECRET` or
+`TOKEN_ENCRYPTION_KEY` is empty. The database port is not published on the
+host: only the server reaches it. Backup and restore (SYS-BACKUP):
+[`docs/backup.md`](docs/backup.md).
 
 ### Running the front-end PoC today
 

@@ -28,6 +28,9 @@ target/
 sync.sh
 tuto.md
 
+# Database backups (SYS-BACKUP): real data, never committed
+backups/
+
 # Logs
 *.log
 logs/

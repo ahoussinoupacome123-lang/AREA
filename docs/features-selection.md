@@ -117,10 +117,10 @@ A feature is delivered **only when all of its acceptance criteria can be observe
 
 | Acceptance criterion | Where it can be observed | Status |
 | -------------------- | ------------------------ | ------ |
-| Timestamped database backups run on a schedule and are stored outside the database container | | Not started |
-| A single documented command or script restores a backup | | Not started |
-| The evaluator destroys data and sees a successful restore, with the product working on the previous data | live demo | Not started |
-| The worst case data loss is stated and follows from the schedule | | Not started |
+| Timestamped database backups run on a schedule and are stored outside the database container | Service `backup` in `docker-compose.yml`, [`docs/backup.md`](backup.md) | Done |
+| A single documented command or script restores a backup | `ops/backup/restore.sh <file>` | Done |
+| The evaluator destroys data and sees a successful restore, with the product working on the previous data | live demo, `ops/backup/demo.sh` | Data restored; "product working" waits for the server (M1) |
+| The worst case data loss is stated and follows from the schedule | [`docs/backup.md`](backup.md#worst-case-data-loss): 24 h | Done |
 | Third party tokens in backups are encrypted, or the documentation states what protects them | via SEC-CRYPTO | Not started |
 
 ### SEC-AUTH — Authentication hardening (Murchid, with Moïse)

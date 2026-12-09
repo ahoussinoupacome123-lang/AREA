@@ -1,0 +1,103 @@
+# AREA: the whole stack, started with one command.
+#
+#   cp .env.example .env      # then fill in the empty values (see the file)
+#   mkdir -p backups
+#   docker compose up -d --build --wait
+#
+# WBS M2. Owner: Alexis. Database, backups and server run today; the web client
+# (M4, Pacome) is plugged in below as soon as frontend/Dockerfile exists.
+#
+# Security choices (see docs/tech-selection/persistence.md, §5):
+# - no secret has a default (database password, JWT_SECRET, TOKEN_ENCRYPTION_KEY):
+#   Compose refuses to start while one is empty;
+# - the database port is NOT published: only containers on this network reach it.
+#   For a manual look: docker compose exec postgres psql -U "$POSTGRES_USER" "$POSTGRES_DB"
+
+name: area
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # M10: the schema is created on the first start (empty volume). Until the
+      # migration runner lands with M11, a new migration needs `down -v` or
+      # a manual psql run.
+      - ./backend/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # SYS-BACKUP (M26): timestamped pg_dump on a schedule, written to a host folder,
+  # i.e. outside the database container. Restore: ops/backup/restore.sh <file>.
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    user: "${BACKUP_UID:-1000}:${BACKUP_GID:-1000}"   # files owned by you, not root
+    entrypoint: ["/bin/sh", "/backup-loop.sh"]
+    environment:
+      PGHOST: postgres
+      PGDATABASE: ${POSTGRES_DB}
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+      BACKUP_KEEP: ${BACKUP_KEEP:-7}
+    volumes:
+      - ${BACKUP_DIR:-./backups}:/backups
+      - ./ops/backup/backup-loop.sh:/backup-loop.sh:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Application server (M1, Moïse). Every setting is listed in .env.example;
+  # backend/.env.example explains each one.
+  server:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      PORT: 8080
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
+      WEB_URL: ${WEB_URL:-http://localhost:8081}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8081,http://localhost:5173}
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      # The image runs with NODE_ENV=production: it refuses to start without these.
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:?set TOKEN_ENCRYPTION_KEY in .env}
+      ACCESS_TOKEN_TTL_SECONDS: ${ACCESS_TOKEN_TTL_SECONDS:-900}
+      REFRESH_TOKEN_TTL_SECONDS: ${REFRESH_TOKEN_TTL_SECONDS:-2592000}
+      COOKIE_SECURE: ${COOKIE_SECURE:-}
+      REQUIRE_CONFIRMATION: ${REQUIRE_CONFIRMATION:-true}
+      AUTH_RATE_LIMIT_PER_MINUTE: ${AUTH_RATE_LIMIT_PER_MINUTE:-10}
+      HOOK_POLL_INTERVAL_SECONDS: ${HOOK_POLL_INTERVAL_SECONDS:-60}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
+      NOTION_CLIENT_ID: ${NOTION_CLIENT_ID:-}
+      NOTION_CLIENT_SECRET: ${NOTION_CLIENT_SECRET:-}
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # --- M4 (Pacome): uncomment once frontend/Dockerfile exists ---
+  # web:
+  #   build: ./frontend
+  #   restart: unless-stopped
+  #   ports:
+  #     - "${WEB_PORT:-8081}:80"
+  #   depends_on:
+  #     - server
+
+volumes:
+  pgdata:
