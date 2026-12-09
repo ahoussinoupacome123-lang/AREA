@@ -1,0 +1,414 @@
+# API contract: the rules the server and both clients obey
+
+- **Owner:** Pacome (web client), with Moïse for everything server-side
+- **Date:** 2026-12-09
+- **Status:** **Decided.** Every open question in this document has been closed, and
+  the answers below are what we build. They are binding on all three codebases.
+- **How to change it:** section 9. A decision here is revisable on evidence, like
+  any other in this repository — but it is revised deliberately and announced,
+  never worked around in one client.
+
+> The subject, page 7: *"Business logic and rules belong to the application server
+> which serves an **OpenAPI** description of its HTTP API, together with a
+> browsable interface. Clients and server are built in parallel by different
+> members: **this description is the contract between them.** It covers every
+> endpoint the clients call, error responses included. **A test fails when the
+> implementation and the description disagree.**"*
+
+## 1. What this document is, and what it is not
+
+**It is not the list of endpoints.** That is the OpenAPI description, task **M8**,
+owned by Moïse and generated from the server code. There is exactly one source of
+truth for *what endpoints exist and what they return*, and it is the running
+server.
+
+**This document holds the conventions that the description and both clients obey.**
+The things that do not appear in any single endpoint, but that cause a painful
+merge when two people guess differently: casing, identifiers, dates, the shape of
+an error, how a breaking change is announced.
+
+The difference matters. If this file ever contradicts the served OpenAPI
+description, **the description wins and this file is wrong** — fix it here, do not
+patch around it in a client.
+
+## 2. Two rules that prevent most of the pain
+
+**Rule 1 — Clients never hand-write request or response types.** They are
+generated from the served OpenAPI description. A hand-written type is a second
+copy of the contract that drifts silently; a generated one breaks loudly at build
+time, which is what we want.
+
+**Rule 2 — The server is the only place business logic lives.** A rule
+implemented in the web client is a rule the Android client does not have, and the
+quotas are counted on the **less complete client**. If a client needs to decide
+something, the server tells it what to decide.
+
+## 3. Conventions
+
+Each of these needed to be decided *once*. The cost of deciding late is that
+someone rewrites working code, so they are decided here.
+
+| Subject | Rule | Why |
+| ------- | ------------- | --- |
+| Base path | `/api/v1` | Versioned from the first commit; adding v2 later must not break a released APK that users have installed |
+| JSON casing | **`snake_case`** everywhere, in both directions | One rule, no exceptions, no mapping layer. Chosen over `camelCase` because the persistence layer is PostgreSQL, whose convention is already `snake_case`: one translation boundary instead of two |
+| Identifiers | UUID v4, as strings | No guessable sequential ids, and they can be generated client-side for idempotency (see ENG-RETRY) |
+| Dates and times | ISO 8601 with an explicit offset, always UTC on the wire (`2026-12-16T09:00:00Z`) | Formatting for the user is a client concern, and the two clients format differently. The wire never carries a local time |
+| Booleans | Real JSON booleans, never `"true"` | — |
+| Absent vs null | A field that does not apply is **omitted**; `null` means "known to be empty" | The two mean different things to a generated type |
+| Collections | Always an object with a named array, never a bare array: `{"items": [...], "next_cursor": "..."}` | A bare array cannot grow a field later without breaking every client |
+| Auth | `Authorization: Bearer <access_token>` | Storage is decided in section 8 |
+| Unknown fields | Clients MUST ignore fields they do not know | Lets the server add a field without a coordinated release of two clients |
+
+## 4. Errors — the one section that is not negotiable
+
+Every error response carries this shape, with the same HTTP status semantics:
+
+```json
+{
+  "error": {
+    "code": "AUTH_INVALID_CREDENTIALS",
+    "message": "Invalid email or password.",
+    "details": { "field": "email" }
+  }
+}
+```
+
+- **`code`** is a stable machine-readable string. It is what the clients switch on.
+- **`message`** is English, for developers and logs. **It is never shown to a user.**
+- **`details`** is optional and free-form.
+
+**Why this is not negotiable.** The subject requires both clients to work in at
+least two languages across the whole main flow. If the server returns
+`"Invalid credentials"` as prose, no client can translate it, and a French user
+hits an English sentence in the middle of the registration flow — in exactly the
+path that is graded. A code can be translated; a sentence cannot.
+
+**Every new error code is added to this table in the same pull request that
+introduces it.** A code the clients have never seen falls back to a generic
+message, which is a bad user experience, not a crash.
+
+| Code | HTTP | Means |
+| ---- | ---- | ----- |
+| `AUTH_INVALID_CREDENTIALS` | 401 | Wrong email or password |
+| `AUTH_TOKEN_EXPIRED` | 401 | Token expired, client should refresh or re-login |
+| `AUTH_FORBIDDEN` | 403 | Authenticated, but not allowed to touch this resource |
+| `VALIDATION_FAILED` | 422 | Body failed validation; `details` names the fields |
+| `WORKFLOW_INVALID_STRUCTURE` | 422 | Fails a structural rule in section 6 |
+| `WORKFLOW_UNDECLARED_REFERENCE` | 422 | A `{{ }}` path the source node does not publish |
+| `NOT_FOUND` | 404 | No such resource, or not visible to this user |
+| `SERVICE_NOT_CONNECTED` | 409 | The workflow needs a service the user has not authorised |
+| `RATE_LIMITED` | 429 | Too many requests; `Retry-After` header is set |
+| `RUN_MISSING_VALUE` | — | A `{{ }}` reference had no value at runtime. Recorded on the run, not returned to a caller |
+| `OAUTH_STATE_INVALID` | 400 | The OAuth2 `state` did not match. The flow is abandoned |
+| `INTERNAL` | 500 | Unexpected. Never leaks a stack trace or a path |
+
+> `INTERNAL` never echoes the request path back. `backend.md` records that NestJS
+> does this by default and that we turn it off.
+
+## 5. Service discovery — `about.json`
+
+The subject, page 8: the server *"exposes a machine-readable description of the
+Services, Actions and REActions available to clients"*, with *"enough information
+for clients to discover their identifiers, descriptions and parameters without
+hard-coding the catalogue"*, and it *"must be documented, versionable and
+consistent with what the clients actually offer."*
+
+**Consequence for both clients: the connector catalogue is never hard-coded.**
+The web builder and the Android list are built from this response at runtime. If
+`gmail.new_mail` gains a parameter, no client is rebuilt.
+
+Shape, frozen with M8 and M9:
+
+```json
+{
+  "schema_version": "1.0",
+  "server": { "current_time": "2026-12-16T09:00:00Z" },
+  "services": [
+    {
+      "id": "gmail",
+      "name": "Gmail",
+      "auth": "oauth2",
+      "actions": [
+        {
+          "id": "gmail.new_mail",
+          "name": "New mail received",
+          "params": [
+            { "id": "from", "type": "string", "required": false }
+          ],
+          "publishes": ["subject", "from", "snippet", "attachment_id", "message_id"]
+        }
+      ],
+      "reactions": [
+        {
+          "id": "gmail.send_mail",
+          "name": "Send a mail",
+          "params": [
+            { "id": "to", "type": "string", "required": true },
+            { "id": "subject", "type": "string", "required": true },
+            { "id": "body", "type": "string", "required": true }
+          ],
+          "publishes": []
+        }
+      ]
+    }
+  ]
+}
+```
+
+`schema_version` is a **string** (`"1.0"`), which makes it *versionable* as the
+subject requires by name and leaves room for a minor bump that clients tolerate.
+
+`current_time` is **ISO 8601 UTC like every other timestamp**, not Unix seconds.
+Section 3 allows no exception: one rule for dates, or clients end up with two
+parsers. Connector identifiers come from
+[`services.md`](services.md) and must match it exactly.
+
+**`publishes` is the field the builder depends on.** It is how the web client
+knows which `{{ }}` references are legal before the user saves, instead of
+discovering it from a 422.
+
+## 6. The workflow object
+
+The structural rules below are **imposed by the subject** (page 6) and are not
+ours to change:
+
+- the normal chain is linear;
+- a condition has **two** successors;
+- there is **at most one** condition, and conditions are **not nested**;
+- branches **terminate** the workflow and **do not merge**;
+- a workflow with no condition, and one with a single reaction, are both valid;
+- the engine must demonstrate a workflow with **at least four** reaction nodes,
+  and **four must not be a structural maximum** in the data model.
+
+**Structural validity is checked when the workflow is saved**, by the server. The
+web client may check the same rules for immediate feedback, but the server's
+answer is the one that counts — this is the subject of Pacome's architecture
+question in [`architecture-questions.md`](architecture-questions.md).
+
+Shape:
+
+```json
+{
+  "id": "uuid",
+  "name": "Invoice mail triage",
+  "enabled": true,
+  "trigger": { "node_id": "trigger", "action_id": "gmail.new_mail", "params": {} },
+  "nodes": [
+    { "id": "node_1", "type": "condition", "expression": "text.contains",
+      "params": { "value": "{{ trigger.subject }}", "needle": "invoice" },
+      "on_true": "node_2", "on_false": "node_4" },
+    { "id": "node_2", "type": "reaction", "reaction_id": "drive.save_attachment",
+      "params": { "attachment_id": "{{ trigger.attachment_id }}", "folder": "Invoices" },
+      "next": "node_3" }
+  ]
+}
+```
+
+Node ids are what `{{ }}` references point at, so they are **stable for the life
+of the workflow** and are never renumbered on edit.
+
+## 7. Data references between nodes
+
+The subject, page 7, states the properties we must have:
+
+- each node type **declares** the keys it may publish;
+- references outside that declaration are **rejected when the workflow is saved**;
+- missing values at runtime are handled **deterministically** per our documented model;
+- **substitution replaces data only and never evaluates user-supplied code.**
+
+Syntax: `{{ trigger.subject }}`, `{{ node_2.file_id }}`.
+
+That last rule binds the clients too: a client must never `eval` a reference, and
+never render a substituted value as HTML. React escapes by default and Vue does
+too — `dangerouslySetInnerHTML` and `v-html` are banned in this project, as
+[`tech-selection/frontend.md`](tech-selection/frontend.md) records.
+
+**Decided — a missing value at runtime fails the node, and the run stops there.**
+
+The run is recorded with status `failed`, the failing node id, and the error code
+`RUN_MISSING_VALUE`. Nodes after it are not executed. Both clients show the run as
+failed and name the node.
+
+The alternative, substituting an empty string, was rejected: it turns a bug into a
+message sent to a real person with a blank where the subject line should be, and
+nobody finds out. A visible failure costs a user one run; a silent empty value
+costs them trust in the product. The subject requires missing values to be
+*handled deterministically according to our documented model* — this is that
+model.
+
+Empty branches of a condition are valid and terminate the run with status
+`succeeded`. The subject leaves that to us (page 6); doing nothing is a legitimate
+outcome of a condition.
+
+## 8. The decisions that were open, and what we chose
+
+### 8.1 Sessions and where the token lives
+
+**Two tokens. A short access token, and a long refresh token.**
+
+| | Lifetime | Web client | Android client |
+| --- | --- | --- | --- |
+| `access_token` | **15 minutes** | **In memory only.** Never written to `localStorage` or `sessionStorage` | `EncryptedSharedPreferences` |
+| `refresh_token` | **30 days** | **httpOnly, Secure, SameSite=Strict cookie**, set by the server | `EncryptedSharedPreferences` |
+
+`POST /api/v1/auth/login` returns the access token in the body. For the web client
+it *also* sets the refresh token as a cookie; for Android it returns it in the
+body. `POST /api/v1/auth/refresh` accepts the refresh token from either the cookie
+or the body — one endpoint, two sources, a few lines on the server.
+
+**Why.** `localStorage` is readable by any script that runs on the page, so one
+XSS anywhere in the builder hands an attacker a 30-day session. An httpOnly cookie
+is not readable by script at all. Keeping the access token in memory means a page
+reload costs one silent refresh call, which is invisible to the user and worth it.
+
+**What we accept.** A cookie brings CSRF exposure, so `SameSite=Strict` is not
+optional, and `/auth/refresh` is the only endpoint that reads the cookie. Android
+cannot use the cookie path, so the server supports both — a small, deliberate
+duplication rather than weakening the web client to match the phone.
+
+This is the server side of **SEC-AUTH**, one of our twelve catalogue points.
+
+### 8.2 Where the OAuth2 redirect lands
+
+> **Two different flows, and this section is about one of them.** *Subscribing to
+> a service* (Gmail, Discord) is OAuth2 delegation: the user lets us act on their
+> behalf. *Logging in* with an external identity provider is OIDC: it answers who
+> the user is. They look alike and are not the same decision. This section covers
+> service subscription. OIDC login is **8.2b**.
+
+**It lands on the server, never on a client.**
+
+```
+GET /api/v1/oauth/{service}/callback?code=...&state=...
+```
+
+The server exchanges the code, encrypts the token (**SEC-CRYPTO**) and stores it,
+then redirects the user back to whichever client started the flow. The `state`
+parameter carries which one, and is verified on return.
+
+- web → back to the web client, with no secret in the URL
+- Android → to the custom scheme `area://oauth/done?status=...`
+
+**PKCE is mandatory on the mobile flow.** A custom scheme can be registered by
+another installed app, so without PKCE an intercepted authorization code is
+usable. This is exactly the attack Murchid's architecture question is about.
+
+**Why not let the client receive the code.** The exchange needs the client secret.
+A secret in a web bundle is public; a secret in an APK is extractable in minutes.
+The code never reaches our clients at all.
+
+### 8.2b OIDC login — the contract's constraint, not the design
+
+The design belongs to **Murchid's architecture question**, and his mobile login
+screen (M15) is built differently depending on it. The contract fixes only two
+things, because both are security properties rather than design preferences:
+
+1. **No client secret ever ships in a client.** It is public in a web bundle and
+   extractable from an APK in minutes. Any flow that needs one is driven by the
+   server.
+2. **PKCE is mandatory on the mobile leg**, whichever flow is chosen. A custom
+   scheme such as `area://` can be registered by another installed app, so without
+   PKCE an intercepted authorization code is usable by that app.
+
+Everything else — whether the server drives the whole exchange and hands the app
+a session, or the app drives it with PKCE against a public client — is open, and
+Murchid decides it with Moïse. Both satisfy the two rules above.
+
+### 8.3 Hooks: what the contract guarantees
+
+Polling intervals, scheduling and the dedup mechanism are the server's design and
+belong to Moïse's architecture question. What this contract fixes is only what the
+clients can see:
+
+- **An Action occurrence triggers at most one run.** Clients may rely on it. How
+  it is guaranteed is server-side.
+- Every run is readable at `GET /api/v1/runs`, newest first, with `workflow_id`,
+  `outcome` (`success` / `failed` / `rejected` / `running`), `started_at`,
+  `finished_at`, and a `nodes` array giving each node's `outcome`, its
+  `error_code` when it failed, and `attempts`.
+
+  *(This shape comes from Murchid's OpenAPI draft and replaces the single
+  `status` + failing-node-id I first wrote. Per-node outcomes let a client show
+  which step failed without a second request, `rejected` distinguishes a
+  workflow the engine refused from one that ran and failed, and `attempts` is
+  where **ENG-RETRY** becomes observable.)*
+- **Default polling interval: 60 seconds**, configurable per service by
+  environment variable. Named here so both clients can tell a user what "soon"
+  means rather than inventing a number.
+
+### 8.4 Pagination
+
+**Cursor-based, on every collection, from the first endpoint.**
+
+```
+GET /api/v1/workflows?limit=25&cursor=<opaque>
+→ {"items": [...], "next_cursor": "..."}
+```
+
+`limit` defaults to **25** and is capped at **100**. `next_cursor` is absent on
+the last page. The cursor is opaque: clients pass it back and never parse it.
+
+**Why not `?page=2`.** Offset pagination skips or repeats rows when the list
+changes between requests, and a run list changes constantly. Cursors do not. It
+costs nothing to do now and is a breaking change to retrofit.
+
+### 8.5 Rate limiting
+
+`429` with a `Retry-After` header and the code `RATE_LIMITED`. Applied to
+`/auth/login` and `/auth/refresh` first, because credential stuffing is the attack
+**SEC-AUTH** must demonstrate protection against. Both clients honour
+`Retry-After` and never retry in a tight loop.
+
+### 8.6 What remains genuinely open
+
+Only one thing, and it is not ours to close:
+
+| Question | Who | When |
+| -------- | --- | ---- |
+| Who drives the OIDC login flow (see 8.2b) | Murchid with Moïse | With M13 and M15 |
+| A type for each entry in `publishes` | Moïse, requested by Pacome | With M9 |
+| Whether `POST /workflows/validate` exists | Moïse, requested by Pacome | With M8 |
+
+Everything else in this document is decided.
+
+## 9. Changing the contract without breaking the other two
+
+This is the part that makes merges calm.
+
+**Additive changes** — a new endpoint, a new optional field, a new error code —
+need no coordination. Section 3 requires clients to ignore unknown fields, so the
+server may ship first.
+
+**Breaking changes** — removing or renaming a field, changing a type, changing an
+error code — follow three steps, in this order:
+
+1. Say it in the group chat **before** writing the code, naming the endpoint and
+   the field.
+2. Add the new form **alongside** the old one, and ship it.
+3. Remove the old form only once both clients have merged their side.
+
+A breaking change pushed to `main` without step 1 is the one thing that will cost
+us a day we do not have.
+
+**Who owns which files**, so two people do not edit the same thing:
+
+| Area | Owner | Nobody else edits |
+| ---- | ----- | ----------------- |
+| `backend/` and the OpenAPI description | Moïse | the spec, ever — it is generated |
+| `backend/` persistence, migrations | Alexis | migrations already applied |
+| `frontend/` | Pacome | — |
+| `mobile/` | Murchid | — |
+| `docs/api-contract.md` (this file) | Pacome, accepted by Moïse | — |
+
+## 10. Definition of done for an endpoint
+
+An endpoint is done when all five hold. Anything less is not done, whatever the
+board says:
+
+1. It appears in the served OpenAPI description, generated from the code.
+2. Its error responses are in that description, with codes from section 4.
+3. Both clients can call it against the Docker Compose stack.
+4. A test fails if the implementation and the description disagree — the subject
+   requires this by name for the final milestone.
+5. No business rule needed to use it lives in a client.
