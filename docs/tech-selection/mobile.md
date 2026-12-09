@@ -149,8 +149,47 @@ emulator-only default `10.0.2.2`. Fixed by dropping the action bar and applying
 app that ignores window insets hides its own first input. Worth remembering for
 the real client, where the same mistake would hide a login field.
 
-**Not yet done:** the Flutter and React Native APKs have not been run on a
-device. Only the selected toolkit was verified end to end.
+### All three APKs run on a real phone
+
+The three were installed on the same Android phone, on the same Wi-Fi as the
+laptop running the FastAPI spike, and pointed at the same address
+(`http://10.50.13.144:8080`). Two answered; one refused to leave the phone.
+
+| PoC | Result | Evidence |
+| --- | ------ | -------- |
+| Kotlin + Compose | `200 {"status":"ok"}` | [kotlin-ping-on-device.jpg](../../mobile/poc/evidence/kotlin-ping-on-device.jpg) |
+| Flutter | `200 {"status":"ok"}` | [flutter-ping-on-device.jpg](../../mobile/poc/evidence/flutter-ping-on-device.jpg) |
+| React Native | `Error: Network request failed` | [react-native-cleartext-blocked.jpg](../../mobile/poc/evidence/react-native-cleartext-blocked.jpg) |
+
+**Why React Native failed, and why it is a finding rather than a bug of ours.**
+We read the built manifests with `aapt2 dump xmltree`:
+
+```
+react-native.apk   android:usesCleartextTraffic=false
+kotlin-compose.apk android:usesCleartextTraffic=true
+flutter.apk        android:usesCleartextTraffic=true
+```
+
+We *had* set the placeholder to `true` in the `release` build type of
+`android/app/build.gradle`. It was overridden. React Native's own Gradle plugin
+pins it, in `AgpConfiguratorUtils.kt`:
+
+```kotlin
+getByName("debug").apply   { manifestPlaceholders["usesCleartextTraffic"] = "true"  }
+getByName("release").apply { manifestPlaceholders["usesCleartextTraffic"] = "false" }
+```
+
+That block runs in `finalizeDsl`, **after** the application's own build file, so
+a project setting cannot win against it. Clearing it needs a network security
+config instead.
+
+**What this means for AREA.** React Native's release default is the *safer*
+one, and we say so. But our server address is typed by the user and will often
+be a plain-HTTP host on a LAN, so with React Native the very first screen of
+the product fights the framework, in exactly the build the evaluator installs.
+Kotlin and Flutter accept one manifest attribute; React Native needs a security
+config file and a documented exception. It is one more argument for the
+toolkit we chose, found by running the thing rather than by reading about it.
 
 Two problems met on the way, both now fixed in the script:
 
