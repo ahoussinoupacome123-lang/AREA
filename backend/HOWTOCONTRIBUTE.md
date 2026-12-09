@@ -67,6 +67,50 @@ Add its endpoints to `STATIC` in `src/services/oauth-providers.ts`, and its
 `${PUBLIC_URL}/api/v1/oauth/<service>/callback` as the redirect URI with the
 provider.
 
+## 3b. Calling the provider from `execute()` or `poll()`
+
+**Do not call `fetch` yourself.** Use `callProvider` from
+`src/nodes/connectors/provider-call.ts`:
+
+```ts
+execute: async (ctx) => {
+  await callProvider({
+    service: 'github',
+    url: `https://api.github.com/repos/${repo}/issues/${number}/comments`,
+    accessToken: await ctx.accessToken(),
+    body: { body: ctx.params.text },
+  });
+  return {};
+},
+```
+
+It gives you four things you would otherwise have to get right again, and one
+of them is not a convenience:
+
+- a timeout, which `fetch` does not have, so a silent provider cannot hold a
+  run open forever;
+- a stable error code the clients already translate, instead of the provider's
+  English prose;
+- **a retryable / not-retryable verdict**, which ENG-RETRY reads. Only your
+  call site knows that a 429 is worth repeating and a 404 never is, so a
+  hand-rolled `fetch` silently opts your node out of retries;
+- no token in any log or error message.
+
+Two rules for the values you receive. `ctx.params` arrive **substituted from
+earlier nodes**, which means from a third party's mail subject or issue title:
+
+1. **Validate anything that becomes part of a URL path.** See `assertRepo` in
+   `github.connector.ts`: a `repo` containing a slash would address a different
+   repository.
+2. **Validate anything that becomes protocol text.** See `mail.ts`: a newline
+   in a mail subject does not make a strange subject, it adds a mail header —
+   `"Hi\nBcc: everyone@example.com"` adds a recipient. Same class of mistake
+   as SQL injection, in a format nobody thinks of as a query language.
+
+A `poll()` must **not** throw on a malformed parameter: it runs unattended
+every minute with nobody reading its output. Return `[]` and let the save-time
+validator refuse the value once, to the user's face. See `timer.connector.ts`.
+
 ## 4. Check
 
 ```sh

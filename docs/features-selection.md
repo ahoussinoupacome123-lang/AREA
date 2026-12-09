@@ -186,13 +186,20 @@ list.
 
 | Acceptance criterion | Where it can be observed | Status |
 | -------------------- | ------------------------ | ------ |
-| Failed nodes are retried automatically a bounded number of times with growing delays, stated before the evaluator provokes a failure | | Not started |
-| Retries do not require a broker (never requires ENG-ASYNC) | | Not started |
-| A side effecting REAction is protected against duplicate effects during retry, and the mechanism is explained | | Not started |
-| Exhausted work is retained in a dead letter store from which it can be inspected and replayed | | Not started |
+| Failed nodes are retried automatically a bounded number of times with growing delays, stated before the evaluator provokes a failure | [`backend/src/workflows/retry.ts`](../backend/src/workflows/retry.ts), [`eng-retry.md`](../backend/docs/eng-retry.md): 3 attempts, 1 s then 2 s, stated in advance. 7 tests in `retry.spec.ts` | Done |
+| Retries do not require a broker (never requires ENG-ASYNC) | The loop is inside the executor; no queue, no broker, no new dependency in `package.json` | Done |
+| A side effecting REAction is protected against duplicate effects during retry, and the mechanism is explained | Needs an idempotency key per (run, node), persisted — blocked on the schema (M10) | **Not started — see the gap below** |
+| Exhausted work is retained in a dead letter store from which it can be inspected and replayed | Needs a `dead_letters` table (M10) | Not started |
 | The evaluator removes the cause of failure and replays a dead lettered run successfully | live demo | Not started |
-| The retry policy, attempts and delays are configuration | | Not started |
-| The group explains how retry, persistence and idempotence depend on each other in its architecture | | Not started |
+| The retry policy, attempts and delays are configuration | `RETRY_ATTEMPTS`, `RETRY_BASE_DELAY_MS` in `backend/.env.example` | Done |
+| The group explains how retry, persistence and idempotence depend on each other in its architecture | [`eng-retry.md`](../backend/docs/eng-retry.md) states the dependency; the explanation is complete once the two blocked criteria are | Partly |
+
+> **The gap, stated rather than hidden.** A retried REAction can still
+> duplicate its effect: if a provider accepts a request and the response is
+> then lost, the retry sends it again. 3 of 7 criteria are observable, so
+> **ENG-RETRY is worth zero points today** — an unfinished feature is worth
+> nothing, and the honest number is the one we plan against. The missing piece
+> is persistence, not retry logic.
 
 ## Security evidence
 

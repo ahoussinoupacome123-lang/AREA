@@ -23,6 +23,7 @@ import {
   RUN_REPOSITORY,
   WORKFLOW_REPOSITORY,
 } from './workflows/repositories';
+import { RETRY_POLICY, policyFromConfig } from './workflows/retry';
 import { WorkflowValidator } from './workflows/workflow.validator';
 import { RunsController, WorkflowsController } from './workflows/workflows.controller';
 import { WorkflowsService } from './workflows/workflows.service';
@@ -63,6 +64,8 @@ const config = loadConfig();
     { provide: SUBSCRIPTION_REPOSITORY, useClass: InMemorySubscriptionRepository },
 
     { provide: OAUTH_PROVIDERS, useValue: providersFromEnv() },
+    // ENG-RETRY: attempts and delays are configuration (M27).
+    { provide: RETRY_POLICY, useValue: policyFromConfig(config) },
     AuthService,
     SubscriptionsService,
     WorkflowValidator,
