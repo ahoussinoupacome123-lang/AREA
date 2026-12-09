@@ -228,9 +228,15 @@ too — `dangerouslySetInnerHTML` and `v-html` are banned in this project, as
 
 **Decided — a missing value at runtime fails the node, and the run stops there.**
 
-The run is recorded with status `failed`, the failing node id, and the error code
-`RUN_MISSING_VALUE`. Nodes after it are not executed. Both clients show the run as
-failed and name the node.
+The run is recorded with `outcome: failed`. In its `nodes` array the offending
+node carries `outcome: failed` and `error_code: RUN_MISSING_VALUE`; nodes after
+it are not executed. Both clients show the run as failed and name the node.
+
+> **The run shape is the one in 8.3**, and nowhere else. An earlier draft of this
+> section used a `status` field with `succeeded`, which 8.3 replaced when we took
+> Murchid's richer model. Alexis caught the leftover while writing the M10
+> migration — the right place to catch it, since an applied migration cannot be
+> edited.
 
 The alternative, substituting an empty string, was rejected: it turns a bug into a
 message sent to a real person with a blank where the subject line should be, and
@@ -239,9 +245,9 @@ costs them trust in the product. The subject requires missing values to be
 *handled deterministically according to our documented model* — this is that
 model.
 
-Empty branches of a condition are valid and terminate the run with status
-`succeeded`. The subject leaves that to us (page 6); doing nothing is a legitimate
-outcome of a condition.
+Empty branches of a condition are valid and terminate the run with
+`outcome: success`. The subject leaves that to us (page 6); doing nothing is a
+legitimate outcome of a condition.
 
 ## 8. The decisions that were open, and what we chose
 
@@ -368,11 +374,48 @@ Only one thing, and it is not ours to close:
 
 | Question | Who | When |
 | -------- | --- | ---- |
+| **ORM and migration tool for the server** | Moïse owns it; Alexis is blocked on it for M10 | **Tonight.** See 8.7 |
 | Who drives the OIDC login flow (see 8.2b) | Murchid with Moïse | With M13 and M15 |
 | A type for each entry in `publishes` | Moïse, requested by Pacome | With M9 |
 | Whether `POST /workflows/validate` exists | Moïse, requested by Pacome | With M8 |
 
 Everything else in this document is decided.
+
+### 8.7 ORM and migrations — not decided, and here is how not to be blocked by it
+
+The choice belongs to the server owner. Alexis needs it for M10, and an applied
+migration cannot be edited, so it cannot simply wait.
+
+**What is NOT blocked, and can be written today:** the schema itself. Tables,
+columns, types, nullability, foreign keys, indexes. None of that depends on the
+tool. In particular the contract already fixes several of them:
+
+- UUID primary keys, not sequential ids (section 3)
+- `timestamptz`, never `timestamp`, because the wire is always UTC (section 3)
+- an index supporting `(created_at DESC, id DESC)` on every listable table,
+  because pagination is by cursor (section 8.4)
+- `runs.outcome` as `success` / `failed` / `rejected` / `running`, with per-node
+  rows carrying `outcome`, `error_code` and `attempts` (section 8.3)
+- a **hash** of the refresh token, never the token, with an expiry and a way to
+  revoke it (section 8.1)
+- the OAuth2 token column encrypted at rest, which is SEC-CRYPTO and Alexis's
+  own M12
+
+**The recommendation, to confirm with Moïse and not to impose:** **Prisma**.
+
+| Why | |
+| --- | --- |
+| Migrations are plain SQL files | Reviewable in a pull request, and the thing that must be right first time is readable by all four of us |
+| `$transaction` | `persistence.md` requires a whole workflow to be saved atomically, several nodes at once |
+| Generated types | They sit beside the OpenAPI-generated types the clients use, in the same language |
+| `@map` | Keeps `snake_case` in the database and in the JSON, which section 3 requires anyway |
+
+What we would be accepting: an extra `prisma generate` step in CI, and a raw-SQL
+escape hatch for anything the query builder cannot express.
+
+TypeORM is the more conventional NestJS pairing and is a defensible answer too.
+The one thing that is not defensible is **starting the migration before the
+answer**, because that is the one artefact we cannot take back.
 
 ## 9. Changing the contract without breaking the other two
 

@@ -55,3 +55,14 @@ button[disabled] { opacity: .65; cursor: progress; }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+.banner {
+  margin: 0; padding: .6rem 1.25rem;
+  background: #fdf3d6; color: #4a3a07; border-bottom: 1px solid var(--line);
+}
+.help.error { color: var(--error); }
+button.link {
+  background: none; border: none; color: var(--accent);
+  text-decoration: underline; padding: 0; font: inherit; cursor: pointer;
+}
+form button[type="submit"] { margin-top: .5rem; }

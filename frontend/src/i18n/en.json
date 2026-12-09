@@ -1,6 +1,13 @@
 {
-  "app": { "name": "AREA", "tagline": "Connect your services, then let them work for you." },
-  "lang": { "label": "Language", "en": "English", "fr": "Français" },
+  "app": {
+    "name": "AREA",
+    "tagline": "Connect your services, then let them work for you."
+  },
+  "lang": {
+    "label": "Language",
+    "en": "English",
+    "fr": "Français"
+  },
   "server": {
     "title": "Application server",
     "address": "Server address",
@@ -25,5 +32,25 @@
     "network_unreachable": "The server could not be reached. Check the address and that the stack is running.",
     "network_timeout": "The server took too long to answer.",
     "unknown": "Something went wrong."
+  },
+  "auth": {
+    "sign_in": "Sign in",
+    "create_account": "Create an account",
+    "email": "Email",
+    "password": "Password",
+    "working": "Working…",
+    "password_rule": "At least 12 characters.",
+    "password_too_short": "This password is too short.",
+    "email_invalid": "This email address is not valid.",
+    "not_confirmed": "This account has not been confirmed yet. Check your mail for the confirmation link.",
+    "retry_after": "Try again in {{s}} seconds.",
+    "check_your_mail": "Account created. Check your mail for the confirmation link.",
+    "switch_to_register": "No account yet? Create one.",
+    "switch_to_login": "Already have an account? Sign in.",
+    "signed_in_as": "Signed in as {{email}}.",
+    "sign_out": "Sign out"
+  },
+  "fake": {
+    "banner": "Connected to a fake server. The real one arrives with M1 and M8; set VITE_USE_FAKE_API=false to switch."
   }
 }
