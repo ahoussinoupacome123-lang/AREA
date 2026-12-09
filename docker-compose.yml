@@ -57,6 +57,8 @@ services:
   #   environment:
   #     PORT: 8080
   #     DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+  #     HOOK_POLL_INTERVAL_SECONDS: ${HOOK_POLL_INTERVAL_SECONDS:-60}
+  #     TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:?set TOKEN_ENCRYPTION_KEY in .env}
   #   ports:
   #     - "${SERVER_PORT:-8080}:8080"
   #   depends_on:
