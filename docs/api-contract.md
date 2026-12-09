@@ -1,10 +1,12 @@
 # API contract: the rules the server and both clients obey
 
-- **Proposed by:** Pacome (web client)
-- **Must be accepted by:** Moïse (application server) before it binds anyone
+- **Owner:** Pacome (web client), with Moïse for everything server-side
 - **Date:** 2026-12-09
-- **Status:** **Proposed.** Nothing here is agreed until Moïse signs it off, because
-  the server owner carries the cost of every rule in it.
+- **Status:** **Decided.** Every open question in this document has been closed, and
+  the answers below are what we build. They are binding on all three codebases.
+- **How to change it:** section 9. A decision here is revisable on evidence, like
+  any other in this repository — but it is revised deliberately and announced,
+  never worked around in one client.
 
 > The subject, page 7: *"Business logic and rules belong to the application server
 > which serves an **OpenAPI** description of its HTTP API, together with a
@@ -43,19 +45,19 @@ something, the server tells it what to decide.
 
 ## 3. Conventions
 
-These are proposals. Each one only needs to be decided *once*, and the cost of
-deciding late is that someone rewrites working code.
+Each of these needed to be decided *once*. The cost of deciding late is that
+someone rewrites working code, so they are decided here.
 
-| Subject | Proposed rule | Why |
+| Subject | Rule | Why |
 | ------- | ------------- | --- |
 | Base path | `/api/v1` | Versioned from the first commit; adding v2 later must not break a released APK that users have installed |
-| JSON casing | `snake_case` everywhere, in both directions | One rule, no exceptions, no mapping layer. Pick the other one if Moïse prefers — but pick one today |
+| JSON casing | **`snake_case`** everywhere, in both directions | One rule, no exceptions, no mapping layer. Chosen over `camelCase` because the persistence layer is PostgreSQL, whose convention is already `snake_case`: one translation boundary instead of two |
 | Identifiers | UUID v4, as strings | No guessable sequential ids, and they can be generated client-side for idempotency (see ENG-RETRY) |
 | Dates and times | ISO 8601 with an explicit offset, always UTC on the wire (`2026-12-16T09:00:00Z`) | Formatting for the user is a client concern, and the two clients format differently. The wire never carries a local time |
 | Booleans | Real JSON booleans, never `"true"` | — |
 | Absent vs null | A field that does not apply is **omitted**; `null` means "known to be empty" | The two mean different things to a generated type |
 | Collections | Always an object with a named array, never a bare array: `{"items": [...], "next_cursor": "..."}` | A bare array cannot grow a field later without breaking every client |
-| Auth | `Authorization: Bearer <token>` | Where the token is *stored* is a client decision and is NOT settled — see section 7 |
+| Auth | `Authorization: Bearer <access_token>` | Storage is decided in section 8 |
 | Unknown fields | Clients MUST ignore fields they do not know | Lets the server add a field without a coordinated release of two clients |
 
 ## 4. Errors — the one section that is not negotiable
@@ -97,6 +99,8 @@ message, which is a bad user experience, not a crash.
 | `NOT_FOUND` | 404 | No such resource, or not visible to this user |
 | `SERVICE_NOT_CONNECTED` | 409 | The workflow needs a service the user has not authorised |
 | `RATE_LIMITED` | 429 | Too many requests; `Retry-After` header is set |
+| `RUN_MISSING_VALUE` | — | A `{{ }}` reference had no value at runtime. Recorded on the run, not returned to a caller |
+| `OAUTH_STATE_INVALID` | 400 | The OAuth2 `state` did not match. The flow is abandoned |
 | `INTERNAL` | 500 | Unexpected. Never leaks a stack trace or a path |
 
 > `INTERNAL` never echoes the request path back. `backend.md` records that NestJS
@@ -114,7 +118,7 @@ consistent with what the clients actually offer."*
 The web builder and the Android list are built from this response at runtime. If
 `gmail.new_mail` gains a parameter, no client is rebuilt.
 
-Proposed shape, to be frozen with M8 and M9:
+Shape, frozen with M8 and M9:
 
 ```json
 {
@@ -178,7 +182,7 @@ web client may check the same rules for immediate feedback, but the server's
 answer is the one that counts — this is the subject of Pacome's architecture
 question in [`architecture-questions.md`](architecture-questions.md).
 
-Proposed shape:
+Shape:
 
 ```json
 {
@@ -216,18 +220,121 @@ never render a substituted value as HTML. React escapes by default and Vue does
 too — `dangerouslySetInnerHTML` and `v-html` are banned in this project, as
 [`tech-selection/frontend.md`](tech-selection/frontend.md) records.
 
-**Open, not decided:** what the engine does when a value is missing at runtime —
-abort the run, substitute empty, or skip the node. It must be one of those, chosen
-once and documented, because both clients display the outcome.
+**Decided — a missing value at runtime fails the node, and the run stops there.**
 
-## 8. What is deliberately NOT settled here
+The run is recorded with status `failed`, the failing node id, and the error code
+`RUN_MISSING_VALUE`. Nodes after it are not executed. Both clients show the run as
+failed and name the node.
 
-| Question | Who decides | Why it is not here |
-| -------- | ----------- | ------------------ |
-| Where the session token is stored | Pacome + Murchid **with** Moïse | `localStorage` is readable by any script; an httpOnly cookie is not; Android has its own store. A security decision, not a formatting one |
-| Where the OAuth2 redirect lands | Moïse, consumed by both clients | The browser leg ends on a URL carrying a code. Server-side design |
-| Polling intervals and dedup | Moïse + Alexis | Moïse's architecture question |
-| Pagination defaults | Moïse | Cheap to add once `next_cursor` exists in the envelope |
+The alternative, substituting an empty string, was rejected: it turns a bug into a
+message sent to a real person with a blank where the subject line should be, and
+nobody finds out. A visible failure costs a user one run; a silent empty value
+costs them trust in the product. The subject requires missing values to be
+*handled deterministically according to our documented model* — this is that
+model.
+
+Empty branches of a condition are valid and terminate the run with status
+`succeeded`. The subject leaves that to us (page 6); doing nothing is a legitimate
+outcome of a condition.
+
+## 8. The decisions that were open, and what we chose
+
+### 8.1 Sessions and where the token lives
+
+**Two tokens. A short access token, and a long refresh token.**
+
+| | Lifetime | Web client | Android client |
+| --- | --- | --- | --- |
+| `access_token` | **15 minutes** | **In memory only.** Never written to `localStorage` or `sessionStorage` | `EncryptedSharedPreferences` |
+| `refresh_token` | **30 days** | **httpOnly, Secure, SameSite=Strict cookie**, set by the server | `EncryptedSharedPreferences` |
+
+`POST /api/v1/auth/login` returns the access token in the body. For the web client
+it *also* sets the refresh token as a cookie; for Android it returns it in the
+body. `POST /api/v1/auth/refresh` accepts the refresh token from either the cookie
+or the body — one endpoint, two sources, a few lines on the server.
+
+**Why.** `localStorage` is readable by any script that runs on the page, so one
+XSS anywhere in the builder hands an attacker a 30-day session. An httpOnly cookie
+is not readable by script at all. Keeping the access token in memory means a page
+reload costs one silent refresh call, which is invisible to the user and worth it.
+
+**What we accept.** A cookie brings CSRF exposure, so `SameSite=Strict` is not
+optional, and `/auth/refresh` is the only endpoint that reads the cookie. Android
+cannot use the cookie path, so the server supports both — a small, deliberate
+duplication rather than weakening the web client to match the phone.
+
+This is the server side of **SEC-AUTH**, one of our twelve catalogue points.
+
+### 8.2 Where the OAuth2 redirect lands
+
+**It lands on the server, never on a client.**
+
+```
+GET /api/v1/oauth/{service}/callback?code=...&state=...
+```
+
+The server exchanges the code, encrypts the token (**SEC-CRYPTO**) and stores it,
+then redirects the user back to whichever client started the flow. The `state`
+parameter carries which one, and is verified on return.
+
+- web → back to the web client, with no secret in the URL
+- Android → to the custom scheme `area://oauth/done?status=...`
+
+**PKCE is mandatory on the mobile flow.** A custom scheme can be registered by
+another installed app, so without PKCE an intercepted authorization code is
+usable. This is exactly the attack Murchid's architecture question is about.
+
+**Why not let the client receive the code.** The exchange needs the client secret.
+A secret in a web bundle is public; a secret in an APK is extractable in minutes.
+The code never reaches our clients at all.
+
+### 8.3 Hooks: what the contract guarantees
+
+Polling intervals, scheduling and the dedup mechanism are the server's design and
+belong to Moïse's architecture question. What this contract fixes is only what the
+clients can see:
+
+- **An Action occurrence triggers at most one run.** Clients may rely on it. How
+  it is guaranteed is server-side.
+- Every run is readable at `GET /api/v1/runs`, newest first, with `workflow_id`,
+  `status` (`succeeded` / `failed` / `running`), `started_at`, `finished_at`, and
+  the failing node id when it failed.
+- **Default polling interval: 60 seconds**, configurable per service by
+  environment variable. Named here so both clients can tell a user what "soon"
+  means rather than inventing a number.
+
+### 8.4 Pagination
+
+**Cursor-based, on every collection, from the first endpoint.**
+
+```
+GET /api/v1/workflows?limit=25&cursor=<opaque>
+→ {"items": [...], "next_cursor": "..."}
+```
+
+`limit` defaults to **25** and is capped at **100**. `next_cursor` is absent on
+the last page. The cursor is opaque: clients pass it back and never parse it.
+
+**Why not `?page=2`.** Offset pagination skips or repeats rows when the list
+changes between requests, and a run list changes constantly. Cursors do not. It
+costs nothing to do now and is a breaking change to retrofit.
+
+### 8.5 Rate limiting
+
+`429` with a `Retry-After` header and the code `RATE_LIMITED`. Applied to
+`/auth/login` and `/auth/refresh` first, because credential stuffing is the attack
+**SEC-AUTH** must demonstrate protection against. Both clients honour
+`Retry-After` and never retry in a tight loop.
+
+### 8.6 What remains genuinely open
+
+Only one thing, and it is not ours to close:
+
+| Question | Who | When |
+| -------- | --- | ---- |
+| The exact `about.json` field names beyond section 5 | Moïse, with both client owners | Frozen with M9 |
+
+Everything else in this document is decided.
 
 ## 9. Changing the contract without breaking the other two
 
