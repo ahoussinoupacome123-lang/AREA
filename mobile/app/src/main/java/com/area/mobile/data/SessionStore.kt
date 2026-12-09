@@ -33,15 +33,30 @@ class SessionStore(context: Context) {
     }
 
     val accessToken: String? get() = prefs.getString(KEY_ACCESS, null)
+
+    /**
+     * The long-lived token, read only to trade it for a new access token.
+     * It **rotates** on every exchange (frozen OpenAPI v0, change 7), so the
+     * value read here is single-use.
+     */
+    val refreshToken: String? get() = prefs.getString(KEY_REFRESH, null)
     val isSignedIn: Boolean get() = accessToken != null
     val email: String? get() = prefs.getString(KEY_EMAIL, null)
 
+    /**
+     * Writes a session, whether it came from a login or from a refresh.
+     *
+     * `refresh_token` and `user` are omitted from some responses (contract
+     * section 3: absent means "does not apply here"), so an absent field keeps
+     * what is already stored instead of erasing it. Overwriting the refresh
+     * token with `null` after a successful refresh would sign the user out.
+     */
     fun save(session: Session) {
-        prefs.edit()
-            .putString(KEY_ACCESS, session.accessToken)
-            .putString(KEY_REFRESH, session.refreshToken)
-            .putString(KEY_EMAIL, session.user?.email)
-            .apply()
+        prefs.edit().apply {
+            putString(KEY_ACCESS, session.accessToken)
+            session.refreshToken?.let { putString(KEY_REFRESH, it) }
+            session.user?.email?.let { putString(KEY_EMAIL, it) }
+        }.apply()
     }
 
     /** Signing out removes the tokens rather than marking them unused. */

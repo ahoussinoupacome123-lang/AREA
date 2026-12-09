@@ -38,6 +38,8 @@
     <!-- Server error codes, mapped here rather than shown as sentences -->
     <string name="err_invalid_credentials">Wrong email or password.</string>
     <string name="err_token_expired">Your session expired. Sign in again.</string>
+    <string name="err_not_confirmed">Confirm your account from the email we sent, then sign in.</string>
+    <string name="err_not_implemented">That is not available in this version yet.</string>
     <string name="err_forbidden">You are not allowed to do that.</string>
     <string name="err_not_found">That automation no longer exists.</string>
     <string name="err_service_not_connected">Connect the service it needs from the web client first.</string>

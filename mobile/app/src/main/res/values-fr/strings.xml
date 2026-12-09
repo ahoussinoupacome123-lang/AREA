@@ -38,6 +38,8 @@
     <!-- Codes d'erreur du serveur, traduits ici plutôt qu'affichés tels quels -->
     <string name="err_invalid_credentials">Adresse e-mail ou mot de passe incorrect.</string>
     <string name="err_token_expired">Votre session a expiré. Reconnectez-vous.</string>
+    <string name="err_not_confirmed">Confirmez votre compte depuis l\'e-mail reçu, puis connectez-vous.</string>
+    <string name="err_not_implemented">Cette fonctionnalité n\'est pas encore disponible.</string>
     <string name="err_forbidden">Vous n\'avez pas le droit de faire cela.</string>
     <string name="err_not_found">Cette automatisation n\'existe plus.</string>
     <string name="err_service_not_connected">Connectez d\'abord le service nécessaire depuis le client web.</string>

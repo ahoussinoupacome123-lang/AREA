@@ -22,11 +22,13 @@ import com.area.mobile.data.ErrorCode
 fun errorMessage(code: String): String = when (code) {
     ErrorCode.INVALID_CREDENTIALS -> stringResource(R.string.err_invalid_credentials)
     ErrorCode.TOKEN_EXPIRED -> stringResource(R.string.err_token_expired)
+    ErrorCode.NOT_CONFIRMED -> stringResource(R.string.err_not_confirmed)
     ErrorCode.FORBIDDEN -> stringResource(R.string.err_forbidden)
     ErrorCode.NOT_FOUND -> stringResource(R.string.err_not_found)
     ErrorCode.SERVICE_NOT_CONNECTED -> stringResource(R.string.err_service_not_connected)
     ErrorCode.RATE_LIMITED -> stringResource(R.string.err_rate_limited)
     ErrorCode.VALIDATION_FAILED -> stringResource(R.string.err_validation_failed)
+    ErrorCode.NOT_IMPLEMENTED -> stringResource(R.string.err_not_implemented)
     ErrorCode.UNREACHABLE -> stringResource(R.string.err_unreachable)
     else -> stringResource(R.string.err_generic)
 }

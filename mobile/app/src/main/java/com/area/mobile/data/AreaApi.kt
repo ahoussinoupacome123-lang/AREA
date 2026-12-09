@@ -30,6 +30,20 @@ object ErrorCode {
     const val VALIDATION_FAILED = "VALIDATION_FAILED"
     const val INTERNAL = "INTERNAL"
 
+    /**
+     * The password was right but the account was never confirmed (403).
+     * Frozen OpenAPI v0, change 2: it needed its own message, because telling
+     * the user "wrong password" when the password is correct is a dead end.
+     */
+    const val NOT_CONFIRMED = "AUTH_NOT_CONFIRMED"
+
+    /**
+     * The route exists in the frozen description but its behaviour lands later
+     * (501). Today: the OIDC routes until F1, and an unconfigured provider.
+     * An honest answer beats a 404 that looks like a typo in our base URL.
+     */
+    const val NOT_IMPLEMENTED = "NOT_IMPLEMENTED"
+
     /** Not from the server: the phone could not reach it at all. */
     const val UNREACHABLE = "CLIENT_UNREACHABLE"
 }
@@ -44,6 +58,7 @@ object ErrorCode {
 interface AreaApi {
     suspend fun ping(): ApiResult<Unit>
     suspend fun login(email: String, password: String): ApiResult<Session>
+    suspend fun refresh(): ApiResult<Session>
     suspend fun workflows(): ApiResult<Page<Workflow>>
     suspend fun setEnabled(id: String, enabled: Boolean): ApiResult<Workflow>
 }
@@ -60,9 +75,39 @@ class HttpAreaApi(
         }
 
     override suspend fun login(email: String, password: String): ApiResult<Session> {
-        val body = JSONObject().put("email", email).put("password", password)
+        val body = JSONObject()
+            .put("email", email)
+            .put("password", password)
+            // Frozen OpenAPI v0, change 6. Without this the server defaults to
+            // `web`, which means it sets the refresh token as an httpOnly
+            // cookie and omits it from the body (contract 8.1) - so the phone
+            // would never receive it and the session would die in 15 minutes.
+            .put("client", CLIENT)
         return when (val r = call("POST", "/auth/login", body = body, auth = false)) {
             is ApiResult.Ok -> ApiResult.Ok(Session.from(r.value))
+            is ApiResult.Failed -> r
+        }
+    }
+
+    /**
+     * Trades the stored refresh token for a new access token.
+     *
+     * Frozen OpenAPI v0, changes 7 and 8: sending `refresh_token` in the body
+     * is how the server knows we are not the web client, and **the refresh
+     * token rotates** - the one we just sent stops working. So the answer has
+     * to be written back before anything else can use it; a client that keeps
+     * the old one is signed out at its next refresh.
+     */
+    override suspend fun refresh(): ApiResult<Session> {
+        val stored = session.refreshToken
+            ?: return ApiResult.Failed(ErrorCode.TOKEN_EXPIRED)
+        val body = JSONObject().put("refresh_token", stored)
+        return when (val r = call("POST", "/auth/refresh", body = body, auth = false)) {
+            is ApiResult.Ok -> {
+                val fresh = Session.from(r.value)
+                session.save(fresh)
+                ApiResult.Ok(fresh)
+            }
             is ApiResult.Failed -> r
         }
     }
@@ -135,6 +180,9 @@ class HttpAreaApi(
         /** Contract 3: versioned from the first commit. */
         const val BASE_PATH = "/api/v1"
         const val TIMEOUT_MS = 5000
+
+        /** Frozen OpenAPI v0, change 6: which client is signing in. */
+        const val CLIENT = "android"
         const val PAGE_SIZE = 25
     }
 }

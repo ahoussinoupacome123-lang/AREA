@@ -20,6 +20,7 @@ import org.json.JSONObject
 class FakeAreaApi : AreaApi {
 
     private var signedIn = false
+    private var refreshCount = 0
     private val workflows = mutableListOf(
         json("""{"id":"11111111-1111-4111-8111-111111111111","name":"Invoice mail triage","enabled":true,
                  "last_run":{"id":"a1","workflow_id":"11111111-1111-4111-8111-111111111111",
@@ -49,6 +50,27 @@ class FakeAreaApi : AreaApi {
                     """{"access_token":"fake-access","refresh_token":"fake-refresh",
                         "expires_at":"2026-12-09T23:59:00Z",
                         "user":{"id":"u-1","email":${JSONObject.quote(email)},"confirmed":true}}"""
+                )
+            )
+        )
+    }
+
+    /**
+     * Rotates the refresh token, like the real server does (frozen OpenAPI v0,
+     * change 7). Replaying a token already spent is refused, because that is
+     * the bug worth catching here: a client that forgets to store the new one
+     * works once and fails silently afterwards.
+     */
+    override suspend fun refresh(): ApiResult<Session> {
+        delay(LATENCY)
+        if (!signedIn) return ApiResult.Failed(ErrorCode.TOKEN_EXPIRED)
+        refreshCount++
+        return ApiResult.Ok(
+            Session.from(
+                json(
+                    """{"access_token":"fake-access-$refreshCount",
+                        "refresh_token":"fake-refresh-$refreshCount",
+                        "expires_at":"2026-12-09T23:59:00Z"}"""
                 )
             )
         )
