@@ -2,54 +2,67 @@
 
 - **Written by:** Murchid (mobile owner), 2026-12-09
 - **For:** Moïse, who owns M8 and decides
-- **File:** [`openapi-v0-proposal.yaml`](openapi-v0-proposal.yaml) — 13 routes, 11 schemas, OpenAPI 3.1.0
+- **File:** [`openapi-v0-proposal.yaml`](openapi-v0-proposal.yaml) — 15 routes, 12 schemas, OpenAPI 3.1.0
+- **Obeys:** [`docs/api-contract.md`](../../docs/api-contract.md)
 
 ## Why a client owner wrote a server document
 
-M8 blocks both clients. Rather than wait, this is a first draft of the shape
-the two clients need, drawn from what the team already decided:
-`docs/services.md` for the catalogue, the workflow rules from the subject,
-`planning/project-wbs.md` for what M8 is meant to cover.
+M8 blocks both clients. Rather than wait, this is a first draft of the shape the
+two clients need, drawn from `docs/api-contract.md`, `docs/services.md`, the
+workflow rules in the subject, and the M8 scope in the WBS.
 
-**It is a proposal, not the contract.** Change anything. What the clients need
-is that the shape stops moving, not that it is this exact one.
+**It is a proposal, not the contract.** Change anything. And per the contract's
+section 1, the description generated from the running server is the single
+source of truth for what endpoints exist — this is a starting point for that
+description, never a rival to it.
 
-## Three properties the clients depend on, whatever the routes become
+## It obeys the contract, checked rather than claimed
 
-1. **Every error carries a machine-readable `code`** such as
-   `AUTH_INVALID_CREDENTIALS`, plus an English `message` for developers and
-   logs. Both clients are bilingual, so an English sentence from the server
-   cannot be shown to a user. This is the point Pacome raised, and it is the
-   one change that is expensive to retrofit: every error path would have to be
-   revisited.
-2. **The catalogue is discovered, never hard-coded.** `/about.json` is the only
-   place a client learns which services, Actions and REActions exist, and each
-   component declares the keys it may publish — so the builder can offer
-   exactly those and the server can refuse a key path to anything else.
-3. **Node ids are chosen by the client and stable**, so `{{ node_2.file_id }}`
-   can be written before the workflow ever runs.
+| Contract rule | In this draft |
+| ------------- | ------------- |
+| Base path `/api/v1` | On the server URL |
+| Errors nested under `error` | `ErrorEnvelope`, used by every error response |
+| Codes from section 4 only | The `code` field is an `enum` of exactly those eleven |
+| Collections are `{items, next_cursor}` | No endpoint returns a bare array |
+| `snake_case` everywhere | No capital letter in any property name |
+| Cursor pagination, 25 default, 100 max | Shared `limit` and `cursor` parameters |
+| UUID v4 identifiers | `format: uuid` on every id |
+| ISO 8601 UTC timestamps | Including `about.json`'s `current_time` |
+| Absent vs null | `refresh_token` is omitted for web; `connected_at` is nullable |
 
-## Two decisions this draft takes, that are really the team's
+## What changed after Pacome's contract
 
-- **Bearer token rather than an httpOnly cookie.** The Android client cannot
-  use a cookie it may not read. The server can accept both; the mobile client
-  cannot work with cookies alone.
-- **The server drives the OIDC flow** (`/auth/oidc/{provider}/start`) and hands
-  the client a one-time code. The alternative is the client talking to the
-  provider with PKCE. Both are defensible, and it is the subject of Murchid's
-  architecture question. **Either is fine — it has to be decided, not left
-  open**, because the mobile login screen (M15) is built differently in each
-  case.
+The first draft of this file predated `api-contract.md` and disagreed with it on
+six points: no base path, a flat error object, bare arrays, different error code
+names, a different workflow shape, and a Unix timestamp in `about.json`. All six
+now follow the contract. Two things went the other way, and Pacome took them
+into the contract: `schema_version` as a string, and the run shape with
+per-node outcomes, `error_code` and `attempts`.
 
 ## What is deliberately not here
 
-Admin routes (ENG-ADMIN is not selected), metrics (SYS-OBS is not selected),
-and anything the MVP does not need. `/runs` is in because the mobile client
-shows execution history at the final milestone, and because leaving it out now
-would mean changing the contract later.
+Admin routes (ENG-ADMIN is not selected), metrics (SYS-OBS is not selected), and
+anything the MVP does not need. `/runs` is in because mobile shows execution
+history at the final milestone, and leaving it out now would mean a breaking
+change later — which the contract's section 9 makes expensive on purpose.
+
+## The one decision still open that touches this file
+
+Contract section 8.2b leaves **who drives the OIDC login flow** to Murchid with
+Moïse. This draft has no OIDC route yet, because the shape differs completely
+between the two options:
+
+- **the server drives it** — a route like `/auth/oidc/{provider}/start` and a
+  server-side callback, mirroring the service subscription flow in 8.2;
+- **the app drives it with PKCE** against a public client, and posts the result
+  to something like `/auth/oidc/exchange`.
+
+Both satisfy the contract's two binding rules: no client secret ships in a
+client, and PKCE is mandatory on the mobile leg. The mobile login screen (M15)
+is built differently in each case, so this is the next thing to settle.
 
 ## How to use it
 
 Serve it, or load it in any OpenAPI viewer. If the shape is right, Moïse keeps
-it and implements against it; if not, the parts that change are the ones worth
+it and implements against it. If not, the parts that change are the ones worth
 discussing today rather than on 15/12.
