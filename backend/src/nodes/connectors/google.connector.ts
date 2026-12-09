@@ -1,5 +1,7 @@
 // Google — one OAuth2 consent covers Gmail, Drive and Calendar (services.md).
 import { Connector, NodeNotImplementedError } from '../node.types';
+import { callProvider } from './provider-call';
+import { rfc2822 } from './mail';
 
 export const google: Connector = {
   service: { id: 'google', name: 'Google', auth: 'oauth2' },
@@ -31,7 +33,19 @@ export const google: Connector = {
         { id: 'body', type: 'string', required: true },
       ],
       publishes: [],
-      execute: async () => { throw new NodeNotImplementedError('gmail.send_mail'); }, // M22
+      // M22 (Murchid). Gmail has no "send these fields" endpoint: it takes a
+      // whole RFC 2822 message, base64url-encoded, in `raw`. Building that
+      // message is where the header injection risk lives, so it is done in
+      // mail.ts and tested on its own.
+      execute: async (ctx) => {
+        await callProvider({
+          service: 'google',
+          url: 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send',
+          accessToken: await ctx.accessToken(),
+          body: { raw: rfc2822({ to: ctx.params.to, subject: ctx.params.subject, body: ctx.params.body }) },
+        });
+        return {};
+      },
     },
     {
       id: 'gmail.add_label',

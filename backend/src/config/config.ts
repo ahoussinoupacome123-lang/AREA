@@ -17,6 +17,14 @@ export interface AppConfig {
   publicUrl: string;
   /** Where the web client lives, to send the user back after OAuth2. */
   webUrl: string;
+  /**
+   * ENG-RETRY: total attempts per node, including the first. 1 disables it.
+   * A criterion of the feature is that the policy is configuration, not a
+   * constant someone has to recompile to change during a demo.
+   */
+  retryAttempts: number;
+  /** First retry delay in ms; it doubles on each further attempt. */
+  retryBaseDelayMs: number;
   isProduction: boolean;
 }
 
@@ -53,6 +61,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     requireConfirmation: bool(env.REQUIRE_CONFIRMATION, true),
     publicUrl: (env.PUBLIC_URL ?? 'http://localhost:8080').replace(/\/+$/, ''),
     webUrl: (env.WEB_URL ?? 'http://localhost:5173').replace(/\/+$/, ''),
+    retryAttempts: int('RETRY_ATTEMPTS', env.RETRY_ATTEMPTS, 3),
+    retryBaseDelayMs: int('RETRY_BASE_DELAY_MS', env.RETRY_BASE_DELAY_MS, 1_000),
     isProduction,
   };
 }
