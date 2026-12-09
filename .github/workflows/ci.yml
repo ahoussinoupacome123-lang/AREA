@@ -1,0 +1,200 @@
+# M6 + M7 — lint, test and build the three codebases on every contribution,
+# and scan dependencies with a blocking severity threshold (SEC-DEPS).
+#
+# The subject requires a failure to be VISIBLE on the contribution that caused
+# it, so every job reports its own status on the pull request.
+#
+# The three codebases do not all exist yet. Rather than hard-code paths that
+# would fail today, `detect` looks for each one and the jobs that have nothing
+# to build are skipped. A skipped job is honest; a job that passes because it
+# found nothing is not, so `detect` prints what it found in the summary.
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A new push to the same branch cancels the previous run: we do not need two
+# answers about code that has been replaced.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  detect:
+    name: What is there to check
+    runs-on: ubuntu-latest
+    outputs:
+      server: ${{ steps.find.outputs.server }}
+      mobile: ${{ steps.find.outputs.mobile }}
+      web_projects: ${{ steps.find.outputs.web_projects }}
+      npm_projects: ${{ steps.find.outputs.npm_projects }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: find
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Every npm project we own, excluding dependencies and the spikes,
+          # which are throwaway by design and not part of the product.
+          mapfile -t npm_dirs < <(
+            find frontend backend mobile -name package.json \
+                 -not -path '*/node_modules/*' -printf '%h\n' 2>/dev/null | sort -u
+          )
+
+          has() { [ -d "$1" ] && find "$1" -name package.json -not -path '*/node_modules/*' -print -quit | grep -q . ; }
+
+          has backend && echo "server=true" >> "$GITHUB_OUTPUT" || echo "server=false" >> "$GITHUB_OUTPUT"
+          [ -f mobile/gradlew ] && echo "mobile=true" >> "$GITHUB_OUTPUT" || echo "mobile=false" >> "$GITHUB_OUTPUT"
+
+          as_json() { printf '%s\n' "$@" | grep -v '^$' | jq -R . | jq -sc . ; }
+
+          web_dirs=()
+          for d in "${npm_dirs[@]:-}"; do case "$d" in frontend/*|frontend) web_dirs+=("$d");; esac; done
+
+          echo "web_projects=$(as_json "${web_dirs[@]:-}")" >> "$GITHUB_OUTPUT"
+          echo "npm_projects=$(as_json "${npm_dirs[@]:-}")" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### Codebases found"
+            echo
+            for d in "${npm_dirs[@]:-}"; do [ -n "$d" ] && echo "- npm: \`$d\`"; done
+            [ -f mobile/gradlew ] && echo "- gradle: \`mobile/\`"
+            echo
+            echo "A codebase that does not exist yet is skipped, not silently passed."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  web:
+    name: Web client
+    needs: detect
+    if: needs.detect.outputs.web_projects != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJSON(needs.detect.outputs.web_projects) }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: ${{ matrix.project }}/package-lock.json
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      # `npm run <script> --if-present` is a no-op when the script does not
+      # exist, so a project without a linter yet does not fail the build. When
+      # the real web client gains lint and test scripts, they run with no
+      # change to this file.
+      - name: Lint
+        run: npm run lint --if-present
+
+      - name: Test
+        run: npm run test --if-present
+
+      - name: Build
+        run: npm run build --if-present
+
+  server:
+    name: Application server
+    needs: detect
+    if: needs.detect.outputs.server == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Lint
+        run: npm run lint --if-present
+      - name: Test
+        run: npm run test --if-present
+      - name: Build
+        run: npm run build --if-present
+
+  mobile:
+    name: Android client
+    needs: detect
+    if: needs.detect.outputs.mobile == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: chmod +x gradlew
+      - name: Lint
+        run: ./gradlew --no-daemon lint
+      - name: Test
+        run: ./gradlew --no-daemon testDebugUnitTest
+      - name: Build the APK
+        run: ./gradlew --no-daemon assembleDebug
+      - name: Keep the APK as evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: area-debug-apk
+          path: mobile/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: warn
+
+  dependency-scan:
+    name: SEC-DEPS dependency scan
+    needs: detect
+    if: needs.detect.outputs.npm_projects != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJSON(needs.detect.outputs.npm_projects) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # THE BLOCKING THRESHOLD, which is what SEC-DEPS is graded on.
+      # high and critical fail the contribution. moderate and low are reported
+      # and do not block: a threshold nobody can ever satisfy gets switched off
+      # within a week, and a scan that is switched off scores nothing.
+      #
+      # Dev dependencies are scanned too, deliberately. A compromised build-time
+      # package runs on our machines and in this runner with our permissions,
+      # which is the supply-chain attack SEC-DEPS is about. If that turns out to
+      # be too noisy, the fix is to record the accepted finding in
+      # docs/features-selection.md and narrow the scope there, with the reason -
+      # never to silence it here.
+      - name: Audit ${{ matrix.project }}
+        working-directory: ${{ matrix.project }}
+        run: |
+          set -uo pipefail
+          npm audit --audit-level=high
+          status=$?
+          echo "### \`${{ matrix.project }}\`" >> "$GITHUB_STEP_SUMMARY"
+          if [ $status -eq 0 ]; then
+            echo "No high or critical advisory." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "High or critical advisory found. See the log above." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit $status
