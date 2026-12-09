@@ -4,9 +4,11 @@ An automation platform inspired by IFTTT and Zapier: an application server, a we
 client and an Android client. A user connects third-party services, then builds
 workflows that run on their own.
 
-> **Status: Milestone 1 — Plan (defence 02/12).** No product code yet. This
-> repository currently holds the investigation, the decisions and the planning
-> that the Plan defence is evaluated on.
+> **Status: Milestone 2 — MVP (due 16/12).** The Plan milestone was defended on
+> 02/12 and its artefacts are below, unchanged except where evidence has since
+> corrected them. Product code is being built now: until the Docker Compose
+> stack lands, the only runnable code here is the front-end PoC and the three
+> back-end spikes.
 
 ## Planning
 

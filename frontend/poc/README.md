@@ -20,8 +20,11 @@ this project requires between clients and server and makes splitting the work
 between members much harder. That rules out Next.js and Nuxt, and it is the
 first thing to say if the jury asks why they are not in the comparison.
 
-*(If the team prefers a different pair — Svelte, Angular, Solid — swap one and
-rerun. The point is to run them, not to pick these.)*
+Svelte, SolidJS and Angular were not built. The reasoning, and the weakness in
+it, is recorded in section 8 of
+[`../../docs/tech-selection/frontend.md`](../../docs/tech-selection/frontend.md):
+the candidate pair was already filtered by the node-editor ecosystem, which is
+the same criterion that then separated the two survivors.
 
 ## What the screen does
 
