@@ -6,9 +6,9 @@ workflows that run on their own.
 
 > **Status: Milestone 2 — MVP (due 16/12).** The Plan milestone was defended on
 > 02/12 and its artefacts are below, unchanged except where evidence has since
-> corrected them. Product code is being built now: until the Docker Compose
-> stack lands, the only runnable code here is the front-end PoC and the three
-> back-end spikes.
+> corrected them. **The product runs:** `docker compose up -d --build --wait`
+> brings up PostgreSQL, the application server, its backup schedule and the web
+> client. See [Running the project](#running-the-project).
 
 ## Planning
 
@@ -97,9 +97,15 @@ planning/   work breakdown structures and prioritisation
 
 ## Running the project
 
-> In progress for the **MVP milestone (16/12)**. Today the Compose stack runs
-> the server, PostgreSQL and its backup schedule; the web client joins it once
-> `frontend/Dockerfile` exists.
+Everything below was run on 2026-12-10 against `main`. Where a command prints
+something, the output is what it actually printed.
+
+### What you need
+
+Docker with Compose v2. Nothing else: Node, the JDK and PostgreSQL all live
+inside the images.
+
+### Start it
 
 ```sh
 cp .env.example .env               # fill in every empty secret, the file says how
@@ -107,40 +113,111 @@ mkdir -p backups                   # backups land here, owned by you
 docker compose up -d --build --wait
 ```
 
+Two secrets have no default and Compose refuses to start without them:
+
+```sh
+openssl rand -base64 32            # JWT_SECRET
+openssl rand -base64 32            # TOKEN_ENCRYPTION_KEY
+```
+
+That refusal is deliberate — a stack that boots with an empty signing key is
+worse than one that will not boot.
+
+### What is then running
+
 | What | Where |
 | ---- | ----- |
-| Server API | `http://localhost:8080/api/v1` (`GET /api/v1/ping` → `{"status":"ok"}`) |
-| OpenAPI (browsable) | `http://localhost:8080/api/v1/docs` |
-| OpenAPI (raw JSON) | `http://localhost:8080/api/v1/docs-json` |
+| Web client | `http://localhost:8081` |
+| Server API | `http://localhost:8080/api/v1` |
+| OpenAPI, browsable | `http://localhost:8080/api/v1/docs` |
+| OpenAPI, raw | `http://localhost:8080/api/v1/docs-json` |
 | Service discovery | `http://localhost:8080/api/v1/about.json` |
-| Web client | *(once `frontend/Dockerfile` exists)* `http://localhost:8081` |
-| APK | *(to come)* |
+| Database | not published on the host. `docker compose exec postgres psql -U "$POSTGRES_USER" "$POSTGRES_DB"` |
 
-Compose refuses to start while `POSTGRES_PASSWORD`, `JWT_SECRET` or
-`TOKEN_ENCRYPTION_KEY` is empty. The database port is not published on the
-host: only the server reaches it. Backup and restore (SYS-BACKUP):
-[`docs/backup.md`](docs/backup.md).
-
-### Running the front-end PoC today
-
-The only runnable code in the repository so far.
-
-```sh
-cd frontend/poc/react-vite   # or frontend/poc/vue-vite
-npm install
-npm run dev                  # http://localhost:5173  (vue: 5174)
+```
+SERVICE    STATUS
+postgres   Up (healthy)
+server     Up (healthy)
+web        Up (healthy)
+backup     Up
 ```
 
-It calls `GET /ping` on whatever server address you type in. The three backend
-spikes produce exactly such a server.
-
-### Checking a spike
+### Check it works, in one minute
 
 ```sh
-./spikes/check.sh            # defaults to port 8080
+curl -s http://localhost:8080/api/v1/ping          # {"status":"ok"}
+curl -s http://localhost:8080/api/v1/about.json    # the connector catalogue
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8081/   # 200
 ```
 
-Passes only when the body is exactly `{"status":"ok"}`.
+Then open `http://localhost:8081`, create an account, sign in, and build a
+workflow. The builder is filled from `about.json`, so every service, action and
+reaction you see came from the server — nothing is hard-coded in the client.
+
+**Two things that are the product behaving correctly, not failing:**
+
+- **Registering answers `202`, not `200`.** The account exists but is not
+  confirmed. Set `REQUIRE_CONFIRMATION=false` in `.env` for a local run.
+- **Enabling a workflow can answer `409 SERVICE_NOT_CONNECTED`.** A workflow
+  that uses Gmail cannot run until you have connected Google. The server
+  refuses rather than enabling something that would fail silently at 3am.
+
+Switch the interface between English and French with the selector in the
+header; the whole flow is translated, including every server error.
+
+### The same thing without a browser
+
+```sh
+API=http://localhost:8080/api/v1
+curl -s -X POST $API/auth/register -H 'Content-Type: application/json' \
+     -d '{"email":"you@epitech.eu","password":"a-long-enough-password"}'
+TOKEN=$(curl -s -X POST $API/auth/login -H 'Content-Type: application/json' \
+     -d '{"email":"you@epitech.eu","password":"a-long-enough-password"}' \
+     | python3 -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')
+curl -s $API/workflows -H "Authorization: Bearer $TOKEN"
+```
+
+`POST /workflows/validate` takes the same body as `POST /workflows` and writes
+nothing, which is what lets the builder check a workflow as you edit it.
+
+### Tests
+
+```sh
+cd backend  && npm ci && npm test     # 45 tests, 8 suites
+cd frontend && npm ci && npm test     # the two locales must agree
+```
+
+The front-end test is the i18n check: it fails the build if a key exists in one
+language and not the other, if a French string was left in English, if a
+component uses a key nobody defined, or if the server's workflow validator gains
+a failure reason that neither client can translate. The subject requires two
+languages across the whole main flow; this is how we know we still have them.
+
+```
+i18n ok: 88 keys in both locales, 42 used by components, 21 validator reasons translated
+```
+
+Backup and restore (SYS-BACKUP): `bash ops/backup/demo.sh`, explained in
+[`docs/backup.md`](docs/backup.md). Schema checks: `bash ops/db/test-schema.sh`.
+
+### The Android client
+
+```sh
+cd mobile && ./build-apk.sh          # or: ./gradlew assembleDebug
+```
+
+The APK is also kept as an artifact by every CI run, so it can be downloaded
+from a pull request without building it.
+
+On a phone, set the server address to your machine's LAN address — not
+`localhost`, which on a phone means the phone.
+
+### Stopping
+
+```sh
+docker compose down                  # keeps the data
+docker compose down -v               # deletes the database volume too
+```
 
 ## Target product
 
