@@ -51,7 +51,10 @@ export async function handle(path, { method = 'GET', body } = {}) {
 
     const user = USERS[body?.email]
     if (!user || user.password !== body?.password) fail(401, 'AUTH_INVALID_CREDENTIALS')
-    if (!user.confirmed) fail(403, 'AUTH_FORBIDDEN', { reason: 'account_not_confirmed' })
+    // The real server answers AUTH_NOT_CONFIRMED here, not AUTH_FORBIDDEN.
+    // Found by running against it: a fake that invents its own codes teaches
+    // the client to handle errors the server never sends.
+    if (!user.confirmed) fail(403, 'AUTH_NOT_CONFIRMED')
 
     loginAttempts = 0
     return {

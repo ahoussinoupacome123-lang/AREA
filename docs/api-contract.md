@@ -94,6 +94,7 @@ message, which is a bad user experience, not a crash.
 | `AUTH_TOKEN_EXPIRED` | 401 | Token expired, client should refresh or re-login |
 | `AUTH_NOT_CONFIRMED` | 403 | Right password, but the account is not confirmed yet. Added with M13 |
 | `AUTH_FORBIDDEN` | 403 | Authenticated, but not allowed to touch this resource |
+| `AUTH_NOT_CONFIRMED` | 403 | Right password, account never confirmed. **Distinct from `AUTH_FORBIDDEN` on purpose:** the user must be told to check their mail, not that they lack a permission |
 | `VALIDATION_FAILED` | 422 | Body failed validation; `details` names the fields |
 | `WORKFLOW_INVALID_STRUCTURE` | 422 | Fails a structural rule in section 6 |
 | `WORKFLOW_UNDECLARED_REFERENCE` | 422 | A `{{ }}` path the source node does not publish |
@@ -103,10 +104,35 @@ message, which is a bad user experience, not a crash.
 | `RUN_MISSING_VALUE` | — | A `{{ }}` reference had no value at runtime. Recorded on the run, not returned to a caller |
 | `OAUTH_STATE_INVALID` | 400 | The OAuth2 `state` did not match. The flow is abandoned |
 | `NOT_IMPLEMENTED` | 501 | The route is frozen in the contract but its behaviour lands later (OIDC before F1, a provider not configured on this server). Added with M8 |
+| `NOT_IMPLEMENTED` | 501 | A connector exists in `about.json` but its reaction is not built yet. Honest, and better than a 500 |
 | `INTERNAL` | 500 | Unexpected. Never leaks a stack trace or a path |
 
 > `INTERNAL` never echoes the request path back. `backend.md` records that NestJS
 > does this by default and that we turn it off.
+
+**Added on 2026-12-10, after running the clients against the real server.** The
+first three codes above were emitted by the server and existed in neither this
+table nor either client's map, so both clients would have shown "something went
+wrong" for a case they could have explained. They were found by calling the
+running stack, not by reading the code — which is the argument for doing that
+early rather than at the end.
+
+### Structural failures carry a reason
+
+`WORKFLOW_INVALID_STRUCTURE` and `WORKFLOW_UNDECLARED_REFERENCE` are not enough
+on their own: "this workflow is invalid" is not something a user can act on. Both
+carry `details.reason`, `details.node_id`, and for a reference failure
+`details.param` and `details.reference`.
+
+The reasons come from `backend/src/workflows/workflow.validator.ts` and there are
+21 of them — `MERGE`, `CYCLE`, `TOO_MANY_CONDITIONS`, `UNDECLARED_KEY`,
+`SOURCE_NOT_BEFORE` and the rest. **Both clients translate every one**, so the
+builder can say *"two branches join back together"* and outline the step that
+caused it, instead of printing a generic failure.
+
+A reason the client does not know falls back to the generic message. A new one is
+added to this contract in the same pull request that introduces it, exactly like
+a new code.
 
 ## 5. Service discovery — `about.json`
 

@@ -31,7 +31,10 @@
     "internal": "Something went wrong on our side.",
     "network_unreachable": "The server could not be reached. Check the address and that the stack is running.",
     "network_timeout": "The server took too long to answer.",
-    "unknown": "Something went wrong."
+    "unknown": "Something went wrong.",
+    "auth_not_confirmed": "This account has not been confirmed yet. Check your mail for the link.",
+    "not_implemented": "That is not available yet.",
+    "run_missing_value": "A value this step needed was empty when it ran."
   },
   "auth": {
     "sign_in": "Sign in",
@@ -52,5 +55,52 @@
   },
   "fake": {
     "banner": "Connected to a fake server. The real one arrives with M1 and M8; set VITE_USE_FAKE_API=false to switch."
+  },
+  "reasons": {
+    "no_reaction": "A workflow needs at least one reaction.",
+    "duplicate_node_id": "Two steps have the same identifier.",
+    "unknown_action": "That trigger does not exist on the server.",
+    "unknown_reaction": "That action does not exist on the server.",
+    "unknown_expression": "That condition does not exist on the server.",
+    "missing_reaction_id": "This step has no action chosen.",
+    "missing_expression": "This condition has no test chosen.",
+    "misplaced_field": "This step uses a field that does not belong to its kind.",
+    "too_many_conditions": "A workflow may contain at most one condition.",
+    "unknown_successor": "This step points at a step that does not exist.",
+    "self_loop": "This step points at itself.",
+    "merge": "Two branches join back together. Branches must end separately.",
+    "cycle": "These steps form a loop.",
+    "unreachable_node": "This step can never run: nothing leads to it.",
+    "missing_param": "A required value is empty.",
+    "unknown_param": "This step was given a value it does not accept.",
+    "invalid_param_value": "This value is not valid for this field.",
+    "malformed_reference": "A reference is malformed. It should look like {{ trigger.subject }}.",
+    "unknown_source": "This reference points at a step that does not exist.",
+    "source_not_before": "This reference points at a step that runs later, or in the other branch.",
+    "undeclared_key": "That step does not publish this value."
+  },
+  "builder": {
+    "title": "Build an automation",
+    "name": "Name",
+    "when": "When this happens",
+    "trigger": "Trigger",
+    "then": "Do this",
+    "action": "Action",
+    "add_action": "Add an action",
+    "add_condition": "Add a condition",
+    "condition": "Condition",
+    "test": "Test",
+    "if_true": "If the test passes",
+    "if_false": "If it does not",
+    "branches_end": "Each branch ends the automation. Branches never join back together.",
+    "check": "Check",
+    "save": "Save",
+    "checking": "Checking with the server…",
+    "loading": "Loading the catalogue…",
+    "valid": "This automation is valid.",
+    "saved": "Saved. It starts disabled; turn it on when you are ready.",
+    "remove": "Remove",
+    "required": "required",
+    "insert_reference": "Insert a value from an earlier step"
   }
 }
