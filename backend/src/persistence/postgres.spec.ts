@@ -14,6 +14,7 @@ import { TokenCipher } from '../crypto/token-cipher';
 import type { RunRecord, WorkflowRecord } from '../workflows/repositories';
 import { Database } from './database';
 import { migrate } from './migrations';
+import { PostgresEffectClaimRepository } from './postgres-effect-claims.repository';
 import { PostgresSubscriptionRepository } from './postgres-subscriptions.repository';
 import { PostgresUserRepository } from './postgres-users.repository';
 import { PostgresRunRepository, PostgresWorkflowRepository } from './postgres-workflows.repository';
@@ -177,6 +178,61 @@ describe('PostgreSQL repositories (M11)', { skip: url ? false : 'TEST_DATABASE_U
       await workflows.delete(wf.id);
       assert.equal(await workflows.get(wf.id), undefined);
       assert.deepEqual(await runs.listByUser(wf.user_id), []);
+    });
+  });
+
+  describe('effect claims (ENG-RETRY idempotency, migration 003)', () => {
+    const startRun = async () => {
+      const wf = workflow(await newUser());
+      await workflows.save(wf);
+      const run: RunRecord = { id: randomUUID(), workflow_id: wf.id, user_id: wf.user_id, outcome: 'running',
+        started_at: new Date().toISOString(), finished_at: null, nodes: [] };
+      await runs.save(run);
+      return run;
+    };
+
+    it('the first attempt claims the effect; a retry finds it in flight, then done with the result', async () => {
+      const claims = new PostgresEffectClaimRepository(db);
+      const run = await startRun();
+      const first = await claims.claim(run.id, 'save');
+      assert.equal(first.claimed, true);
+      assert.equal(first.claim.state, 'in_flight');
+      const retry = await claims.claim(run.id, 'save');
+      assert.equal(retry.claimed, false);
+      assert.deepEqual(retry.claim, first.claim);
+      await claims.complete(first.claim.key, { message_id: '18c2f0' });
+      const after = await claims.claim(run.id, 'save');
+      assert.equal(after.claimed, false);
+      assert.equal(after.claim.state, 'done');
+      assert.deepEqual(after.claim.result, { message_id: '18c2f0' });
+    });
+
+    it('the claim survives a restart (a new repository on the same database)', async () => {
+      const run = await startRun();
+      await new PostgresEffectClaimRepository(db).claim(run.id, 'notify');
+      const restarted = new PostgresEffectClaimRepository(db);
+      assert.equal((await restarted.claim(run.id, 'notify')).claimed, false);
+    });
+
+    it('two attempts racing: exactly one claims', async () => {
+      const run = await startRun();
+      const claims = new PostgresEffectClaimRepository(db);
+      const results = await Promise.all([1, 2, 3, 4].map(() => claims.claim(run.id, 'save')));
+      assert.equal(results.filter((r) => r.claimed).length, 1);
+    });
+
+    it('lives 24 h; the start-up clean-up deletes only expired claims', async () => {
+      const run = await startRun();
+      const claims = new PostgresEffectClaimRepository(db);
+      const { claim } = await claims.claim(run.id, 'old');
+      const fresh = (await claims.claim(run.id, 'fresh')).claim;
+      const ttl = Date.parse(fresh.expires_at) - Date.parse(fresh.created_at);
+      assert.equal(ttl, 24 * 60 * 60 * 1000);
+      await db.query(`UPDATE effect_claims SET created_at = now() - interval '25 hours',
+        expires_at = now() - interval '1 hour' WHERE key = $1`, [claim.key]);
+      await claims.onModuleInit();
+      assert.equal(await claims.get(claim.key), undefined);
+      assert.ok(await claims.get(fresh.key));
     });
   });
 

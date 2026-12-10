@@ -15,8 +15,13 @@ import {
   RUN_REPOSITORY,
   WORKFLOW_REPOSITORY,
 } from '../workflows/repositories';
+import {
+  EFFECT_CLAIM_REPOSITORY,
+  InMemoryEffectClaimRepository,
+} from '../workflows/effect-claims.repository';
 import { DATABASE_URL, Database } from './database';
 import { defaultMigrationsDir, migrate } from './migrations';
+import { PostgresEffectClaimRepository } from './postgres-effect-claims.repository';
 import { PostgresSubscriptionRepository } from './postgres-subscriptions.repository';
 import { PostgresUserRepository } from './postgres-users.repository';
 import { PostgresRunRepository, PostgresWorkflowRepository } from './postgres-workflows.repository';
@@ -28,6 +33,7 @@ export function storageProviders(env: NodeJS.ProcessEnv = process.env): Provider
       { provide: WORKFLOW_REPOSITORY, useClass: InMemoryWorkflowRepository },
       { provide: RUN_REPOSITORY, useClass: InMemoryRunRepository },
       { provide: SUBSCRIPTION_REPOSITORY, useClass: InMemorySubscriptionRepository },
+      { provide: EFFECT_CLAIM_REPOSITORY, useClass: InMemoryEffectClaimRepository },
     ];
   }
   return [
@@ -53,6 +59,7 @@ export function storageProviders(env: NodeJS.ProcessEnv = process.env): Provider
     { provide: WORKFLOW_REPOSITORY, useClass: PostgresWorkflowRepository },
     { provide: RUN_REPOSITORY, useClass: PostgresRunRepository },
     { provide: SUBSCRIPTION_REPOSITORY, useClass: PostgresSubscriptionRepository },
+    { provide: EFFECT_CLAIM_REPOSITORY, useClass: PostgresEffectClaimRepository },
   ];
 }
 
