@@ -133,6 +133,38 @@ SELECT pg_temp.expect_error('failed node without an error code refused',
   $q$INSERT INTO run_nodes (run_id, node_id, position, outcome)
      VALUES ('00000000-0000-4000-8000-0000000000b1', 'node_3', 3, 'failed')$q$, '23514');
 
+-- Effect claims (003, ENG-RETRY idempotency) ---------------------------------
+INSERT INTO runs (id, workflow_id, user_id, outcome)
+VALUES ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-0000000000a1',
+        '00000000-0000-4000-8000-000000000001', 'running');
+INSERT INTO effect_claims (key, run_id, node_id)
+VALUES ('00000000-0000-4000-8000-0000000000c1:send', '00000000-0000-4000-8000-0000000000c1', 'send');
+SELECT pg_temp.expect_error('second claim of the same effect refused',
+  $q$INSERT INTO effect_claims (key, run_id, node_id)
+     VALUES ('00000000-0000-4000-8000-0000000000c1:send', '00000000-0000-4000-8000-0000000000c1', 'send')$q$, '23505');
+DO $$
+DECLARE n int;
+BEGIN
+  INSERT INTO effect_claims (key, run_id, node_id)
+  VALUES ('00000000-0000-4000-8000-0000000000c1:send', '00000000-0000-4000-8000-0000000000c1', 'send')
+  ON CONFLICT DO NOTHING;
+  GET DIAGNOSTICS n = ROW_COUNT;
+  IF n <> 0 THEN RAISE EXCEPTION 'FAIL: ON CONFLICT DO NOTHING inserted % rows', n; END IF;
+END $$;
+SELECT pg_temp.ok('a retry''s ON CONFLICT DO NOTHING inserts nothing, the first claim stays');
+SELECT pg_temp.expect_error('claim for a run that does not exist refused',
+  $q$INSERT INTO effect_claims (key, run_id, node_id)
+     VALUES ('k2', '00000000-0000-4000-8000-0000000000ff', 'send')$q$, '23503');
+SELECT pg_temp.expect_error('unknown claim state refused',
+  $q$INSERT INTO effect_claims (key, run_id, node_id, state)
+     VALUES ('k3', '00000000-0000-4000-8000-0000000000c1', 'other', 'sent')$q$, '23514');
+SELECT pg_temp.expect_error('in-flight claim with a result refused',
+  $q$INSERT INTO effect_claims (key, run_id, node_id, result)
+     VALUES ('k4', '00000000-0000-4000-8000-0000000000c1', 'other', '{"id":"x"}')$q$, '23514');
+UPDATE effect_claims SET state = 'done', result = '{"message_id":"18c2"}'
+WHERE key = '00000000-0000-4000-8000-0000000000c1:send';
+SELECT pg_temp.ok('a claim becomes done with the provider''s result');
+
 -- Deleting an account leaves nothing behind (PoC T7) ---------------------------
 INSERT INTO service_connections (user_id, service, access_token_enc)
 VALUES ('00000000-0000-4000-8000-000000000001', 'google', '\x01');
@@ -145,10 +177,10 @@ BEGIN
   SELECT (SELECT count(*) FROM workflows) + (SELECT count(*) FROM nodes)
        + (SELECT count(*) FROM runs) + (SELECT count(*) FROM run_nodes)
        + (SELECT count(*) FROM hook_events) + (SELECT count(*) FROM service_connections)
-       + (SELECT count(*) FROM refresh_tokens)
+       + (SELECT count(*) FROM refresh_tokens) + (SELECT count(*) FROM effect_claims)
     INTO leftovers;
   IF leftovers <> 0 THEN RAISE EXCEPTION 'FAIL: % rows survived the account deletion', leftovers; END IF;
 END $$;
-SELECT pg_temp.ok('deleting the account removes its tokens, workflows, nodes, runs and events');
+SELECT pg_temp.ok('deleting the account removes its tokens, workflows, nodes, runs, events and effect claims');
 
 \echo 'ALL SCHEMA CHECKS PASSED'
