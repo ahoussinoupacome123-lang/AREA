@@ -4,8 +4,7 @@
 #   mkdir -p backups
 #   docker compose up -d --build --wait
 #
-# WBS M2. Owner: Alexis. Database, backups and server run today; the web client
-# (M4, Pacome) is plugged in below as soon as frontend/Dockerfile exists.
+# WBS M2. Owner: Alexis. Database, backups, server and web client all run.
 #
 # Security choices (see docs/tech-selection/persistence.md, §5):
 # - no secret has a default (database password, JWT_SECRET, TOKEN_ENCRYPTION_KEY):
@@ -90,14 +89,25 @@ services:
       postgres:
         condition: service_healthy
 
-  # --- M4 (Pacome): uncomment once frontend/Dockerfile exists ---
-  # web:
-  #   build: ./frontend
-  #   restart: unless-stopped
-  #   ports:
-  #     - "${WEB_PORT:-8081}:80"
-  #   depends_on:
-  #     - server
+  # Web client (M4, Pacome). Static files served by nginx.
+  #
+  # VITE_API_BASE_URL is a BUILD argument, not an environment variable: Vite
+  # bakes it into the bundle, and that bundle runs in a browser on the host.
+  # The browser cannot resolve "server" - that name exists only inside this
+  # network - so it must be the address the server is published on.
+  # It must also appear in CORS_ORIGINS above, or the browser blocks the call.
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: ${PUBLIC_URL:-http://localhost:8080}
+        VITE_USE_FAKE_API: "false"
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8081}:80"
+    depends_on:
+      server:
+        condition: service_started
 
 volumes:
   pgdata:

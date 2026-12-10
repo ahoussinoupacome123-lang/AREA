@@ -11,7 +11,11 @@
 
 import { handle as fakeHandle, isFake } from './fakeServer.js'
 
-const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080').replace(/\/+$/, '')
+// The server mounts every route under this prefix (backend/src/setup.ts,
+// API_PREFIX). It belongs here and nowhere else: no caller writes it.
+const API_PREFIX = '/api/v1'
+const ORIGIN = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080').replace(/\/+$/, '')
+const BASE_URL = `${ORIGIN}${API_PREFIX}`
 const TIMEOUT_MS = 10_000
 
 // In memory, deliberately. localStorage is readable by any script on the page,
@@ -105,6 +109,7 @@ export async function ping() {
 export const fetchAbout = () => request('/about.json')
 
 export const apiBaseUrl = () => (isFake() ? 'fake server (VITE_USE_FAKE_API)' : BASE_URL)
+export const serverOrigin = () => ORIGIN
 export const usingFake = isFake
 
 // --- auth ------------------------------------------------------------------
