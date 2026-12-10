@@ -66,3 +66,22 @@ button.link {
   text-decoration: underline; padding: 0; font: inherit; cursor: pointer;
 }
 form button[type="submit"] { margin-top: .5rem; }
+
+.steps { list-style: none; padding: 0; margin: .5rem 0; }
+.step { border: 1px solid var(--line); border-radius: 6px; padding: .75rem; margin-bottom: .5rem; }
+.step.bad { border-color: var(--error); border-width: 2px; }
+.step-head { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.step-head label { margin: 0; }
+.step-head select { width: auto; flex: 1 1 14rem; }
+.nid { color: var(--muted); font-size: .85rem; }
+.param { margin-top: .75rem; }
+.param select.ref { width: auto; margin-top: .35rem; }
+.cond { border-left: 3px solid var(--accent); padding-left: .85rem; margin-top: 1rem; }
+.branch { margin-top: .75rem; }
+h3, h4 { margin-bottom: .35rem; }
+.actions { display: flex; gap: .5rem; margin-top: 1rem; }
+/* Visible to a screen reader, not on screen. */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}

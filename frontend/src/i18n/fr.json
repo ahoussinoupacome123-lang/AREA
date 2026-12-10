@@ -31,7 +31,10 @@
     "internal": "Un problème est survenu de notre côté.",
     "network_unreachable": "Le serveur n'a pas pu être contacté. Vérifiez l'adresse et que la stack tourne.",
     "network_timeout": "Le serveur a mis trop de temps à répondre.",
-    "unknown": "Un problème est survenu."
+    "unknown": "Un problème est survenu.",
+    "auth_not_confirmed": "Ce compte n'a pas encore été confirmé. Consultez votre messagerie.",
+    "not_implemented": "Ce n'est pas encore disponible.",
+    "run_missing_value": "Une valeur attendue par cette étape était vide à l'exécution."
   },
   "auth": {
     "sign_in": "Se connecter",
@@ -52,5 +55,52 @@
   },
   "fake": {
     "banner": "Connecté à un faux serveur. Le vrai arrive avec M1 et M8 ; mettez VITE_USE_FAKE_API=false pour basculer."
+  },
+  "reasons": {
+    "no_reaction": "Un workflow a besoin d'au moins une action.",
+    "duplicate_node_id": "Deux étapes portent le même identifiant.",
+    "unknown_action": "Ce déclencheur n'existe pas sur le serveur.",
+    "unknown_reaction": "Cette action n'existe pas sur le serveur.",
+    "unknown_expression": "Cette condition n'existe pas sur le serveur.",
+    "missing_reaction_id": "Aucune action n'est choisie pour cette étape.",
+    "missing_expression": "Aucun test n'est choisi pour cette condition.",
+    "misplaced_field": "Cette étape utilise un champ qui n'appartient pas à son type.",
+    "too_many_conditions": "Un workflow ne peut contenir qu'une seule condition.",
+    "unknown_successor": "Cette étape pointe vers une étape qui n'existe pas.",
+    "self_loop": "Cette étape pointe vers elle-même.",
+    "merge": "Deux branches se rejoignent. Les branches doivent se terminer séparément.",
+    "cycle": "Ces étapes forment une boucle.",
+    "unreachable_node": "Cette étape ne peut jamais s'exécuter : rien n'y mène.",
+    "missing_param": "Une valeur obligatoire est vide.",
+    "unknown_param": "Cette étape a reçu une valeur qu'elle n'accepte pas.",
+    "invalid_param_value": "Cette valeur n'est pas valide pour ce champ.",
+    "malformed_reference": "Une référence est mal formée. Elle doit ressembler à {{ trigger.subject }}.",
+    "unknown_source": "Cette référence pointe vers une étape qui n'existe pas.",
+    "source_not_before": "Cette référence pointe vers une étape qui s'exécute plus tard, ou dans l'autre branche.",
+    "undeclared_key": "Cette étape ne publie pas cette valeur."
+  },
+  "builder": {
+    "title": "Créer une automatisation",
+    "name": "Nom",
+    "when": "Quand ceci arrive",
+    "trigger": "Déclencheur",
+    "then": "Faire ceci",
+    "action": "Action",
+    "add_action": "Ajouter une action",
+    "add_condition": "Ajouter une condition",
+    "condition": "Condition",
+    "test": "Test",
+    "if_true": "Si le test réussit",
+    "if_false": "Sinon",
+    "branches_end": "Chaque branche termine l'automatisation. Les branches ne se rejoignent jamais.",
+    "check": "Vérifier",
+    "save": "Enregistrer",
+    "checking": "Vérification auprès du serveur…",
+    "loading": "Chargement du catalogue…",
+    "valid": "Cette automatisation est valide.",
+    "saved": "Enregistrée. Elle démarre désactivée ; activez-la quand vous êtes prêt.",
+    "remove": "Supprimer",
+    "required": "obligatoire",
+    "insert_reference": "Insérer une valeur d'une étape précédente"
   }
 }

@@ -129,3 +129,21 @@ export async function logout() {
 }
 
 export const me = () => request('/me')
+
+// --- workflows (M23) -------------------------------------------------------
+export const listWorkflows = () => request('/workflows')
+export const createWorkflow = (input) => request('/workflows', { method: 'POST', body: input })
+export const setEnabled = (id, enabled) =>
+  request(`/workflows/${id}/enabled`, { method: 'PUT', body: { enabled } })
+
+/**
+ * Dry run of the same validation POST /workflows performs, writing nothing.
+ *
+ * This endpoint is why the builder can give immediate feedback without the
+ * rules existing twice. The browser could re-implement "a condition has two
+ * branches that do not merge" - and then the Android client would not have it,
+ * and the two would drift. The server stays the only authority; the builder
+ * just asks early. (docs/architecture-questions.md, Pacome.)
+ */
+export const validateWorkflow = (input) =>
+  request('/workflows/validate', { method: 'POST', body: input })
