@@ -18,7 +18,8 @@ users ──┬── confirmation_tokens        (hash only)
         ├── service_connections        (OAuth2 tokens, ciphertext only)
         ├── workflows ──┬── nodes      (trigger, condition, reactions)
         │               ├── hook_events (occurrences already seen)
-        │               └── runs ── run_nodes
+        │               └── runs ──┬── run_nodes
+        │                          └── effect_claims (side effects already started)
         └── runs        (user_id copied for fast, scoped listing)
 
 Every arrow is a foreign key with ON DELETE CASCADE:
@@ -36,6 +37,7 @@ deleting a user deletes everything below.
 | `hook_events` | an occurrence a hook already handled | `(workflow_id, external_id)` | hook scheduler (M19) |
 | `runs` | one execution of a workflow | `id` (UUID) | `RunRepository` |
 | `run_nodes` | the result of one node in one run | `(run_id, node_id)` | `RunRepository` |
+| `effect_claims` | a side effect a REAction has started, for 24 h | `key`, from `(run_id, node_id)` | `EffectClaimRepository` |
 
 The conventions of [`api-contract.md`](api-contract.md) §3 hold in the
 database too: UUID identifiers, `snake_case` names, every time a `timestamptz`.
@@ -103,6 +105,22 @@ RETURNING 1;
 One row back: a new occurrence, start a run. No row: already handled, do
 nothing. Because the answer comes from the primary key, it survives a server
 restart and two overlapping polls cannot both win.
+
+## Side effects are claimed before they happen
+
+A retried REAction must not send the mail twice (ENG-RETRY). Before calling the
+provider, the executor inserts an `effect_claims` row in state `in_flight`,
+`ON CONFLICT DO NOTHING`. The key comes from `(run_id, node_id)` and never from
+the attempt number, so every attempt of a node lands on the same row:
+
+- the insert succeeds: this attempt calls the provider, then marks the row
+  `done` with what the provider returned (e.g. the Gmail message id);
+- the row already exists: the effect may have happened (Gmail accepted the
+  mail, the answer was lost), so nothing is sent again and the node ends with
+  the stored result.
+
+Unlike the in-memory version, the row survives a server restart. It lives
+24 h (`expires_at`); expired rows are deleted when the server starts.
 
 ## Runs and pagination
 
