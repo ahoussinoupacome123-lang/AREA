@@ -12,6 +12,8 @@ ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
+# Applied by the server at start-up (src/persistence/migrations.ts).
+COPY migrations ./migrations
 COPY package.json ./
 # Never run as root inside the container.
 USER node
