@@ -60,7 +60,10 @@ SELECT pg_temp.expect_error('second condition refused',
      VALUES ('00000000-0000-4000-8000-0000000000a1', 'node_5', 5, 'condition', 'text.contains', 'node_4')$q$, '23505');
 SELECT pg_temp.expect_error('second trigger refused',
   $q$INSERT INTO nodes (workflow_id, node_id, position, type, component_id)
-     VALUES ('00000000-0000-4000-8000-0000000000a1', 'trigger_2', 5, 'trigger', 'timer.weekly_at')$q$, '23514');
+     VALUES ('00000000-0000-4000-8000-0000000000a1', 'trigger_2', 5, 'trigger', 'timer.weekly_at')$q$, '23505');
+SELECT pg_temp.expect_error('node id longer than the API allows (40) refused',
+  $q$INSERT INTO nodes (workflow_id, node_id, position, type, component_id)
+     VALUES ('00000000-0000-4000-8000-0000000000a1', repeat('n', 41), 5, 'reaction', 'gmail.send_mail')$q$, '23514');
 SELECT pg_temp.expect_error('reaction with branches refused',
   $q$INSERT INTO nodes (workflow_id, node_id, position, type, component_id, on_true)
      VALUES ('00000000-0000-4000-8000-0000000000a1', 'node_5', 5, 'reaction', 'gmail.send_mail', 'node_4')$q$, '23514');
