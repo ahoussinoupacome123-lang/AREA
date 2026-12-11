@@ -5,24 +5,17 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { AuthController, MeController } from './auth/auth.controller';
 import { AuthGuard } from './auth/auth.guard';
 import { AuthService } from './auth/auth.service';
-import { InMemoryUserRepository, USER_REPOSITORY } from './auth/users.repository';
 import { ErrorEnvelopeFilter } from './common/error-envelope.filter';
 import { APP_CONFIG, loadConfig, type AppConfig } from './config/config';
 import { AboutController } from './discovery/about.controller';
 import { PingController } from './health/ping.controller';
 import { CONDITIONS, CONNECTORS } from './nodes/connectors';
 import { CONDITION_LIST, CONNECTOR_LIST, NodeRegistry } from './nodes/registry.service';
+import { storageProviders } from './persistence/storage';
 import { OAUTH_PROVIDERS, providersFromEnv } from './services/oauth-providers';
 import { ServicesController } from './services/services.controller';
-import { InMemorySubscriptionRepository, SUBSCRIPTION_REPOSITORY } from './services/subscriptions.repository';
 import { SubscriptionsService } from './services/subscriptions.service';
 import { ExecutorService } from './workflows/executor.service';
-import {
-  InMemoryRunRepository,
-  InMemoryWorkflowRepository,
-  RUN_REPOSITORY,
-  WORKFLOW_REPOSITORY,
-} from './workflows/repositories';
 import { RETRY_POLICY, policyFromConfig } from './workflows/retry';
 import { WorkflowValidator } from './workflows/workflow.validator';
 import { RunsController, WorkflowsController } from './workflows/workflows.controller';
@@ -57,11 +50,8 @@ const config = loadConfig();
     { provide: CONDITION_LIST, useValue: CONDITIONS },
     NodeRegistry,
 
-    // Storage. Swap these four lines for the PostgreSQL repositories (M11).
-    { provide: USER_REPOSITORY, useClass: InMemoryUserRepository },
-    { provide: WORKFLOW_REPOSITORY, useClass: InMemoryWorkflowRepository },
-    { provide: RUN_REPOSITORY, useClass: InMemoryRunRepository },
-    { provide: SUBSCRIPTION_REPOSITORY, useClass: InMemorySubscriptionRepository },
+    // Storage (M11): PostgreSQL when DATABASE_URL is set, in memory otherwise.
+    ...storageProviders(),
 
     { provide: OAUTH_PROVIDERS, useValue: providersFromEnv() },
     // ENG-RETRY: attempts and delays are configuration (M27).
