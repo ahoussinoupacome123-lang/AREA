@@ -24,10 +24,8 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     volumes:
       - pgdata:/var/lib/postgresql/data
-      # M10: the schema is created on the first start (empty volume). Until the
-      # migration runner lands with M11, a new migration needs `down -v` or
-      # a manual psql run.
-      - ./backend/migrations:/docker-entrypoint-initdb.d:ro
+      # The schema is not created here: the server applies backend/migrations/
+      # at start-up (M11), on an empty volume as on an existing one.
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
@@ -69,12 +67,15 @@ services:
       # The image runs with NODE_ENV=production: it refuses to start without these.
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
       TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:?set TOKEN_ENCRYPTION_KEY in .env}
+      TOKEN_ENCRYPTION_PREVIOUS_KEYS: ${TOKEN_ENCRYPTION_PREVIOUS_KEYS:-}
       ACCESS_TOKEN_TTL_SECONDS: ${ACCESS_TOKEN_TTL_SECONDS:-900}
       REFRESH_TOKEN_TTL_SECONDS: ${REFRESH_TOKEN_TTL_SECONDS:-2592000}
       COOKIE_SECURE: ${COOKIE_SECURE:-}
       REQUIRE_CONFIRMATION: ${REQUIRE_CONFIRMATION:-true}
       AUTH_RATE_LIMIT_PER_MINUTE: ${AUTH_RATE_LIMIT_PER_MINUTE:-10}
       HOOK_POLL_INTERVAL_SECONDS: ${HOOK_POLL_INTERVAL_SECONDS:-60}
+      RETRY_ATTEMPTS: ${RETRY_ATTEMPTS:-3}
+      RETRY_BASE_DELAY_MS: ${RETRY_BASE_DELAY_MS:-1000}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}

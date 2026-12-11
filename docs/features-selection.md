@@ -106,12 +106,12 @@ A feature is delivered **only when all of its acceptance criteria can be observe
 
 | Acceptance criterion | Where it can be observed | Status |
 | -------------------- | ------------------------ | ------ |
-| The group shows what a database dump exposed before encryption and identifies the sensitive data | security evidence note | Not started |
-| Third party tokens are encrypted at rest with an authenticated cipher, and the evaluator reads ciphertext in the database | | Not started |
-| The key lives outside the source, the repository and the database, and its provisioning is documented | | Not started |
+| The group shows what a database dump exposed before encryption and identifies the sensitive data | PoC T8 in [`token-encryption.md`](token-encryption.md); security evidence note to write | In progress |
+| Third party tokens are encrypted at rest with an authenticated cipher, and the evaluator reads ciphertext in the database | `backend/src/crypto/token-cipher.ts` (AES-256-GCM), used by `postgres-subscriptions.repository.ts`; `postgres.spec.ts` reads the column and finds no token | Done; live with the first OAuth connection (M21) |
+| The key lives outside the source, the repository and the database, and its provisioning is documented | [`token-encryption.md`](token-encryption.md#where-the-key-lives) | Done |
 | No token, in clear or encrypted, appears in the logs of a full AREA run | | Not started |
-| Key rotation is documented, including what happens to data encrypted with the previous key | | Not started |
-| A tampered token is detected and refused when the evaluator alters one byte | | Not started |
+| Key rotation is documented, including what happens to data encrypted with the previous key | [`token-encryption.md`](token-encryption.md#key-rotation), rotation test in `token-cipher.spec.ts` | Done |
+| A tampered token is detected and refused when the evaluator alters one byte | `token-cipher.spec.ts` alters every byte of a blob; `postgres.spec.ts` alters one byte in the database: the service then shows as not connected, and a warning names the row, not the token | Tested; live demo: one `UPDATE` in psql |
 
 ### SYS-BACKUP — Backup and restore (Alexis)
 
@@ -121,7 +121,7 @@ A feature is delivered **only when all of its acceptance criteria can be observe
 | A single documented command or script restores a backup | `ops/backup/restore.sh <file>` | Done |
 | The evaluator destroys data and sees a successful restore, with the product working on the previous data | live demo, `ops/backup/demo.sh` | Data restored; "product working" waits for the server (M1) |
 | The worst case data loss is stated and follows from the schedule | [`docs/backup.md`](backup.md#worst-case-data-loss): 24 h | Done |
-| Third party tokens in backups are encrypted, or the documentation states what protects them | via SEC-CRYPTO | Not started |
+| Third party tokens in backups are encrypted, or the documentation states what protects them | via SEC-CRYPTO: the dump copies the ciphertext columns; the key is only in the server's environment | Done by design; to show on a real dump once a service is connected (M21) |
 
 ### SEC-AUTH — Authentication hardening (Murchid, with Moïse)
 
