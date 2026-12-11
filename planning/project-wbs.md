@@ -4,8 +4,8 @@
 - **Date:** 2026-11-30
 - **Status:** **Accepted** — reviewed by the team on 2026-12-01. Updated at each
   milestone, with the changes and their reasons recorded under "Updates".
-- **Scope:** the whole project: Plan (02/12), MVP (16/12), Final **(date not yet
-  given by the local manager — Pacome asks and updates this file and the README)**
+- **Scope:** the whole project: Plan (02/12), MVP (16/12), Final (17/01/2027,
+  date given by the subject)
 - **Inputs:** subject, `docs/features-selection.md` (12 points), component ownership in `README.md`
 
 > Every task is actionable, scheduled, assigned and has its dependencies
@@ -18,7 +18,7 @@
 | --------- | ---- | --------------- |
 | Plan | 02/12 | Technology selections, feature selection, architecture questions, task breakdown, method and tools |
 | MVP | 16/12 | Reproducibly deployable product. One workflow running end to end with a trigger, two REActions and one condition. First technical documentation, updated plan. Observable progress on ≥ 1/3 of the catalogue points (≥ 4 of 12). |
-| Final | **(not yet given — Pacome asks the local manager)** | Complete product with every selected feature, accessibility audit, final planning, post-mortem, presentation |
+| Final | 17/01/2027 | Complete product with every selected feature, accessibility audit, final planning, post-mortem, presentation |
 
 ## Phase 1 — Plan (30/11 → 02/12)
 
@@ -80,35 +80,41 @@ Tracked task by task in the [team sheet](https://docs.google.com/spreadsheets/d/
 
 ## Phase 3 — Final (after 16/12)
 
-Weeks are counted from the MVP. **Exact dates are set as soon as the final
-defence date is confirmed.**
+Dated from the MVP (16/12) to the Final (17/01/2027):
 
-| # | Task | Dur. | Predecessors | Owner | Week |
-| - | ---- | ---- | ------------ | ----- | ---- |
+| Week | Dates | Working days |
+| ---- | ----- | ------------ |
+| W+1 | 17/12 → 23/12 | 5 |
+| (break) | 24/12 → 03/01 | none planned: end-of-year break, used as slack if a W+1 task slips |
+| W+2 | 04/01 → 08/01 | 5 |
+| W+3 | 11/01 → 15/01 | 5, ends with the rehearsal; delivery 17/01 |
+
+| # | Task | Dur. | Predecessors | Owner | Dates |
+| - | ---- | ---- | ------------ | ----- | ----- |
 | | **Common base completion** | | | | |
-| F1 | OIDC login (external identity provider) + linking to local accounts | 2 | M13 | Moïse | W+1 |
-| F2 | Remaining services from `docs/services.md`: 5 services (4 OAuth2), A + R = 11 | 5 | M16, M21 | Murchid + Moïse | W+1–W+2 |
-| F3 | Meaningful workflow with ≥ 4 reactions demonstrated (W2 "urgent issue escalation") | 0.5 | F2 | Moïse | W+2 |
-| F4 | Builder: data mapping between nodes, condition branches | 3 | M23 | Pacome | W+1–W+2 |
-| F5 | Mobile: execution history, feature parity with the web | 3 | M24 | Murchid | W+1–W+2 |
-| F6 | i18n: two languages on the whole main flow, web and mobile | 2 + 2 | F4, F5 | Pacome, Murchid | W+2 |
-| F7 | WCAG AA on both clients + accessibility audit report | 2 + 2 | F6 | Pacome, Murchid | W+3 |
-| F8 | OpenAPI conformance tests (spec vs implementation) | 1 | M8 | Moïse | W+1 |
-| F9 | Automated deployment without manual steps | 1 | M6 | Pacome | W+2 |
+| F1 | OIDC login (external identity provider) + linking to local accounts | 2 | M13 | Moïse | 17/12 → 23/12 |
+| F2 | Remaining services from `docs/services.md`: 5 services (4 OAuth2), A + R = 11 | 5 | M16, M21 | Murchid + Moïse | 17/12 → 08/01 |
+| F3 | Meaningful workflow with ≥ 4 reactions demonstrated (W2 "urgent issue escalation") | 0.5 | F2 | Moïse | 04/01 → 08/01 |
+| F4 | Builder: data mapping between nodes, condition branches | 3 | M23 | Pacome | 17/12 → 08/01 |
+| F5 | Mobile: execution history, feature parity with the web | 3 | M24 | Murchid | 17/12 → 08/01 |
+| F6 | i18n: two languages on the whole main flow, web and mobile | 2 + 2 | F4, F5 | Pacome, Murchid | 04/01 → 08/01 |
+| F7 | WCAG AA on both clients + accessibility audit report | 2 + 2 | F6 | Pacome, Murchid | 11/01 → 15/01 |
+| F8 | OpenAPI conformance tests (spec vs implementation) | 1 | M8 | Moïse | 17/12 → 23/12 |
+| F9 | Automated deployment without manual steps | 1 | M6 | Pacome | 04/01 → 08/01 |
 | | **Selected features to completion** | | | | |
-| F10 | ENG-EXT: last node type added touching only its own files, HOWTOCONTRIBUTE procedure | 1 | F2 | Moïse | W+2 |
-| F11 | SEC-CRYPTO: key rotation doc, tamper detection, no token in logs, evidence note | 2 | M12 | Alexis | W+1 |
-| F12 | SYS-BACKUP: worst-case data loss stated, backups protected (via SEC-CRYPTO) | 1 | M26, F11 | Alexis | W+2 |
-| F13 | SEC-AUTH: redirect allow list, state/replay, PKCE on mobile, rate limits + 429, evidence note | 4 | F1, M15 | Murchid + Moïse | W+1–W+2 |
-| F14 | ENG-RETRY: idempotency of side effects, dead letter store + replay | 2 | M27, M11 | Murchid + Alexis | W+2 |
-| F15 | SEC-DEPS: report reachable, accepted findings documented, evidence note | 1 | M7 | Pacome | W+2 |
-| F16 | ENG-ADR: one ADR per member's defended decision, statuses up to date | 1 | M25 | All | W+3 |
+| F10 | ENG-EXT: last node type added touching only its own files, HOWTOCONTRIBUTE procedure | 1 | F2 | Moïse | 04/01 → 08/01 |
+| F11 | SEC-CRYPTO: key rotation doc, tamper detection, no token in logs, evidence note | 2 | M12 | Alexis | 17/12 → 23/12 |
+| F12 | SYS-BACKUP: worst-case data loss stated, backups protected (via SEC-CRYPTO) | 1 | M26, F11 | Alexis | 04/01 → 08/01 |
+| F13 | SEC-AUTH: redirect allow list, state/replay, PKCE on mobile, rate limits + 429, evidence note | 4 | F1, M15 | Murchid + Moïse | 17/12 → 08/01 |
+| F14 | ENG-RETRY: idempotency of side effects, dead letter store + replay | 2 | M27, M11 | Murchid + Alexis | 04/01 → 08/01 |
+| F15 | SEC-DEPS: report reachable, accepted findings documented, evidence note | 1 | M7 | Pacome | 04/01 → 08/01 |
+| F16 | ENG-ADR: one ADR per member's defended decision, statuses up to date | 1 | M25 | All | 11/01 → 15/01 |
 | | **Documentation and defence** | | | | |
-| F17 | README (setup, commands, endpoints, artifacts), HOWTOCONTRIBUTE.md | 1 | F10 | Pacome + Moïse | W+3 |
-| F18 | Selected features: where each acceptance criterion is observable | 0.5 | F10–F16 | Alexis | W+3 |
-| F19 | Final planning artifacts reflecting what happened | 0.5 | all | Alexis | W+3 |
-| F20 | Post-mortem | 1 | all | All | W+3 |
-| F21 | Presentation, live demo script, fallback recording, rehearsal | 1.5 | F3, F20 | All | W+3 |
+| F17 | README (setup, commands, endpoints, artifacts), HOWTOCONTRIBUTE.md | 1 | F10 | Pacome + Moïse | 11/01 → 15/01 |
+| F18 | Selected features: where each acceptance criterion is observable | 0.5 | F10–F16 | Alexis | 11/01 → 15/01 |
+| F19 | Final planning artifacts reflecting what happened | 0.5 | all | Alexis | 11/01 → 15/01 |
+| F20 | Post-mortem | 1 | all | All | 11/01 → 15/01 |
+| F21 | Presentation, live demo script, fallback recording, rehearsal | 1.5 | F3, F20 | All | 11/01 → 15/01 |
 
 ## Critical path to the MVP
 
@@ -160,3 +166,4 @@ Clients and server are built in parallel. The OpenAPI description is the contrac
 | 2026-12-10 | M11 and M12 done: the server stores in PostgreSQL when `DATABASE_URL` is set, OAuth2 tokens encrypted; in memory otherwise | `ops/db/test-repositories.sh` (18 tests on a real database), `npm test` (56, in memory), restart test on the Compose stack | The in-memory mode stays for tests. A connector cannot tell the two apart |
 | 2026-12-10 | The server applies the migrations at start-up; the PostgreSQL image no longer creates the schema | `backend/src/persistence/migrations.ts`, `docker-compose.yml`, one line in `backend/Dockerfile` | An existing volume is upgraded by `docker compose up --build`. Removes the `down -v` cost of the row above |
 | 2026-12-10 | Migration 003 `effect_claims`: the storage half of F14 (idempotency) brought forward, on Murchid's request | Murchid's spec: a claim written `in_flight` before the provider call, kept 24 h, survives a restart | ~0.5 day of Alexis's W+2 share spent now; the executor side (F14) is still Murchid's. Dead letter store and replay unchanged |
+| 2026-12-11 | Final dated: 17/01/2027, Final tasks given dates instead of relative weeks | Plan evaluation: the Final date is in the subject, and "W+1" tasks cannot be tracked | 24/12 → 03/01 planned as a break; a slip in W+1 eats it |
