@@ -196,15 +196,16 @@ Why, in one line per score that is not obvious (evidence in
 
 ## Divergences above 2 points
 
-Three of four tables are in. Nothing yet exceeds the two-point threshold that
-makes a score gap a formal finding, but two differences are worth recording,
+All four tables are in. Nothing exceeds the two-point threshold that makes a
+score gap a formal finding, but three differences are worth recording,
 because a table left empty would mean we either did not look or did not score
 independently.
 
 | Criterion | Option | Who scored low | Who scored high | What we found out |
 | --------- | ------ | -------------- | --------------- | ----------------- |
-| Team familiarity | C: NestJS | Moïse (3) | Pacome (5) | Spread of 2, at the threshold. Not a disagreement about NestJS but about what a shared language is worth. It is the whole reason Pacome totals 58 against 52 and 53 |
-| Security defaults | C: NestJS | Moïse and Murchid (2) | Pacome (3) | Spread of 1, but the *reasoning* diverges more than the number: Murchid weights the leaky defaults heavily because the phone reaches the server over a user-typed address; Pacome weights the 98-package tree instead, because SEC-DEPS is his. Same option, two different risks |
+| Team familiarity | C: NestJS | Moïse (3) | Pacome (5) | Spread of 2, at the threshold. Not a disagreement about NestJS but about what a shared language is worth. It is the whole reason Pacome totals 58 against 51 to 53 |
+| Hooks running in the background | B: Go | Alexis (3) | Moïse, Murchid and Pacome (5) | Spread of 2, at the threshold. Not a different opinion of Go but a different rule: Alexis scored only what a spike showed running, and no Go run started a timer. The three others scored what Go is known to offer |
+| Security defaults | C: NestJS | Moïse, Murchid and Alexis (2) | Pacome (3) | Spread of 1, but the *reasoning* diverges more than the number: Murchid weights the leaky defaults heavily because the phone reaches the server over a user-typed address; Pacome weights the 98-package tree instead, because SEC-DEPS is his. Same option, two different risks |
 
 
 An empty table here would be suspicious: four people scoring six criteria the
@@ -219,13 +220,13 @@ discriminate.
 | B: Go | 50 | 50 | 50 | 44 | 48.5 |
 | C: NestJS | **58** | 52 | 53 | 51 | **53.5** |
 
-**Reading with three members in (Moïse, Murchid and Pacome).** FastAPI and Go
-sit inside two points, so between those two **the total decides nothing**.
-NestJS is three points clear on the average, and the whole of that gap comes
-from one member's reading of one criterion — see the divergence table. What all
-three tables agree on:
+**Reading with all four members in.** FastAPI and Go sit inside two points, so
+between those two **the total decides nothing**. NestJS is 3.7 points clear on
+the average. With three tables in, that gap came entirely from Pacome's
+familiarity score; it no longer does: without Pacome's table, NestJS still
+leads by 2.3 (52.0 against 49.7). What all four tables agree on:
 
-- **Go loses on the OpenAPI contract** (2 from both of us). The description is
+- **Go loses on the OpenAPI contract** (2 from all four of us). The description is
   our contract with the web and Android clients, and Go is the only candidate
   where it is a second artefact to keep in sync by hand.
 - **NestJS and FastAPI split the two remaining weight-3 criteria.** NestJS ran
