@@ -108,6 +108,20 @@ export async function ping() {
  */
 export const fetchAbout = () => request('/about.json')
 
+/**
+ * The external identity providers this server has CONFIGURED for login.
+ *
+ * Contract 8.2b. The answer comes from the server, never from a constant
+ * here: a provider needs a client id and secret that only the deployment
+ * knows, so a button hard-coded in the client would be a promise the server
+ * cannot keep. An empty list means no button, which is the correct state
+ * today - the OIDC routes answer NOT_IMPLEMENTED until F1 lands.
+ *
+ * `login.providers` is absent on servers older than that field; absent and
+ * empty mean the same thing here.
+ */
+export const loginProviders = (about) => about?.login?.providers ?? []
+
 export const apiBaseUrl = () => (isFake() ? 'fake server (VITE_USE_FAKE_API)' : BASE_URL)
 export const serverOrigin = () => ORIGIN
 export const usingFake = isFake

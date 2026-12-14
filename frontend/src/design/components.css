@@ -457,3 +457,20 @@
     .col-secondary { display: none; }
   }
 }
+
+  /* --- identity providers on the sign-in screen ------------------------- */
+  /* A rule with the word sitting in the gap, rather than a bare line: the
+     separator has to say what it separates. */
+  .auth-or {
+    display: flex; align-items: center; gap: var(--space-3);
+    margin: var(--space-5) 0 var(--space-4);
+    font-size: var(--text-xs); color: var(--text-muted);
+  }
+  .auth-or::before, .auth-or::after {
+    content: ''; flex: 1 1 auto; height: 1px; background: var(--border);
+  }
+  .auth-oidc { display: flex; flex-direction: column; gap: var(--space-2); }
+  /* The provider buttons are secondary to the form above them: a visible
+     edge, no fill. The primary action on this screen is still Sign in. */
+  .auth-oidc .btn-ghost { border-color: var(--border-strong); justify-content: center; }
+  .auth-oidc .btn-ghost:hover { border-color: var(--border-input); background: var(--surface-2); }

@@ -184,6 +184,37 @@ Shape, frozen with M8 and M9:
 }
 ```
 
+### `login` — which identity providers this server has configured
+
+Added 2026-12-14, requested by Pacome for the web sign-in screen and needed
+identically by the Android one.
+
+```json
+"login": {
+  "local": true,
+  "providers": [
+    { "id": "google", "name": "Google" },
+    { "id": "github", "name": "GitHub" }
+  ]
+}
+```
+
+**Why it has to come from the server.** A provider needs a client id and secret
+that only the deployment knows. A "Sign in with Google" button hard-coded in a
+client is a promise the server may not be able to keep — and today it cannot:
+the OIDC routes answer `NOT_IMPLEMENTED` until F1. Both clients therefore read
+this list and render nothing when it is empty, which is the correct state right
+now.
+
+`providers` empty, or `login` absent on an older server, mean the same thing:
+no external login is offered. `local: false` would mean password sign-in is
+switched off; it is `true` for us.
+
+This is the only field a client needs in order to be finished before F1 is. The
+web client already reads it (`loginProviders()` in `frontend/src/api/client.js`)
+and will show the buttons the moment the server starts answering with a
+non-empty list — no front-end change required.
+
 `schema_version` is a **string** (`"1.0"`), which makes it *versionable* as the
 subject requires by name and leaves room for a minor bump that clients tolerate.
 
