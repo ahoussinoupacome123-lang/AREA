@@ -76,7 +76,9 @@
     "valid": "The workflow is valid.",
     "when": "When this happens",
     "step_n": "step {{n}}",
-    "renamed": "That name was taken, so this one is “{{name}}”."
+    "renamed": "That name was taken, so this one is “{{name}}”.",
+    "not_available_yet": "not available yet",
+    "trigger_never_fires": "This trigger is not connected to anything on the server yet, so the workflow will never run. Pick another, or save it and come back once it is implemented."
   },
   "common": {
     "actions": "Actions",

@@ -306,6 +306,15 @@ export default function WorkflowEditor() {
                          onChange={(e) => edit((d) => { d.name = e.target.value })} />
                 )}
               </Field>
+
+        {/* A workflow saved before the Action was known to be a stub still
+            holds it, so the warning has to appear for the chosen value too,
+            not only in the list. */}
+        {isTrigger && spec?.pollable === false && (
+          <p className="field-help" role="status" style={{ color: 'var(--warn)' }}>
+            {t('builder.trigger_never_fires')}
+          </p>
+        )}
             </div>
           </div>
 
@@ -467,7 +476,19 @@ function Inspector({ node, draft, catalogue, specOf, edit, problemFor }) {
           {(p) => (
             <Select {...p} value={componentId} onChange={(e) => pick(e.target.value)}>
               <option value="">{t('builder.choose')}</option>
-              {options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+              {/* An Action the server cannot poll will never fire: the
+                  workflow saves, enables, and then sits at "Never run" for
+                  ever. Offering it is worse than hiding it, so it is listed
+                  but unselectable and says why.
+
+                  `pollable` is absent on a server that does not publish it
+                  yet, and absent is treated as usable — the field is a new
+                  one and its absence must not disable every trigger. */}
+              {options.map((o) => (
+                <option key={o.id} value={o.id} disabled={o.pollable === false}>
+                  {o.pollable === false ? `${o.name} — ${t('builder.not_available_yet')}` : o.name}
+                </option>
+              ))}
             </Select>
           )}
         </Field>

@@ -76,7 +76,9 @@
     "valid": "Le scénario est valide.",
     "when": "Quand ceci arrive",
     "step_n": "l'étape {{n}}",
-    "renamed": "Ce nom était déjà pris, celui-ci s’appelle donc « {{name}} »."
+    "renamed": "Ce nom était déjà pris, celui-ci s’appelle donc « {{name}} ».",
+    "not_available_yet": "pas encore disponible",
+    "trigger_never_fires": "Ce déclencheur n'est encore relié à rien sur le serveur : le workflow ne se déclenchera jamais. Choisissez-en un autre, ou enregistrez-le et revenez quand il sera implémenté."
   },
   "common": {
     "actions": "Actions",

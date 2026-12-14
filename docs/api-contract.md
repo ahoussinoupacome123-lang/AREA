@@ -184,6 +184,37 @@ Shape, frozen with M8 and M9:
 }
 ```
 
+### `pollable` — whether an Action can actually fire
+
+Added 2026-12-15, after three of the four Actions in the catalogue turned
+out to be declarations with no implementation behind them.
+
+```json
+{ "id": "gmail.new_mail", "name": "New mail received", "pollable": false, ... }
+```
+
+**The problem it solves.** `about.json` is what both clients build their
+catalogue from, and an Action appears there as soon as a connector declares
+it. Whether the hook scheduler can *poll* it is a separate fact that the
+description does not carry. A user therefore builds a workflow on
+`github.issue_assigned`, saves it, enables it — and it sits at "Never run"
+for ever, with nothing anywhere saying why.
+
+On 2026-12-15 that was true of `gmail.new_mail`, `github.issue_assigned` and
+`github.review_requested`. Only `timer.weekly_at` has a `poll()`.
+
+**Rule.** An Action carries `pollable: true` when its connector implements
+`poll()`, and `false` when it does not. Absent means **true**: the field is
+new, and a server that predates it must not have every trigger disabled.
+
+Both clients list a non-pollable Action but refuse to select it, and say
+why. The web client already does (`WorkflowEditor.jsx`); it changes nothing
+until the server starts publishing the field.
+
+This applies to Actions only. A REAction that is not implemented answers
+`NOT_IMPLEMENTED` when it runs, which is a different and already-handled
+case.
+
 ### `login` — which identity providers this server has configured
 
 Added 2026-12-14, requested by Pacome for the web sign-in screen and needed
