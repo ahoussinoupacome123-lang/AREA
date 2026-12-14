@@ -212,7 +212,7 @@ export default function WorkflowEditor() {
       role={t('builder.action')}
       title={specOf(s.reaction_id)?.name}
       summary={summarise(s)}
-      typeLabel={`${kindLabel(s.reaction_id)} • ${componentShortName(s.reaction_id)}`}
+      typeLabel={`${t('builder.action').toUpperCase()} • ${componentShortName(s.reaction_id)}`}
       confidence={s.confidence}
       selected={selected === s.node_id}
       invalid={nodeHasProblem(s.node_id)}
@@ -282,7 +282,7 @@ export default function WorkflowEditor() {
                 role={t('builder.when')}
                 title={triggerSpec?.name}
                 summary={summarise(draft.trigger)}
-                typeLabel={`TRIGGER • ${componentShortName(draft.trigger.action_id)}`}
+                typeLabel={`${t('builder.trigger').toUpperCase()} • ${componentShortName(draft.trigger.action_id)}`}
                 confidence={draft.trigger.confidence}
                 selected={selected === 'trigger'}
                 invalid={nodeHasProblem('trigger')}
@@ -304,7 +304,7 @@ export default function WorkflowEditor() {
                   role={t('builder.condition')}
                   title={specOf(draft.condition.expression)?.name}
                   summary={summarise(draft.condition)}
-                  typeLabel={`CONDITION • ${componentShortName(draft.condition.expression)}`}
+                  typeLabel={`${t('builder.condition').toUpperCase()} • ${componentShortName(draft.condition.expression)}`}
                   confidence={draft.condition.confidence}
                   selected={selected === draft.condition.node_id}
                   invalid={nodeHasProblem(draft.condition.node_id)}

@@ -57,6 +57,18 @@ for (const f of walk('src'))
   for (const m of readFileSync(f, 'utf8').matchAll(/t\(\s*'([a-z0-9_.]+)'/g)) used.add(m[1])
 for (const k of used) if (!(k in en)) problems.push(`used by a component but not defined: ${k}`)
 
+// 5. No user-visible string typed straight into JSX.
+//    The checks above only see t('...') keys, so `TRIGGER • ...` written
+//    directly into a template literal passed every one of them and shipped
+//    in English to a French user. These two patterns are what that looks
+//    like: an ALL-CAPS word used as a label, and a quoted prop that reads
+//    like a sentence.
+for (const f of walk('src')) {
+  const text = readFileSync(f, 'utf8')
+  for (const m of text.matchAll(/`\s*([A-Z]{3,})\s*[•·|-]/g))
+    problems.push(`hardcoded label \`${m[1]}\` in ${f} — use t()`)
+}
+
 const errors = readFileSync('src/api/errors.js', 'utf8')
 const reasons = [...errors.split('const REASONS')[1].split(']')[0].matchAll(/'([A-Z_]+)'/g)].map((m) => m[1])
 for (const r of reasons) {
