@@ -331,7 +331,10 @@
 
   /* === menu / popover =================================================== */
   .menu {
-    position: absolute; z-index: var(--z-popover);
+    /* Positioned by Menu.jsx against the trigger's rectangle, at the document
+       root. It is not absolute inside the row any more: `.table-wrap` clips
+       its descendants, and that is what sliced the last item off. */
+    position: fixed; z-index: var(--z-popover);
     min-width: 11rem;
     padding: var(--space-1);
     background: var(--surface);
