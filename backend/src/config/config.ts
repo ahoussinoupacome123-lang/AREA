@@ -25,6 +25,8 @@ export interface AppConfig {
   retryAttempts: number;
   /** First retry delay in ms; it doubles on each further attempt. */
   retryBaseDelayMs: number;
+  /** M19: how often the hook scheduler polls every enabled workflow's Action. */
+  hookPollIntervalSeconds: number;
   isProduction: boolean;
 }
 
@@ -63,6 +65,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     webUrl: (env.WEB_URL ?? 'http://localhost:5173').replace(/\/+$/, ''),
     retryAttempts: int('RETRY_ATTEMPTS', env.RETRY_ATTEMPTS, 3),
     retryBaseDelayMs: int('RETRY_BASE_DELAY_MS', env.RETRY_BASE_DELAY_MS, 1_000),
+    hookPollIntervalSeconds: int('HOOK_POLL_INTERVAL_SECONDS', env.HOOK_POLL_INTERVAL_SECONDS, 15),
     isProduction,
   };
 }

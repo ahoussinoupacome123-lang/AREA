@@ -15,6 +15,7 @@ import {
   RUN_REPOSITORY,
   WORKFLOW_REPOSITORY,
 } from '../workflows/repositories';
+import { HOOK_EVENT_REPOSITORY, InMemoryHookEventRepository } from '../hooks/hook-events.repository';
 import {
   EFFECT_CLAIM_REPOSITORY,
   InMemoryEffectClaimRepository,
@@ -22,6 +23,7 @@ import {
 import { DATABASE_URL, Database } from './database';
 import { defaultMigrationsDir, migrate } from './migrations';
 import { PostgresEffectClaimRepository } from './postgres-effect-claims.repository';
+import { PostgresHookEventRepository } from './postgres-hook-events.repository';
 import { PostgresSubscriptionRepository } from './postgres-subscriptions.repository';
 import { PostgresUserRepository } from './postgres-users.repository';
 import { PostgresRunRepository, PostgresWorkflowRepository } from './postgres-workflows.repository';
@@ -34,6 +36,7 @@ export function storageProviders(env: NodeJS.ProcessEnv = process.env): Provider
       { provide: RUN_REPOSITORY, useClass: InMemoryRunRepository },
       { provide: SUBSCRIPTION_REPOSITORY, useClass: InMemorySubscriptionRepository },
       { provide: EFFECT_CLAIM_REPOSITORY, useClass: InMemoryEffectClaimRepository },
+      { provide: HOOK_EVENT_REPOSITORY, useClass: InMemoryHookEventRepository },
     ];
   }
   return [
@@ -60,6 +63,7 @@ export function storageProviders(env: NodeJS.ProcessEnv = process.env): Provider
     { provide: RUN_REPOSITORY, useClass: PostgresRunRepository },
     { provide: SUBSCRIPTION_REPOSITORY, useClass: PostgresSubscriptionRepository },
     { provide: EFFECT_CLAIM_REPOSITORY, useClass: PostgresEffectClaimRepository },
+    { provide: HOOK_EVENT_REPOSITORY, useClass: PostgresHookEventRepository },
   ];
 }
 

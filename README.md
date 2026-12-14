@@ -243,7 +243,7 @@ Quotas are counted on the **less complete** of the two clients.
 | --------- | ---- | --------------- |
 | Plan | **02/12** | Technology selections, catalogue selection, one architecture question per member, task breakdown, method and tools |
 | MVP | **16/12** | Reproducibly deployable product, one workflow running end to end with a trigger, two REActions and a condition, first technical documentation, updated plan, visible progress on a third of the catalogue points |
-| Final | **(not yet given — see [`planning/project-wbs.md`](planning/project-wbs.md))** | Complete product with every selected feature, accessibility audit, final planning, post-mortem, presentation |
+| Final | **17/01/2027** | Complete product with every selected feature, accessibility audit, final planning, post-mortem, presentation |
 
 ## Contributing
 

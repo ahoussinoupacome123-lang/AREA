@@ -1,6 +1,9 @@
 // Discord — REActions only: no Action, so no privileged "message content"
 // intent is needed (services.md, "Known risks").
-import { Connector, NodeNotImplementedError } from '../node.types';
+import { Connector } from '../node.types';
+import { callProvider } from './provider-call';
+
+const DISCORD_API = 'https://discord.com/api/v10';
 
 export const discord: Connector = {
   service: { id: 'discord', name: 'Discord', auth: 'oauth2' },
@@ -14,7 +17,15 @@ export const discord: Connector = {
         { id: 'text', type: 'string', required: true },
       ],
       publishes: [],
-      execute: async () => { throw new NodeNotImplementedError('discord.send_message'); }, // M22
+      execute: async (ctx) => {
+        await callProvider({
+          service: 'discord',
+          url: `${DISCORD_API}/channels/${ctx.params.channel}/messages`,
+          accessToken: await ctx.accessToken(),
+          body: { content: ctx.params.text },
+        });
+        return {};
+      },
     },
   ],
 };

@@ -28,6 +28,39 @@ database, its dumps and its backups at once.
 | Passwords | Hash (server, M13) |
 | Refresh and confirmation tokens of our own sessions | SHA-256 hash only (`refresh_tokens.hash`, `confirmation_tokens.hash`) |
 
+## Where to encrypt: in the database or in the application (measured)
+
+Two places can encrypt a token: PostgreSQL itself, with its `pgcrypto`
+extension (`pgp_sym_encrypt(token, key)` inside the SQL), or the server before
+the query, with `TokenCipher`. The comparison was run, not assumed:
+[`ops/db/compare-encryption.sh`](../ops/db/compare-encryption.sh) stores the
+same fake token both ways in one PostgreSQL 17, through the server's own
+driver with bound parameters, and tries the same four things on each. Raw
+output: [`compare-encryption.result.txt`](../ops/db/compare-encryption.result.txt).
+
+| Situation | pgcrypto (in the database) | TokenCipher (in the application) |
+| --------- | -------------------------- | -------------------------------- |
+| 1. A query carrying the secret fails, default settings | Key not logged | Key not logged |
+| 2. Statement logging turned on (`log_statement = all`, a usual debugging step) | **Key and clear token in the PostgreSQL log** | Neither: only ciphertext reaches the database |
+| 3. `pg_dump` (what a backup contains) | Ciphertext only | Ciphertext only |
+| 4. Someone with SQL access copies Alice's ciphertext onto Mallory's row | **Accepted**: decrypts to Alice's token | Refused (`TokenDecryptError`), the ciphertext is bound to `user_id:service` |
+
+**What the measurement says.** The two are equal on what a dump or a backup
+reveals (3), and on the default logs (1): the claim "pgcrypto leaks the key in
+the logs" is only true once statement logging is on. The difference is that
+with pgcrypto the key and the clear token travel to the database with every
+query, so any setting or tool that records queries (statement logs, a
+debugging proxy, a slow-query capture) records them (2). In the application,
+the database never receives either. Point 4 could be patched on the pgcrypto
+side by deriving the passphrase from the user id, but that is code we would
+write ourselves; AES-GCM's associated data does it by construction.
+
+**Decision:** encrypt in the application. **What we give up:** the database
+cannot decrypt a token on its own (no SQL query can read one, which we do not
+need), and the server must be given the key and keep it in memory. Rotation
+is ours to implement ([below](#key-rotation)), where pgcrypto would have needed
+a SQL re-encryption of every row with both keys.
+
 ## How it works
 
 - **Authenticated cipher:** AES-256-GCM, from Node's built-in `node:crypto`
