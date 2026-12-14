@@ -45,7 +45,12 @@ export class MailService implements OnApplicationShutdown {
       return;
     }
     await this.smtp().sendMail({ from: cfg.from, to: mail.to, subject: mail.subject, text: mail.text, html: mail.html });
-    this.logger.log(`Sent "${mail.subject}" to ${mail.to}`);
+    // Deliberately NOT the subject: a confirmation code is in it, and once
+    // mail is really being sent there is no reason for a live secret to sit
+    // in a log file that gets tailed on a projector and shipped off the box.
+    // The 'log' transport above prints everything on purpose — that is its
+    // whole job, and it only runs when no mail is leaving the machine.
+    this.logger.log(`Sent mail to ${mail.to}`);
   }
 
   /** Built on first use and kept: nodemailer pools the connection itself. */
