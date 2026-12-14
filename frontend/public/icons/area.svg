@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="AREA">
-  <!-- The application's own brand mark: the trigger glyph from the icon set
-       (src/ui/kit/Icon.jsx) on the brand colour (src/design/tokens.css). -->
-  <rect width="64" height="64" rx="14" fill="#0D6E63"/>
-  <g transform="translate(14 14) scale(1.5)">
-    <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" fill="none" stroke="#FFFFFF"
-          stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-  </g>
-</svg>

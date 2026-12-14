@@ -54,8 +54,8 @@ export default function AppShell() {
 
       <aside className="sidebar" aria-label={t('a11y.primary_nav')}>
         <NavLink to={paths.app} className="brand">
-          <span className="brand-mark" aria-hidden="true"><Icon name="trigger" size={14} strokeWidth={2} /></span>
-          <span className="brand-name">{t('app.name')}</span>
+          <span className="brand-logo" aria-hidden="true" />
+          <span className="sr-only">{t('app.name')}</span>
         </NavLink>
 
         <nav className="nav">

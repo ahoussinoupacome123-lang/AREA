@@ -7,11 +7,12 @@ import { useSession } from '../app/SessionProvider.jsx'
 import { Field, Input } from '../ui/kit/Field.jsx'
 import Button from '../ui/kit/Button.jsx'
 import Icon from '../ui/kit/Icon.jsx'
+import ServiceMark from '../ui/kit/ServiceMark.jsx'
 import { LOCALES } from '../i18n/index.js'
 import { paths } from '../app/paths.js'
 import WorkflowFigure from './public/WorkflowFigure.jsx'
 import useAsync from '../app/useAsync.js'
-import { fetchAbout } from '../api/client.js'
+import { fetchAbout, loginProviders, serverOrigin } from '../api/client.js'
 
 /**
  * M14 — register and sign in.
@@ -27,6 +28,9 @@ export default function SignIn({ initialMode = 'login' }) {
   // from the server's own catalogue. It is decoration that happens to be
   // true; if the server is unreachable the figure falls back to role names.
   const about = useAsync(() => fetchAbout(), [])
+  // Identity providers are a server fact, so the client asks rather than
+  // assumes. See loginProviders() in api/client.js.
+  const providers = loginProviders(about.data)
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -73,8 +77,8 @@ export default function SignIn({ initialMode = 'login' }) {
     <div className="auth page-enter">
       <div className="auth-panel">
         <Link to={paths.landing} className="auth-brand">
-          <span className="brand-mark" aria-hidden="true"><Icon name="trigger" size={15} strokeWidth={2} /></span>
-          <span className="brand-name">{t('app.name')}</span>
+          <span className="brand-logo" aria-hidden="true" />
+          <span className="sr-only">{t('app.name')}</span>
         </Link>
 
         <h1 className="auth-title">{t(mode === 'login' ? 'auth.sign_in' : 'auth.create_account')}</h1>
@@ -131,6 +135,29 @@ export default function SignIn({ initialMode = 'login' }) {
             {t(mode === 'login' ? 'auth.sign_in' : 'auth.create_account')}
           </Button>
         </form>
+
+        {/* Shown only when the server advertises a configured provider.
+            Nothing appears today, and nothing here needs changing when F1
+            lands: the server starts answering with a provider list and the
+            buttons arrive with it. A button built on a constant would send
+            people to a 501. */}
+        {providers.length > 0 && (
+          <>
+            <p className="auth-or"><span>{t('auth.or')}</span></p>
+            <div className="auth-oidc">
+              {providers.map((p) => (
+                /* A plain link, not a fetch: the flow is server-driven and
+                   leaves the single-page app entirely (contract 8.2b), so a
+                   full navigation is the honest thing. */
+                <a key={p.id} className="btn btn-ghost btn-lg btn-block"
+                   href={`${serverOrigin()}/api/v1/auth/oidc/${p.id}/start?client=web`}>
+                  <ServiceMark id={p.id} />
+                  {t('auth.continue_with', { provider: p.name })}
+                </a>
+              ))}
+            </div>
+          </>
+        )}
 
         <p className="auth-switch">
           <Link className="link" to={mode === 'login' ? paths.register : paths.login}>

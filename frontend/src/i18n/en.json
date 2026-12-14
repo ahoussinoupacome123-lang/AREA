@@ -27,7 +27,9 @@
     "signed_in_as": "Signed in as {{email}}.",
     "switch_to_login": "Already have an account? Sign in.",
     "switch_to_register": "No account yet? Create one.",
-    "working": "Working…"
+    "working": "Working…",
+    "or": "or",
+    "continue_with": "Continue with {{provider}}"
   },
   "builder": {
     "action": "Action",

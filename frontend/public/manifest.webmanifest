@@ -7,7 +7,7 @@
   "scope": "/",
   "display": "standalone",
   "background_color": "#F6F7F6",
-  "theme_color": "#0D6E63",
+  "theme_color": "#1F4FD8",
   "orientation": "any",
   "lang": "en",
   "categories": ["productivity", "developer"],
