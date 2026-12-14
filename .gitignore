@@ -44,3 +44,8 @@ frontend/poc/*/dist/
 
 # Web client build output
 frontend/dist/
+
+# Local tooling scratch (headless Chrome profiles, screenshots)
+.taste-skill/
+frontend/.taste-skill/
+frontend/shots/

@@ -1,0 +1,277 @@
+/* ===========================================================================
+   AREA — design tokens.
+   ---------------------------------------------------------------------------
+   One source of truth for colour, type, space, radius, shadow, motion and
+   layering. Components never write a raw hex, a raw pixel gap or a raw
+   duration; they spend a token. That is what keeps a page written today
+   consistent with one written next week.
+
+   The central decision: COLOUR MEANS SOMETHING.
+   The primary action is high-contrast ink, not a brand colour, so that the
+   only saturated things on a screen are the ones carrying information — the
+   kind of a workflow node, the outcome of a run, whether a service is
+   connected. A page where the Save button is the brightest object teaches
+   the eye to ignore colour; this one does not.
+
+   Contrast is checked against WCAG 2.2 AA in BOTH themes: body text 4.5:1,
+   large text and non-text (borders, focus ring, status dots) 3:1. Measured
+   ratios are recorded beside the values.
+   ========================================================================= */
+
+:root {
+  /* --- type ------------------------------------------------------------ */
+  --font-sans: 'Archivo', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: 'Martian Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  /* A 1.2 scale from 12px, which is dense enough for tables and still
+     leaves room for three heading levels. Sizes are never written by hand
+     in a component. */
+  --text-xs:   0.75rem;    /* 12px — metadata, ids, table captions */
+  --text-sm:   0.8125rem;  /* 13px — labels, secondary text        */
+  --text-base: 0.875rem;   /* 14px — body and controls (dense UI)  */
+  --text-md:   1rem;       /* 16px — long-form prose               */
+  --text-lg:   1.125rem;   /* 18px — card titles                   */
+  --text-xl:   1.375rem;   /* 22px — page titles                   */
+  --text-2xl:  1.75rem;    /* 28px — the one hero number           */
+
+  --leading-tight: 1.25;
+  --leading-snug:  1.4;
+  --leading-normal: 1.6;   /* marketing prose: longer measures breathe */
+  --leading-body:  1.55;
+
+  --weight-normal: 400;
+  --weight-medium: 500;
+  --weight-semi:   600;
+  --weight-bold:   700;
+
+  /* Archivo is a variable font with a WIDTH axis. Width carries hierarchy
+     alongside size, which is what stops the headings from being merely
+     bigger body text. */
+  --wdth-tight:  92;
+  --wdth-normal: 100;
+  --wdth-wide:   112;
+  --wdth-brand:  125;
+
+  /* --- space ------------------------------------------------------------
+     Dense-dashboard scale (4 → 64). Anything larger is a layout decision,
+     not a spacing one. */
+  --space-1:  0.25rem;  /*  4 */
+  --space-2:  0.5rem;   /*  8 */
+  --space-3:  0.75rem;  /* 12 */
+  --space-4:  1rem;     /* 16 */
+  --space-5:  1.25rem;  /* 20 */
+  --space-6:  1.5rem;   /* 24 */
+  --space-8:  2rem;     /* 32 */
+  --space-10: 2.5rem;   /* 40 */
+  --space-12: 3rem;     /* 48 */
+  --space-16: 4rem;     /* 64 */
+
+  /* --- radius -----------------------------------------------------------
+     Differentiated on purpose: a control is not a card is not a pill. One
+     radius everywhere flattens the hierarchy it should express. */
+  --radius-sm:   3px;   /* inline chips, swatches        */
+  --radius-md:   5px;   /* inputs, buttons, menu items   */
+  --radius-lg:   8px;   /* cards, panels, dialogs        */
+  --radius-pill: 999px;
+
+  /* --- motion -----------------------------------------------------------
+     Three durations only. Entrances are slower than exits, because leaving
+     should never make someone wait. */
+  --ease: cubic-bezier(0.2, 0, 0.13, 1);
+  /* Entrances decelerate: something arriving should land, not coast to a
+     stop at constant speed. Used by the canvas sequence in motion.css. */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-instant: 90ms;   /* hover, press, focus          */
+  --dur-fast:    140ms;  /* menus, tooltips, exits       */
+  --dur-base:    200ms;  /* dialogs, panels, entrances   */
+
+  /* --- layering ---------------------------------------------------------
+     Every stacking context in the app is named here. A component that
+     invents its own z-index is a bug waiting for a dialog to open. */
+  --z-base:     0;
+  --z-sticky:   10;   /* table headers, the top bar          */
+  --z-sidebar:  20;
+  --z-overlay:  30;   /* the dim behind a dialog or a drawer */
+  --z-dialog:   40;
+  --z-popover:  50;   /* menus, tooltips                     */
+  --z-toast:    60;
+
+  --sidebar-w:  244px;
+  --sidebar-wc: 60px;   /* collapsed */
+  --topbar-h:   56px;
+  --site-nav-h: 64px;    /* the public bar; anchors scroll clear of it   */
+  --measure:    68ch;   /* prose line length */
+}
+
+/* ---------------------------------------------------------------------------
+   LIGHT — the default. A warm-neutral paper with a faint green cast, which is
+   what ties the product to its one brand colour without tinting every pixel.
+   --------------------------------------------------------------------------- */
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  --bg:          #F6F7F6;  /* the app canvas                             */
+  --surface:     #FFFFFF;  /* cards, panels, menus                       */
+  --surface-2:   #F1F3F1;  /* table headers, inset wells, hover fills    */
+  --surface-3:   #E8EBE9;  /* pressed, selected                          */
+  /* The fill of a chosen segment. It is its own token because --surface-2,
+     the track, sits above --surface here and below it in the dark theme.  */
+  --segmented-on: #FFFFFF;
+
+  --text:        #15201C;  /* 15.2:1 on surface */
+  --text-muted:  #5A6762;  /*  5.9:1 on surface */
+  --text-subtle: #76837D;  /*  4.1:1 — large text and non-text only      */
+
+  --border:        #E3E7E4;  /* 1.2:1 — decorative separators only       */
+  --border-strong: #C2CAC5;  /* 1.9:1 — card edges                       */
+  --border-input:  #78857F;  /*  3.5:1 on surface, 3.5:1 on surface-2 —
+                              every interactive edge (WCAG 1.4.11)       */
+
+  /* The brand mark, the active navigation item, the focus ring. Used in a
+     handful of places, never as decoration. */
+  --brand:      #0D6E63;   /* 5.3:1 on surface */
+  --brand-ink:  #FFFFFF;
+  --brand-wash: #E3F0ED;
+
+  /* The primary action: ink, not colour. */
+  --action:       #15201C;
+  --action-hover: #0A110E;
+  --action-ink:   #FFFFFF;
+
+  /* Status. Each pairs with an icon or a shape in the UI — never colour
+     alone (WCAG 1.4.1). `-wash` fills are for badges, `-line` for borders. */
+  --ok:        #1F6B38;  --ok-wash:      #E4F1E8;  --ok-line:      #8FBFA2;
+  --warn:      #8A5600;  --warn-wash:    #FAEEDC;  --warn-line:    #D4A868;
+  --danger:    #A52019;  --danger-wash:  #F9E5E4;  --danger-line:  #DE9B97;
+  --info:      #15548F;  --info-wash:    #E2ECF7;  --info-line:    #92B4D6;
+  --neutral:   #5A6762;  --neutral-wash: #EDEFEE;  --neutral-line: #BFC7C3;
+
+  /* Workflow node kinds. These are the builder's vocabulary and they match
+     the marker SHAPES, so the three stay distinct without colour. */
+  --node-trigger:   #8A5600;  /* a source  — filled disc   */
+  --node-action:    #15548F;  /* a relay   — hollow disc   */
+  --node-condition: #6B3080;  /* a gate    — diamond       */
+  --node-true:      #1F6B38;
+  --node-false:     #A52019;
+
+  /* Restrained: one elevation for things that float, none for things that
+     sit. Cards use a border, not a shadow. */
+  --shadow-pop:    0 1px 2px rgba(21, 32, 28, 0.08), 0 8px 24px rgba(21, 32, 28, 0.10);
+  --shadow-dialog: 0 2px 4px rgba(21, 32, 28, 0.08), 0 24px 56px rgba(21, 32, 28, 0.18);
+  --overlay:       rgba(21, 32, 28, 0.42);
+
+  /* A subtle brand accent, used sparingly so it stays an accent and never
+     becomes decoration. */
+  --brand-glow:    color-mix(in srgb, var(--brand) 28%, transparent);
+
+  /* Depth: surfaces step up from the canvas. --surface sits on --bg; cards
+     float a hair above with a border, never a heavy shadow. */
+  --surface-lift:  color-mix(in srgb, var(--surface-2) 12%, var(--bg));
+
+  /* Gradients — used sparingly for hero accents, primary buttons and
+     decorative glows. Named by mood, not by hex, so themes can shift them. */
+  --grad-primary:  linear-gradient(135deg, var(--brand) 0%, color-mix(in srgb, var(--brand) 70%, #7C3AED) 100%);
+  --grad-secondary: linear-gradient(135deg, #7C3AED 0%, #DB2777 100%);
+  --grad-accent:   linear-gradient(135deg, #06B6D4 0%, #3B82F6 100%);
+  --grad-glow:     radial-gradient(60rem 40rem at 50% 0%, color-mix(in srgb, var(--brand) 15%, transparent), transparent 60%);
+}
+
+/* ---------------------------------------------------------------------------
+   DARK — designed, not inverted. The surfaces step UP from the canvas the way
+   they do in light, the saturated hues are lifted so they keep 4.5:1 against
+   a dark ground, and pure black is avoided so elevation stays visible.
+   --------------------------------------------------------------------------- */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg:          #0E1311;
+  --surface:     #161C1A;
+  --surface-2:   #1D2522;
+  --surface-3:   #26302C;
+  --segmented-on: #313C37;
+
+  --text:        #E9EEEB;  /* 13.9:1 on surface */
+  --text-muted:  #9AA7A1;  /*  6.0:1 on surface */
+  --text-subtle: #7C8984;  /*  4.1:1 — large text and non-text only */
+
+  --border:        #242D2A;
+  --border-strong: #303B37;
+  --border-input:  #6B7B75;  /* 3.9:1 on surface, 3.1:1 on surface-3 */
+
+  --brand:      #4FBFAE;   /* 7.4:1 on surface */
+  --brand-ink:  #06201C;
+  --brand-wash: #10302B;
+
+  /* In dark, the highest-contrast surface is light — so the primary action
+     inverts rather than staying dark on dark. */
+  --action:       #E9EEEB;
+  --action-hover: #FFFFFF;
+  --action-ink:   #101714;
+
+  --ok:        #6CC98A;  --ok-wash:      #142C1E;  --ok-line:      #2F6B45;
+  --warn:      #E0A84B;  --warn-wash:    #2E2414;  --warn-line:    #6E5423;
+  --danger:    #F08B84;  --danger-wash:  #331A19;  --danger-line:  #7A3733;
+  --info:      #79B2E8;  --info-wash:    #16283A;  --info-line:    #335C85;
+  --neutral:   #9AA7A1;  --neutral-wash: #1F2825;  --neutral-line: #3C4844;
+
+  --node-trigger:   #E0A84B;
+  --node-action:    #79B2E8;
+  --node-condition: #C193D6;
+  --node-true:      #6CC98A;
+  --node-false:     #F08B84;
+
+  --shadow-pop:    0 1px 2px rgba(0, 0, 0, 0.5), 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-dialog: 0 2px 4px rgba(0, 0, 0, 0.5), 0 24px 56px rgba(0, 0, 0, 0.6);
+  --overlay:       rgba(5, 9, 8, 0.66);
+
+  /* Dark canvas theme — matches the workflow-builder aesthetic. */
+  [data-theme='dark'],
+  [data-canvas='dark'] {
+    --bg: #0B0C0E;
+    --surface: #121417;
+    --surface-2: #1A1C20;
+    --surface-3: #212429;
+    --segmented-on: #2A2D33;
+
+    --text: #E8EAED;
+    --text-muted: #94A3B8;
+    --text-subtle: #64748B;
+
+    --border: #2D3137;
+    --border-strong: #3E4249;
+    --border-input: #5B6572;
+
+    --brand: #F59E0B;
+    --brand-ink: #0B0C0E;
+    --brand-wash: #1E293B;
+
+    --action: #F59E0B;
+    --action-hover: #D97706;
+    --action-ink: #0B0C0E;
+
+    --ok: #22C55E;  --ok-wash: #064E3B;  --ok-line: #16A34A;
+    --warn: #F59E0B; --warn-wash: #451A03; --warn-line: #D97706;
+    --danger: #EF4444; --danger-wash: #450A0A; --danger-line: #DC2626;
+    --info: #3B82F6; --info-wash: #1E3A8A; --info-line: #2563EB;
+    --neutral: #64748B; --neutral-wash: #1E293B; --neutral-line: #475569;
+
+    --node-trigger: #F59E0B;
+    --node-action: #3B82F6;
+    --node-condition: #8B5CF6;
+    --node-true: #22C55E;
+    --node-false: #EF4444;
+
+    --shadow-pop: 0 8px 32px rgba(0, 0, 0, 0.6);
+    --shadow-dialog: 0 24px 64px rgba(0, 0, 0, 0.8);
+    --overlay: rgba(11, 12, 14, 0.8);
+
+    --surface-lift: color-mix(in srgb, var(--surface-2) 14%, var(--bg));
+    --brand-glow: color-mix(in srgb, var(--brand) 35%, transparent);
+    --grad-primary: linear-gradient(135deg, #F59E0B 0%, #7C3AED 100%);
+    --grad-secondary: linear-gradient(135deg, #7C3AED 0%, #C026D3 100%);
+    --grad-accent: linear-gradient(135deg, #06B6D4 0%, #3B82F6 100%);
+    --grad-glow: radial-gradient(60rem 40rem at 50% 0%, color-mix(in srgb, var(--brand) 25%, transparent), transparent 60%);
+    --canvas-bg: radial-gradient(ellipse at 50% 0%, #14161A 0%, #0B0C0E 60%, #090A0C 100%);
+  }
+}

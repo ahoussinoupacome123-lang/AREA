@@ -6,7 +6,32 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AREA</title>
+
+    <title>AREA — connect your services and automate what follows</title>
+    <meta name="description" content="AREA watches for something to happen in one service, tests it, and acts in another. Build a workflow once and it runs without you." />
+
+    <!-- The landing page rewrites the title and description for the active
+         language; these are the values a crawler that runs no script sees. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="AREA" />
+    <meta property="og:title" content="AREA — connect your services and automate what follows" />
+    <meta property="og:description" content="One trigger, the steps that follow it, and a test that can send the run two ways." />
+    <meta property="og:image" content="/icons/icon-512.png" />
+    <meta name="twitter:card" content="summary" />
+
+    <link rel="icon" type="image/svg+xml" href="/icons/area.svg" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- Matches the theme tokens, so the browser chrome does not clash with
+         the page in either theme. -->
+    <meta name="theme-color" content="#F6F7F6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0E1311" media="(prefers-color-scheme: dark)" />
+
+    <!-- The two faces are self-hosted and used immediately on the hero, so
+         they are fetched in parallel with the stylesheet rather than after
+         it. Only the Latin subsets: the rest load on demand. -->
+    <link rel="preload" href="/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/martianmono-latin.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body>
     <div id="root"></div>

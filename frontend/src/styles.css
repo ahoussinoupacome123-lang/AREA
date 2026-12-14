@@ -1,87 +1,66 @@
-/* Contrast is checked against WCAG AA: body text 4.5:1, borders and the focus
-   ring 3:1. The audit at the final milestone measures this; it is cheaper to
-   start inside the limit than to repaint later. */
-:root {
-  --bg: #ffffff;
-  --fg: #16202c;      /* 14.4:1 on white */
-  --muted: #53616f;   /* 5.9:1 on white  */
-  --line: #8a95a1;    /* 3.1:1 on white  */
-  --accent: #15507d;  /* 7.4:1 on white  */
-  --error: #96221d;   /* 7.0:1 on white  */
-}
-* { box-sizing: border-box; }
-body {
-  margin: 0; background: var(--bg); color: var(--fg);
-  font: 16px/1.5 system-ui, sans-serif;
-}
-header {
-  display: flex; align-items: center; justify-content: space-between;
-  gap: 1rem; flex-wrap: wrap;
-  padding: 1rem 1.25rem; border-bottom: 1px solid var(--line);
-}
-h1 { font-size: 1.25rem; margin: 0; }
-main { max-width: 42rem; margin: 0 auto; padding: 1.25rem; }
-.tagline { color: var(--muted); }
-.card { border: 1px solid var(--line); border-radius: 8px; padding: 1rem; }
-h2 { font-size: 1.05rem; margin-top: 0; }
-label { display: block; font-weight: 600; margin-bottom: .25rem; }
-input, select {
-  width: 100%; max-width: 28rem; padding: .5rem;
-  border: 1px solid var(--line); border-radius: 6px;
-  font: inherit; color: inherit; background: var(--bg);
-}
-.lang select { width: auto; }
-.lang label { display: inline-block; margin: 0 .5rem 0 0; font-weight: 500; }
-.help { color: var(--muted); font-size: .9rem; margin: .35rem 0 1rem; }
-button {
-  font: inherit; padding: .55rem 1rem; border: 1px solid var(--accent);
-  border-radius: 6px; background: var(--accent); color: #fff; cursor: pointer;
-}
-button[disabled] { opacity: .65; cursor: progress; }
-.result { margin: 1rem 0 0; min-height: 1.5rem; }
-.result.error { color: var(--error); }
+/* ===========================================================================
+   AREA — the web client.
 
-/* Focus must be VISIBLE: the whole builder has to be usable without a mouse,
-   and an invisible focus ring makes that impossible. */
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+   Styles are split by responsibility and ordered as explicit cascade layers.
+   Without layers a type selector and an element selector silently cancel each
+   other's spacing; with them the later layer always wins and the cascade is
+   readable from this one line.
 
-/* Keyboard users get a way past the header; it is off-screen until focused. */
-.skip {
-  position: absolute; left: -9999px;
-  background: var(--bg); color: var(--fg); padding: .5rem 1rem;
-}
-.skip:focus { left: .5rem; top: .5rem; z-index: 10; }
+     tokens      colour, type, space, radius, shadow, motion, layering
+     base        element defaults and the typographic system
+     components  the reusable kit: button, field, card, badge, table, dialog…
+     shell       sidebar, top bar, page frame
+     builder     the workflow canvas
+     motion      what moves, and why — it states transitions last on purpose
+     site        the public marketing page, on the same tokens
+     utilities   last, so a utility always wins
+   ========================================================================= */
+@layer tokens, base, components, shell, builder, motion, site, utilities;
 
-@media (prefers-reduced-motion: reduce) {
-  * { animation: none !important; transition: none !important; }
-}
+/* @import must precede every other rule but @charset and the @layer
+   statement above, or a browser drops it. */
+@import './design/tokens.css';
+@import './design/base.css';
+@import './design/components.css';
+@import './design/shell.css';
+@import './design/builder.css';
+@import './design/motion.css';
+@import './design/site.css';
 
-.banner {
-  margin: 0; padding: .6rem 1.25rem;
-  background: #fdf3d6; color: #4a3a07; border-bottom: 1px solid var(--line);
+/* Self-hosted on purpose: the stack is demonstrated with `docker compose up`,
+   sometimes on a lectern with no network, and a client that falls back to
+   Times on the day looks broken. Both faces are variable, and Archivo's WIDTH
+   axis is used as part of the type scale, which is why there is one file per
+   family rather than one per weight. */
+@font-face {
+  font-family: 'Archivo';
+  src: url('/fonts/archivo-latin.woff2') format('woff2');
+  font-weight: 100 900; font-stretch: 62% 125%; font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
 }
-.help.error { color: var(--error); }
-button.link {
-  background: none; border: none; color: var(--accent);
-  text-decoration: underline; padding: 0; font: inherit; cursor: pointer;
+@font-face {
+  font-family: 'Archivo';
+  src: url('/fonts/archivo-latin-ext.woff2') format('woff2');
+  font-weight: 100 900; font-stretch: 62% 125%; font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
-form button[type="submit"] { margin-top: .5rem; }
-
-.steps { list-style: none; padding: 0; margin: .5rem 0; }
-.step { border: 1px solid var(--line); border-radius: 6px; padding: .75rem; margin-bottom: .5rem; }
-.step.bad { border-color: var(--error); border-width: 2px; }
-.step-head { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
-.step-head label { margin: 0; }
-.step-head select { width: auto; flex: 1 1 14rem; }
-.nid { color: var(--muted); font-size: .85rem; }
-.param { margin-top: .75rem; }
-.param select.ref { width: auto; margin-top: .35rem; }
-.cond { border-left: 3px solid var(--accent); padding-left: .85rem; margin-top: 1rem; }
-.branch { margin-top: .75rem; }
-h3, h4 { margin-bottom: .35rem; }
-.actions { display: flex; gap: .5rem; margin-top: 1rem; }
-/* Visible to a screen reader, not on screen. */
-.sr-only {
-  position: absolute; width: 1px; height: 1px; overflow: hidden;
-  clip: rect(0 0 0 0); white-space: nowrap;
+@font-face {
+  font-family: 'Martian Mono';
+  src: url('/fonts/martianmono-latin.woff2') format('woff2');
+  font-weight: 100 900; font-stretch: 75% 112.5%; font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Martian Mono';
+  src: url('/fonts/martianmono-latin-ext.woff2') format('woff2');
+  font-weight: 100 900; font-stretch: 75% 112.5%; font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }

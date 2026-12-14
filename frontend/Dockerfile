@@ -21,6 +21,11 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY index.html vite.config.js ./
 COPY src ./src
+# public/ holds the self-hosted fonts, the icons, the web app manifest and the
+# service worker. Leaving it out does not fail the build - nginx's SPA
+# fallback answers every missing file with index.html and a 200, so the fonts
+# silently fell back to the system face and the app could not be installed.
+COPY public ./public
 RUN npm run build
 
 FROM nginx:1.27-alpine

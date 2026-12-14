@@ -44,9 +44,9 @@ export const TIMEOUT_ERROR = 'NETWORK_TIMEOUT'
  * the error envelope are handled in exactly one place.
  */
 export async function request(path, { method = 'GET', body, signal } = {}) {
-  // Until M1 and M8 land, requests go to the fake server. Flipping
-  // VITE_USE_FAKE_API to false is the whole switch to the real one: nothing
-  // outside this file knows which answered.
+  // Requests go to the real server unless the development fixture has been
+  // turned on explicitly (VITE_USE_FAKE_API=true). Which one answered is
+  // known nowhere outside this file.
   if (isFake()) {
     try {
       return await fakeHandle(path, { method, body })
@@ -147,3 +147,43 @@ export const setEnabled = (id, enabled) =>
  */
 export const validateWorkflow = (input) =>
   request('/workflows/validate', { method: 'POST', body: input })
+
+export const getWorkflow = (id) => request(`/workflows/${id}`)
+export const replaceWorkflow = (id, input) => request(`/workflows/${id}`, { method: 'PUT', body: input })
+export const deleteWorkflow = (id) => request(`/workflows/${id}`, { method: 'DELETE' })
+
+/**
+ * What the workflows did, newest first (contract 8.3).
+ *
+ * There is no `GET /runs/:id` on the server, so a run's detail is read from
+ * the object the list already returns — it carries the per-node outcomes.
+ * Inventing a single-run endpoint here would be a client that only works
+ * against a server that does not exist.
+ */
+export const listRuns = (workflowId) =>
+  request(`/runs${workflowId ? `?workflow_id=${encodeURIComponent(workflowId)}` : ''}`)
+
+// --- services --------------------------------------------------------------
+/** One entry per service in the catalogue, with whether this user connected it. */
+export const listServices = () => request('/services')
+
+/**
+ * Begin OAuth2 delegation. The provider redirects to the SERVER, never to a
+ * client (contract 8.2); the server sends the browser back to
+ * /services?service=…&status=… when it is done.
+ */
+export const startOAuthConnect = (service) =>
+  request(`/oauth/${encodeURIComponent(service)}/start?client=web`, { method: 'POST' })
+
+/**
+ * Re-establish a session after a reload.
+ *
+ * The access token lives in memory only (contract 8.1), so a refresh is the
+ * cost of not putting it in localStorage where any script on the page could
+ * read it. The refresh token is an httpOnly cookie the browser sends itself.
+ */
+export async function refreshSession() {
+  const session = await request('/auth/refresh', { method: 'POST' })
+  setAccessToken(session.access_token)
+  return session
+}

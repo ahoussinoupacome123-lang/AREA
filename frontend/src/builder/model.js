@@ -13,6 +13,20 @@
 let seq = 0
 const newId = (p) => `${p}_${++seq}`
 
+/**
+ * Keep generated ids clear of the ones already in a loaded workflow.
+ *
+ * Without this, opening a saved workflow whose last node is `node_3` and
+ * adding a step produces a second `node_1` — and the server answers
+ * DUPLICATE_NODE_ID, which looks like a server bug and is ours.
+ */
+function reserveIds(ids) {
+  for (const id of ids) {
+    const m = /_(\d+)$/.exec(id)
+    if (m) seq = Math.max(seq, Number(m[1]))
+  }
+}
+
 export const emptyDraft = () => ({
   name: '',
   trigger: { node_id: 'trigger', action_id: '', params: {} },
@@ -114,3 +128,81 @@ export function indexCatalogue(about) {
   for (const c of about.conditions ?? []) byId.set(c.id, c)
   return { byId, actions, reactions, conditions: about.conditions ?? [], services: about.services ?? [] }
 }
+
+/**
+ * WorkflowInput -> draft. The exact inverse of serialise(), so that opening
+ * a saved workflow and saving it again without touching anything is a
+ * no-op on the wire.
+ *
+ * The chain is rebuilt by following `next`, starting from the only node
+ * nothing points at. The server guarantees that node exists and is unique:
+ * UNREACHABLE_NODE and CYCLE are both refused at creation, so a stored
+ * workflow always has exactly one head.
+ */
+export function fromWorkflow(wf) {
+  const byId = new Map((wf.nodes ?? []).map((n) => [n.id, n]))
+  reserveIds([...byId.keys()])
+
+  const targeted = new Set()
+  for (const n of wf.nodes ?? [])
+    for (const k of ['next', 'on_true', 'on_false']) if (n[k]) targeted.add(n[k])
+
+  const asReaction = (n) => ({
+    node_id: n.id,
+    kind: 'reaction',
+    reaction_id: n.reaction_id ?? '',
+    params: { ...(n.params ?? {}) },
+  })
+
+  /** Follow `next` from a node id, collecting reactions until the chain ends. */
+  const chainFrom = (startId) => {
+    const out = []
+    let cur = startId ? byId.get(startId) : undefined
+    while (cur && cur.type === 'reaction') {
+      out.push(asReaction(cur))
+      cur = cur.next ? byId.get(cur.next) : undefined
+    }
+    return out
+  }
+
+  const head = (wf.nodes ?? []).find((n) => !targeted.has(n.id))
+  const steps = []
+  let cur = head
+  while (cur && cur.type === 'reaction') {
+    steps.push(asReaction(cur))
+    cur = cur.next ? byId.get(cur.next) : undefined
+  }
+
+  // Either the chain ran into the condition, or the workflow is a condition
+  // on its own with no reactions before it.
+  const cond = cur?.type === 'condition' ? cur : (wf.nodes ?? []).find((n) => n.type === 'condition')
+
+  return {
+    name: wf.name ?? '',
+    trigger: {
+      node_id: wf.trigger?.node_id ?? 'trigger',
+      action_id: wf.trigger?.action_id ?? '',
+      params: { ...(wf.trigger?.params ?? {}) },
+    },
+    steps,
+    condition: cond
+      ? {
+          node_id: cond.id,
+          kind: 'condition',
+          expression: cond.expression ?? '',
+          params: { ...(cond.params ?? {}) },
+          onTrue: chainFrom(cond.on_true),
+          onFalse: chainFrom(cond.on_false),
+        }
+      : null,
+  }
+}
+
+/** Every node of a draft, in run order. Used to find one by id. */
+export const allNodes = (d) => [
+  d.trigger,
+  ...d.steps,
+  ...(d.condition ? [d.condition, ...d.condition.onTrue, ...d.condition.onFalse] : []),
+]
+
+export const findNode = (d, id) => allNodes(d).find((n) => n.node_id === id)

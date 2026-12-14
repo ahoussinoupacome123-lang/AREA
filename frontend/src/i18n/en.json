@@ -1,106 +1,436 @@
 {
+  "a11y": {
+    "breadcrumb": "You are here",
+    "collapse_nav": "Narrow the menu",
+    "expand_nav": "Widen the menu",
+    "open_nav": "Open the menu",
+    "primary_nav": "Sections",
+    "skip": "Skip to content"
+  },
   "app": {
     "name": "AREA",
     "tagline": "Connect your services, then let them work for you."
   },
-  "lang": {
-    "label": "Language",
-    "en": "English",
-    "fr": "Français"
-  },
-  "server": {
-    "title": "Application server",
-    "address": "Server address",
-    "help": "The address of the AREA server this client talks to. Set with VITE_API_BASE_URL.",
-    "check": "Check the server",
-    "checking": "Contacting the server…",
-    "reachable": "Server reachable in {{ms}} ms.",
-    "unreachable": "Server unreachable."
-  },
-  "errors": {
-    "auth_invalid_credentials": "That email or password is not correct.",
-    "auth_token_expired": "Your session has expired. Please sign in again.",
-    "auth_forbidden": "You are not allowed to do that.",
-    "validation_failed": "Some of what you entered is not valid.",
-    "workflow_invalid_structure": "This workflow does not follow the rules: a condition has exactly two branches, there is at most one condition, and branches do not merge.",
-    "workflow_undeclared_reference": "This step uses a value the earlier step does not publish.",
-    "not_found": "That does not exist, or you cannot see it.",
-    "service_not_connected": "You have not connected that service yet.",
-    "rate_limited": "Too many attempts. Please wait a moment.",
-    "oauth_state_invalid": "That sign-in attempt could not be verified. Please start again.",
-    "internal": "Something went wrong on our side.",
-    "network_unreachable": "The server could not be reached. Check the address and that the stack is running.",
-    "network_timeout": "The server took too long to answer.",
-    "unknown": "Something went wrong.",
-    "auth_not_confirmed": "This account has not been confirmed yet. Check your mail for the link.",
-    "not_implemented": "That is not available yet.",
-    "run_missing_value": "A value this step needed was empty when it ran."
-  },
   "auth": {
-    "sign_in": "Sign in",
+    "check_your_mail": "Account created. Check your mail for the confirmation link.",
     "create_account": "Create an account",
     "email": "Email",
+    "email_invalid": "This email address is not valid.",
+    "limited_bootstrap": "The server is receiving too many requests from this address right now, so we could not check whether you are already signed in. Wait a moment and reload before signing in again.",
+    "not_confirmed": "This account has not been confirmed yet. Check your mail for the confirmation link.",
     "password": "Password",
-    "working": "Working…",
     "password_rule": "At least 12 characters.",
     "password_too_short": "This password is too short.",
-    "email_invalid": "This email address is not valid.",
-    "not_confirmed": "This account has not been confirmed yet. Check your mail for the confirmation link.",
     "retry_after": "Try again in {{s}} seconds.",
-    "check_your_mail": "Account created. Check your mail for the confirmation link.",
-    "switch_to_register": "No account yet? Create one.",
-    "switch_to_login": "Already have an account? Sign in.",
+    "sign_in": "Sign in",
+    "sign_out": "Sign out",
     "signed_in_as": "Signed in as {{email}}.",
-    "sign_out": "Sign out"
-  },
-  "fake": {
-    "banner": "Connected to a fake server. The real one arrives with M1 and M8; set VITE_USE_FAKE_API=false to switch."
-  },
-  "reasons": {
-    "no_reaction": "A workflow needs at least one reaction.",
-    "duplicate_node_id": "Two steps have the same identifier.",
-    "unknown_action": "That trigger does not exist on the server.",
-    "unknown_reaction": "That action does not exist on the server.",
-    "unknown_expression": "That condition does not exist on the server.",
-    "missing_reaction_id": "This step has no action chosen.",
-    "missing_expression": "This condition has no test chosen.",
-    "misplaced_field": "This step uses a field that does not belong to its kind.",
-    "too_many_conditions": "A workflow may contain at most one condition.",
-    "unknown_successor": "This step points at a step that does not exist.",
-    "self_loop": "This step points at itself.",
-    "merge": "Two branches join back together. Branches must end separately.",
-    "cycle": "These steps form a loop.",
-    "unreachable_node": "This step can never run: nothing leads to it.",
-    "missing_param": "A required value is empty.",
-    "unknown_param": "This step was given a value it does not accept.",
-    "invalid_param_value": "This value is not valid for this field.",
-    "malformed_reference": "A reference is malformed. It should look like {{ trigger.subject }}.",
-    "unknown_source": "This reference points at a step that does not exist.",
-    "source_not_before": "This reference points at a step that runs later, or in the other branch.",
-    "undeclared_key": "That step does not publish this value."
+    "switch_to_login": "Already have an account? Sign in.",
+    "switch_to_register": "No account yet? Create one.",
+    "working": "Working…"
   },
   "builder": {
-    "title": "Build an automation",
-    "name": "Name",
-    "when": "When this happens",
-    "trigger": "Trigger",
-    "then": "Do this",
     "action": "Action",
     "add_action": "Add an action",
     "add_condition": "Add a condition",
-    "condition": "Condition",
-    "test": "Test",
-    "if_true": "If the test passes",
-    "if_false": "If it does not",
-    "branches_end": "Each branch ends the automation. Branches never join back together.",
-    "check": "Check",
-    "save": "Save",
+    "branch_ends": "This branch ends here.",
+    "branches_end": "Each branch ends on its own. The two never meet again.",
+    "check": "Check the workflow",
     "checking": "Checking with the server…",
-    "loading": "Loading the catalogue…",
-    "valid": "This automation is valid.",
-    "saved": "Saved. It starts disabled; turn it on when you are ready.",
+    "choose": "Choose…",
+    "condition": "Condition",
+    "if_false": "If it does not",
+    "if_true": "If the test passes",
+    "insert_reference": "Use a value:",
+    "inspector": "The selected step",
+    "lead": "One trigger, then the steps that follow it. One test may split it in two.",
+    "loading": "Loading the catalogue",
+    "name": "Name",
+    "name_help": "What it does, in a few words. You will read this in the list.",
+    "name_placeholder": "Tell me when an issue is assigned to me",
+    "no_actions_yet": "Nothing happens yet. Add the first action the trigger should run.",
+    "no_params": "This one needs no settings.",
+    "not_chosen": "Not chosen yet",
+    "publishes": "Values this step produces",
+    "publishes_help": "The steps after this one can use these.",
     "remove": "Remove",
+    "remove_condition": "Remove the test",
+    "remove_step": "Remove {{name}}",
     "required": "required",
-    "insert_reference": "Insert a value from an earlier step"
+    "save": "Save the workflow",
+    "saved": "Saved. It starts disabled; turn it on when you are ready.",
+    "select_a_step": "Pick a step on the left to set it up.",
+    "test": "Test",
+    "then": "Do this",
+    "title": "Build an automation",
+    "trigger": "Trigger",
+    "turn_off": "Turn the workflow off",
+    "turn_on": "Turn the workflow on",
+    "turned_off": "The workflow is off.",
+    "turned_on": "The workflow is on.",
+    "unsaved_body": "Save the workflow before leaving, or your changes are lost.",
+    "unsaved_title": "Unsaved changes",
+    "updated": "Changes saved.",
+    "valid": "The workflow is valid.",
+    "when": "When this happens"
+  },
+  "common": {
+    "actions": "Actions",
+    "cancel": "Cancel",
+    "close": "Close",
+    "delete": "Delete",
+    "edit": "Edit",
+    "loading": "Loading",
+    "retry": "Try again",
+    "save_changes": "Save changes",
+    "view_all": "See all"
+  },
+  "errors": {
+    "auth_forbidden": "You are not allowed to do that.",
+    "auth_invalid_credentials": "That email or password is not correct.",
+    "auth_not_confirmed": "This account has not been confirmed yet. Check your mail for the link.",
+    "auth_token_expired": "Your session has expired. Please sign in again.",
+    "internal": "Something went wrong on our side.",
+    "network_timeout": "The server took too long to answer.",
+    "network_unreachable": "The server could not be reached. Check the address and that the stack is running.",
+    "not_found": "That does not exist, or you cannot see it.",
+    "not_implemented": "That is not available yet.",
+    "oauth_state_invalid": "That sign-in attempt could not be verified. Please start again.",
+    "rate_limited": "Too many attempts. Please wait a moment.",
+    "run_missing_value": "A value this step needed was empty when it ran.",
+    "service_not_connected": "You have not connected that service yet.",
+    "unknown": "Something went wrong.",
+    "validation_failed": "Some of what you entered is not valid.",
+    "workflow_invalid_structure": "This workflow does not follow the rules: a condition has exactly two branches, there is at most one condition, and branches do not merge.",
+    "workflow_undeclared_reference": "This step uses a value the earlier step does not publish."
+  },
+  "fake": {
+    "banner": "Connected to a fake server. The real one arrives with M1 and M8; set VITE_USE_FAKE_API=false to switch.",
+    "short": "Fake server"
+  },
+  "lang": {
+    "en": "English",
+    "fr": "Français",
+    "label": "Language"
+  },
+  "marketing": {
+    "headline": "Connect the services you already use, and let them talk to each other.",
+    "point_1": "A trigger starts the workflow: a mail arrives, an issue is assigned to you, a timer goes off.",
+    "point_2": "Reactions run in order, and each one can use values the steps before it produced.",
+    "point_3": "One test can split the workflow in two, and each branch ends on its own."
+  },
+  "nav": {
+    "account": "Account",
+    "overview": "Overview",
+    "runs": "History",
+    "services": "Services",
+    "settings": "Settings",
+    "workflows": "Workflows"
+  },
+  "notfound": {
+    "back": "Back to the overview",
+    "home": "Back to the home page",
+    "text": "That address does not match anything in AREA.",
+    "title": "No such page"
+  },
+  "overview": {
+    "lead": "What is running, and what has run.",
+    "recent_runs": "Latest runs",
+    "recent_workflows": "Recently changed",
+    "summary": "Summary"
+  },
+  "patch": {
+    "action": "Add it to a spreadsheet",
+    "alt": "An example automation: a new message arrives, it is added to a spreadsheet, then one test sends the signal down one of two branches, each of which ends on its own.",
+    "example": "For example",
+    "fail": "File it away",
+    "pass": "Create a calendar event",
+    "test": "Does it mention a deadline?",
+    "trigger": "A new message arrives"
+  },
+  "reasons": {
+    "cycle": "These steps form a loop.",
+    "duplicate_node_id": "Two steps have the same identifier.",
+    "invalid_param_value": "This value is not valid for this field.",
+    "malformed_reference": "A reference is malformed. It should look like {{ trigger.subject }}.",
+    "merge": "Two branches join back together. Branches must end separately.",
+    "misplaced_field": "This step uses a field that does not belong to its kind.",
+    "missing_expression": "This condition has no test chosen.",
+    "missing_param": "A required value is empty.",
+    "missing_reaction_id": "This step has no action chosen.",
+    "no_reaction": "A workflow needs at least one reaction.",
+    "self_loop": "This step points at itself.",
+    "source_not_before": "This reference points at a step that runs later, or in the other branch.",
+    "too_many_conditions": "A workflow may contain at most one condition.",
+    "undeclared_key": "That step does not publish this value.",
+    "unknown_action": "That trigger does not exist on the server.",
+    "unknown_expression": "That condition does not exist on the server.",
+    "unknown_param": "This step was given a value it does not accept.",
+    "unknown_reaction": "That action does not exist on the server.",
+    "unknown_source": "This reference points at a step that does not exist.",
+    "unknown_successor": "This step points at a step that does not exist.",
+    "unreachable_node": "This step can never run: nothing leads to it."
+  },
+  "runs": {
+    "all_workflows": "All workflows",
+    "attempts": "{{count}} attempts",
+    "attempts_one": "1 attempt",
+    "col_duration": "Took",
+    "col_started": "Started",
+    "col_status": "Status",
+    "col_workflow": "Workflow",
+    "count": "{{count}} runs",
+    "count_one": "1 run",
+    "detail_title": "What each step did",
+    "empty_filtered": "This workflow has not run yet.",
+    "empty_text": "Turn a workflow on, and its runs appear here.",
+    "empty_title": "Nothing has run yet",
+    "failed_at": "Failed at {{node}}",
+    "filter": "Workflow",
+    "in_progress": "Still running",
+    "lead": "Every run the server has recorded, newest first.",
+    "never": "Never run",
+    "no_steps": "The server recorded no steps for this run.",
+    "outcome": {
+      "failed": "failed",
+      "skipped": "skipped",
+      "success": "ran"
+    },
+    "status": {
+      "failed": "Failed",
+      "rejected": "Rejected",
+      "running": "Running",
+      "success": "Succeeded"
+    },
+    "steps": "Steps",
+    "table_caption": "Runs, with their status, start time and duration.",
+    "unknown_workflow": "Deleted workflow"
+  },
+  "server": {
+    "address": "Server address",
+    "check": "Check the server",
+    "checking": "Contacting the server…",
+    "help": "The address of the AREA server this client talks to. Set with VITE_API_BASE_URL.",
+    "reachable": "Server reachable in {{ms}} ms.",
+    "title": "Application server",
+    "unreachable": "Server unreachable."
+  },
+  "services": {
+    "always_available": "Ready to use",
+    "auth_none": "Needs no account",
+    "auth_oauth": "Needs your permission",
+    "connect": "Connect",
+    "connected": "Connected",
+    "connected_at": "Connected on {{when}}",
+    "connected_of": "{{connected}} of {{total}} connected",
+    "connected_toast": "{{service}} is connected.",
+    "denied_toast": "{{service}} was not connected: permission was refused.",
+    "failed_toast": "{{service}} could not be connected. Try again.",
+    "lead": "A workflow can only use a service you have connected.",
+    "more_caps": "{{count}} more",
+    "no_caps": "No triggers or reactions",
+    "no_disconnect_note": "Disconnecting a service is not available here yet: the server has no route for it. Revoke AREA's access from the provider's own security settings instead.",
+    "not_connected": "Not connected",
+    "reaction_count": "{{count}} reactions",
+    "reaction_count_one": "1 reaction",
+    "trigger_count": "{{count}} triggers",
+    "trigger_count_one": "1 trigger",
+    "triggers": "Triggers",
+    "reactions": "Reactions"
+  },
+  "settings": {
+    "account": "Account",
+    "appearance": "Appearance",
+    "email_help": "Changing the address of an account is not available yet.",
+    "lang_help": "Applies immediately, and is remembered on this device.",
+    "lead": "Your account, and how this client behaves.",
+    "theme_help": "Matching the system follows your device, and changes with it."
+  },
+  "site": {
+    "cta": {
+      "create": "Create your account",
+      "text": "Connect your tools, build the workflow once, and let AREA do the repeating.",
+      "title": "Ready to stop doing it by hand?"
+    },
+    "features": {
+      "auth": {
+        "text": "Your access token stays in memory and never touches storage; the refresh token lives in a cookie the page cannot read.",
+        "title": "Sessions handled properly"
+      },
+      "builder": {
+        "text": "One trigger, then the steps that follow it in order, and at most one test that splits the run in two. The editor cannot draw a shape the engine would refuse.",
+        "title": "Workflows you can read"
+      },
+      "i18n": {
+        "text": "English and French across the whole flow, a light and a dark theme, and a keyboard path through every screen.",
+        "title": "Two languages, two themes"
+      },
+      "lead": "Six things the product does today. Nothing on this page describes work that is not finished.",
+      "refs": {
+        "text": "A step can use what an earlier step produced. The editor offers only the values that exist and only those of the right type.",
+        "title": "Pass values along the chain"
+      },
+      "runs": {
+        "text": "Every run is recorded step by step: what ran, what was skipped, what failed, and how many attempts it took.",
+        "title": "See what actually happened"
+      },
+      "services": {
+        "text": "Authorise a service through its own sign-in page and every workflow can use it. AREA never sees your password for it.",
+        "title": "Connect a service once"
+      },
+      "title": "What AREA actually does"
+    },
+    "footer": {
+      "account": "Account",
+      "api_docs": "API reference (OpenAPI)",
+      "api_docs_note": "Served by the AREA server while it is running.",
+      "made": "No analytics. The only cookie is your session.",
+      "product": "Product",
+      "resources": "Resources",
+      "rights": "© {{year}} AREA — an Epitech project.",
+      "tagline": "Workflow automation: one trigger, the steps that follow, and a test that can send the run two ways."
+    },
+    "hero": {
+      "badge": "Automation, without the repetition",
+      "cta": "Create your account",
+      "cta_secondary": "See how it works",
+      "figure_alt": "A workflow: an issue assigned to you starts it, a test on the text splits it in two, and each branch ends in its own action.",
+      "lead": "AREA waits for something to happen in one service, tests it, and acts in another. Build the workflow once; it runs without you.",
+      "note": "Runs in your browser. English and French, light and dark.",
+      "scroll": "See the product",
+      "title": "Your tools, finally talking to each other."
+    },
+    "how": {
+      "activate": {
+        "text": "AREA checks the workflow against the server before saving it, and refuses to turn it on until every service it needs is connected.",
+        "title": "Turn it on"
+      },
+      "build": {
+        "text": "Choose what starts it, add the steps that follow, and add a test if the run should go two ways.",
+        "title": "Build the workflow"
+      },
+      "connect": {
+        "text": "Pick a service on the Services page and authorise it. Some, like the timer, need no account at all.",
+        "title": "Connect your services"
+      },
+      "lead": "You will have a workflow running in about a minute.",
+      "title": "Four steps, start to finish",
+      "watch": {
+        "text": "The history shows every run and every step inside it, so a failure tells you which step failed and why.",
+        "title": "Watch what it did"
+      }
+    },
+    "integrations": {
+      "cta": "Browse the integrations",
+      "lead": "This list is not written into the page. It is the catalogue the server publishes, so it is always the set of connectors actually installed.",
+      "source": "Read from the server's catalogue when this page loaded: {{count}} services.",
+      "title": "The services AREA reaches today",
+      "unavailable": "The catalogue could not be loaded. It is served by the AREA server — start it and reload the page."
+    },
+    "meta": {
+      "description": "AREA watches for something to happen in one service, tests it, and acts in another. Build a workflow once and it runs without you.",
+      "title": "AREA — connect your services and automate what follows"
+    },
+    "nav": {
+      "close_menu": "Close the menu",
+      "features": "Features",
+      "get_started": "Get started",
+      "home": "AREA, home page",
+      "how": "How it works",
+      "integrations": "Integrations",
+      "login": "Log in",
+      "open_app": "Open AREA",
+      "open_menu": "Open the menu",
+      "primary": "Site sections",
+      "product": "Product",
+      "product_tour": "See the product",
+      "ways_in": "Ways in"
+    },
+    "product": {
+      "lead": "One trigger at the top, the steps that follow beneath it, and a single test that splits the run into two branches which each end. You can read a workflow without opening anything.",
+      "shot_alt": "The AREA workflow editor: a sidebar, a workflow on its rail, and the panel that configures the selected step.",
+      "shot_condition": "Text contains",
+      "shot_fail": "Create a page in a database",
+      "shot_field_channel": "Channel",
+      "shot_field_message": "Message",
+      "shot_list_alt": "The workflows list, each row showing a workflow and whether it is switched on.",
+      "shot_pass": "Post a message in a channel",
+      "shot_picker_alt": "Choosing what starts a workflow, from the services the server offers.",
+      "shot_services_alt": "The services page, each row a service and whether it needs connecting.",
+      "shot_trigger": "An issue is assigned to me",
+      "shot_url": "localhost:8081/app/workflows",
+      "title": "The editor shows the order things happen in.",
+      "wf_standup": "Weekly standup reminder",
+      "wf_triage": "Triage assigned issues"
+    },
+    "start": {
+      "install": {
+        "cta": "Install AREA",
+        "text": "Some browsers can install AREA so it opens in its own window, with its own icon, like any other application.",
+        "title": "Install it as an app"
+      },
+      "install_accepted": "Installing. AREA will open in its own window.",
+      "install_dismissed": "No problem — the browser works just as well.",
+      "install_done": "AREA is already installed on this device.",
+      "install_unavailable": "This browser does not offer an install prompt. Chrome and Edge do; in Safari, use Share then Add to Dock or Add to Home Screen.",
+      "lead": "Three ways in. All of them exist today; none of them is a waiting list.",
+      "self": {
+        "note": "Needs Docker with Compose v2. The project's README lists the two secrets it will refuse to start without.",
+        "text": "The whole stack — server, database and web client — starts with one command.",
+        "title": "Run your own"
+      },
+      "title": "Get started with AREA",
+      "web": {
+        "cta": "Create your account",
+        "text": "Nothing to install. Create an account and the editor opens straight away.",
+        "title": "Use it in your browser"
+      }
+    }
+  },
+  "stats": {
+    "active": "Turned on",
+    "connected": "Services connected",
+    "failed_runs": "Failed runs",
+    "of_runs": "out of {{total}} runs",
+    "of_total": "of {{total}} available",
+    "workflows": "Workflows"
+  },
+  "theme": {
+    "dark": "Dark",
+    "label": "Appearance",
+    "light": "Light",
+    "system": "Match the system"
+  },
+  "workflows": {
+    "actions_for": "Actions for {{name}}",
+    "clear_search": "Clear the search",
+    "col_last_run": "Last run",
+    "col_name": "Name",
+    "col_state": "State",
+    "col_updated": "Changed",
+    "connect_first": "Connect {{services}} on the Services page, then turn it on.",
+    "count": "{{count}} shown",
+    "count_one": "1 shown",
+    "delete_body": "{{name}} and its run history will be deleted. This cannot be undone.",
+    "delete_title": "Delete this workflow?",
+    "deleted_toast": "{{name}} is deleted.",
+    "disable_named": "Turn off {{name}}",
+    "disabled_toast": "{{name}} is off.",
+    "edit": "Edit workflow",
+    "empty_text": "A workflow connects a trigger to the reactions that follow it. Build the first one.",
+    "empty_title": "No workflows yet",
+    "enable_named": "Turn on {{name}}",
+    "enabled_toast": "{{name}} is on.",
+    "lead": "Each workflow starts with one trigger and runs its steps in order.",
+    "new": "New workflow",
+    "no_match_text": "No workflow is named like “{{query}}”.",
+    "no_match_title": "Nothing matches",
+    "off": "Off",
+    "on": "On",
+    "search": "Search by name",
+    "steps_count": "{{count}} steps",
+    "steps_count_one": "{{count}} step",
+    "table_caption": "Your workflows, with their state and their last run.",
+    "view_runs": "See its runs"
   }
 }

@@ -1,0 +1,368 @@
+/* ===========================================================================
+   The workflow canvas.
+   ---------------------------------------------------------------------------
+   AREA's model is a signal with somewhere to go: one trigger starts it,
+   reactions run in order, and at most one condition routes what is left down
+   one of two branches that each END. The canvas draws exactly that — a
+   continuous rail with steps docked onto it, forking once into two rails that
+   stop at a terminator.
+
+   The structure IS the rule. There is no markup here that can draw a merge,
+   a second condition or a nested one, which is the same guarantee the server
+   enforces. The server is still asked (POST /workflows/validate), because a
+   rule enforced only in a browser is a rule the Android client does not have.
+
+   Drawn in CSS, not SVG: it reflows, zooms and survives a 200% font size
+   without anything being recalculated.
+   ========================================================================= */
+
+@layer builder {
+
+  .wf { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--space-6); align-items: start; }
+  @media (max-width: 68rem) { .wf { grid-template-columns: minmax(0, 1fr); } }
+
+  /* === the canvas ========================================================= */
+  .wf {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: var(--space-6);
+    align-items: start;
+    background: var(--canvas-bg);
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+  @media (max-width: 68rem) { .wf { grid-template-columns: minmax(0, 1fr); } }
+
+  /* === the rail ========================================================= */
+  .run { position: relative; padding-left: var(--space-8); }
+  .run::before {
+    content: '';
+    position: absolute; left: 15px; top: 10px; bottom: 10px;
+    width: 2px;
+    background: linear-gradient(180deg, transparent, var(--border-strong), transparent);
+    border-radius: var(--radius-pill);
+  }
+
+  .steps { display: flex; flex-direction: column; gap: var(--space-2); }
+  .steps > .add-step { align-self: flex-start; }
+
+  /* === a step =========================================================== */
+  .step { position: relative; }
+
+  /* Node marker: shape shows kind, colour shows state. */
+  .step::before {
+    content: '';
+    position: absolute; left: calc(-1 * var(--space-8) + 10px); top: 14px;
+    width: 14px; height: 14px;
+    box-sizing: border-box;
+    border-radius: var(--radius-pill);
+    border: 2px solid var(--border-strong);
+    background: var(--surface);
+    box-shadow: 0 0 0 3px var(--bg);
+  }
+  .step[data-kind='trigger']::before {
+    background: var(--node-trigger); border-color: var(--node-trigger);
+    box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px color-mix(in srgb, var(--node-trigger) 35%, transparent);
+  }
+  .step[data-kind='action']::before { border-color: var(--node-action); }
+  .step[data-kind='condition']::before {
+    background: var(--node-condition); border-color: var(--node-condition);
+    border-radius: 3px; transform: rotate(45deg);
+    box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px color-mix(in srgb, var(--node-condition) 35%, transparent);
+  }
+
+  /* Step card — dark, subtle border, orange when active/connected. */
+  .step-card {
+    display: flex; align-items: flex-start; gap: var(--space-3);
+    width: 100%;
+    padding: var(--space-3) var(--space-4);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    text-align: left;
+    font: inherit; color: inherit;
+    cursor: pointer;
+    transition: border-color var(--dur-instant) var(--ease),
+                background-color var(--dur-instant) var(--ease),
+                box-shadow var(--dur-instant) var(--ease),
+                transform var(--dur-instant) var(--ease);
+  }
+  .step-card:hover { border-color: var(--border-input); transform: translateY(-2px); box-shadow: var(--shadow-pop); }
+  .step-card[aria-current='true'] {
+    border-color: var(--brand);
+    box-shadow: 0 0 0 1px var(--brand), 0 0 0 5px var(--brand-glow);
+    background: var(--surface-3);
+  }
+  .step-card:active { transform: translateY(0); }
+  .step[data-invalid='true'] .step-card { border-color: var(--danger); background: color-mix(in srgb, var(--danger-wash) 50%, transparent); }
+
+  .step-ico {
+    display: grid; place-items: center;
+    width: 30px; height: 30px; flex: none;
+    border-radius: var(--radius-pill);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--text) 4%, transparent);
+    transition: background-color var(--dur-instant) var(--ease), border-color var(--dur-instant) var(--ease), color var(--dur-instant) var(--ease), transform var(--dur-instant) var(--ease);
+  }
+  .step-card:hover .step-ico { background: var(--surface-3); transform: scale(1.05); }
+  .step[data-kind='trigger']  .step-ico { color: var(--node-trigger); border-color: var(--node-trigger); }
+  .step[data-kind='action']   .step-ico { color: var(--node-action); border-color: var(--node-action); }
+  .step[data-kind='condition'] .step-ico { color: var(--node-condition); border-color: var(--node-condition); }
+
+  /* Type/category label + confidence score shown above the title, like the
+     reference UI ("TRIGGER • EMAIL", "0.45"). */
+  .step-meta {
+    display: flex; align-items: baseline; gap: var(--space-1);
+    margin-bottom: var(--space-1);
+  }
+  .step-type {
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semi);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-subtle);
+  }
+  .step-sep {
+    width: 1px; height: 10px;
+    background: var(--border);
+    margin: 0 var(--space-1);
+    align-self: center;
+  }
+  .step-confidence {
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semi);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+  }
+
+  .step-main { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+  .step-role {
+    font-size: var(--text-xs);
+    line-height: var(--leading-snug);
+    font-weight: var(--weight-medium);
+    color: var(--text-muted);
+  }
+  .step-title {
+    font-size: var(--text-base);
+    font-weight: var(--weight-semi);
+    line-height: var(--leading-snug);
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  .step-title-empty { color: var(--text-subtle); font-weight: var(--weight-medium); }
+  .step-summary {
+    margin-top: 2px;
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .step-summary .mono { color: var(--text-subtle); }
+  .step-aside { display: flex; align-items: center; gap: var(--space-2); flex: none; }
+
+  /* Every step reserves the width of the remove button, so the cards share a
+     right edge whether or not a given step can be removed. */
+  .step-actions { flex: none; width: 30px; display: flex; justify-content: center; }
+
+  /* === add a step ======================================================= */
+  .add-step {
+    display: inline-flex; align-items: center; gap: var(--space-2);
+    min-height: 30px;
+    padding: 0 var(--space-3);
+    border: 1px dashed var(--border-input);
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit; font-size: var(--text-sm); font-weight: var(--weight-medium);
+    cursor: pointer;
+    transition: border-color var(--dur-instant) var(--ease), color var(--dur-instant) var(--ease);
+  }
+  .add-step:hover { border-color: var(--brand); color: var(--brand); border-style: solid; }
+  .add-row { display: flex; gap: var(--space-2); flex-wrap: wrap; padding-top: var(--space-1); }
+
+  /* === the fork =========================================================
+     A condition has exactly two successors and the branches terminate. The
+     geometry is derived from the grid — column two starts at 50% plus half
+     the gap — so the crossbar and the rails cannot drift apart. */
+  .fork { position: relative; padding-top: var(--space-5); }
+  .fork::before {
+    content: ''; position: absolute; left: 15px; top: 0; height: var(--space-5);
+    width: 2px; background: var(--border-strong);
+  }
+  .branches {
+    position: relative;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-5);
+    padding-top: var(--space-4);
+  }
+  .branches::before {
+    content: ''; position: absolute; top: 0;
+    left: 15px; right: calc(50% - (var(--space-5) / 2) - 17px);
+    height: 2px; background: var(--border-strong);
+  }
+  .branch { position: relative; padding-left: var(--space-8); }
+  .branch::before {
+    content: ''; position: absolute; left: 15px; top: calc(-1 * var(--space-4)); bottom: 14px;
+    width: 2px; background: var(--border-strong);
+  }
+  /* The terminator: the rail stops here, visibly. A branch that faded out
+     would look unfinished rather than finished. */
+  .branch::after {
+    content: ''; position: absolute; left: 10px; bottom: 12px;
+    width: 12px; height: 2px; background: var(--border-strong);
+  }
+
+  .branch-head {
+    display: flex; align-items: center; gap: var(--space-2);
+    margin-bottom: var(--space-3);
+    font-size: var(--text-sm); font-weight: var(--weight-semi);
+  }
+  .branch[data-outcome='true']  .branch-head { color: var(--node-true); }
+  .branch[data-outcome='false'] .branch-head { color: var(--node-false); }
+  /* Round for the branch taken, square for the other: told apart with the
+     colour removed. */
+  .branch[data-outcome='true']  .branch-glyph { border-radius: var(--radius-pill); }
+  .branch[data-outcome='false'] .branch-glyph { border-radius: 2px; }
+  .branch-glyph { width: 8px; height: 8px; background: currentColor; flex: none; }
+  .branch-ends {
+    margin-top: var(--space-2);
+    font-size: var(--text-xs); color: var(--text-subtle);
+  }
+
+  @media (max-width: 46rem) {
+    .branches { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
+    /* Stacked, a crossbar would claim a geometry the layout no longer has;
+       the branch headings and terminators carry the fork instead. */
+    .branches::before { display: none; }
+    .branch::before { top: 0; }
+  }
+
+  /* === the inspector ====================================================
+     Configuration lives beside the canvas rather than inside the step, so
+     the sequence stays readable while one step is being edited. */
+  .inspector {
+    position: sticky; top: calc(var(--topbar-h) + var(--space-6));
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-pop);
+    max-height: calc(100vh - var(--topbar-h) - var(--space-12));
+    display: flex; flex-direction: column;
+  }
+  .inspector-head {
+    display: flex; align-items: flex-start; gap: var(--space-3);
+    padding: var(--space-4) var(--space-5);
+    border-bottom: 1px solid var(--border);
+    flex: none;
+    background: color-mix(in srgb, var(--surface-2) 60%, transparent);
+  }
+  .inspector-body { padding: var(--space-5); overflow-y: auto; }
+  .inspector-foot {
+    padding: var(--space-3) var(--space-5);
+    border-top: 1px solid var(--border);
+    flex: none;
+  }
+  .inspector-empty { padding: var(--space-8) var(--space-5); text-align: center; }
+  @media (max-width: 68rem) {
+    .inspector { position: static; max-height: none; }
+  }
+
+  .params { display: flex; flex-direction: column; gap: var(--space-4); }
+
+  /* A parameter can take a value published by an earlier step. The picker
+     is filtered BY TYPE, which about.json makes possible — dropping a
+     string where an integer is expected is refused as the user does it. */
+  /* The label takes its own line: next to the chips it broke into two words
+     in the inspector's narrow column. */
+  .param-ref > .text-xs { flex: 1 0 100%; }
+  .param-ref {
+    display: flex; align-items: center; gap: var(--space-2);
+    flex-wrap: wrap;
+    margin-top: var(--space-1);
+  }
+  .ref-chip {
+    display: inline-flex; align-items: center; gap: var(--space-1);
+    padding: 1px var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    font-family: var(--font-mono); font-size: 10px;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .ref-chip:hover { border-color: var(--brand); color: var(--brand); }
+
+  /* === run detail ======================================================= */
+  /* The run detail is nested INSIDE a table row. Full-width rules and
+     table-sized padding made each step look like another run; the list is
+     indented and tightened instead, so it reads as detail. */
+  .outcome-list {
+    display: flex; flex-direction: column; gap: var(--space-1);
+    max-width: var(--measure);
+    padding-left: var(--space-2);
+    border-left: 2px solid var(--border-strong);
+  }
+  .outcome {
+    display: flex; align-items: center; gap: var(--space-3);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-sm);
+  }
+  .outcome:nth-child(odd) { background: var(--surface); }
+  .outcome-ico { display: grid; place-items: center; width: 20px; flex: none; }
+  .outcome[data-outcome='success'] .outcome-ico { color: var(--ok); }
+  .outcome[data-outcome='failed']  .outcome-ico { color: var(--danger); }
+  .outcome[data-outcome='skipped'] .outcome-ico { color: var(--text-subtle); }
+  .outcome-id { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-muted); }
+
+  /* === services ========================================================= */
+  .svc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-4); }
+  .svc {
+    display: flex; flex-direction: column; gap: var(--space-3);
+    padding: var(--space-5);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    transition: border-color var(--dur-base) var(--ease), box-shadow var(--dur-base) var(--ease);
+  }
+  .svc:hover { border-color: var(--border-input); box-shadow: var(--shadow-pop); }
+  .svc-head { display: flex; align-items: center; gap: var(--space-3); }
+  .svc-logo {
+    display: grid; place-items: center;
+    width: 36px; height: 36px; flex: none;
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+  }
+  .svc-logo svg { width: 18px; height: 18px; }
+  .svc-logo-svg { width: 18px; height: 18px; }
+  .svc-name { font-size: var(--text-base); font-weight: var(--weight-semi); }
+  .svc-meta { display: flex; align-items: center; gap: var(--space-2); }
+  .svc-counts { margin-left: auto; display: flex; align-items: center; gap: var(--space-1); font-size: var(--text-xs); color: var(--text-muted); }
+  .svc-group { display: flex; flex-direction: column; gap: var(--space-1); }
+  .svc-group-label {
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .svc-caps { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+  .cap {
+    display: inline-flex; flex-direction: column; align-items: flex-start;
+    padding: 3px var(--space-2) 3px var(--space-2);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--text);
+    font-size: var(--text-sm);
+    line-height: 1.2;
+    transition: border-color var(--dur-instant) var(--ease), background-color var(--dur-instant) var(--ease), box-shadow var(--dur-instant) var(--ease), transform var(--dur-instant) var(--ease);
+  }
+  .cap-row { display: flex; align-items: center; gap: var(--space-1); }
+  .cap-glyph { width: 12px; height: 12px; color: var(--text-subtle); flex: none; }
+  .cap-name { font-family: var(--font-sans); font-weight: var(--weight-medium); }
+  .cap:hover { border-color: var(--brand); background: var(--grad-accent); color: var(--brand-ink); transform: translateY(-2px); box-shadow: 0 4px 12px color-mix(in srgb, var(--brand) 25%, transparent); }
+  .cap:hover .cap-glyph { color: var(--brand-ink); }
+  .svc-foot { margin-top: auto; display: flex; align-items: center; gap: var(--space-2); padding-top: var(--space-1); }
+}
