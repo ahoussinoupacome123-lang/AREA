@@ -258,3 +258,17 @@ the tokens too).
 - An ADR recording the decision (encryption location, key provisioning and
   rotation), with the rejected alternative and its cost.
 
+
+**Progress (11/12, before the MVP):**
+
+| Step | Status | Evidence |
+| ---- | ------ | -------- |
+| 1. Model `service_connections` | Done | `backend/migrations/001_initial_schema.sql`: ciphertext columns only, `status` active/revoked, deleted with the account |
+| 2. Encrypt in the database or in the application | **Done, measured.** Application side chosen | [`token-encryption.md`](token-encryption.md#where-to-encrypt-in-the-database-or-in-the-application-measured), `ops/db/compare-encryption.sh` and its raw output: equal on dumps and default logs; with statement logging, pgcrypto puts the key and the clear token in the PostgreSQL log; a ciphertext copied to another user is accepted by pgcrypto, refused by our cipher |
+| 3. Refresh for unattended hooks, no two hooks overwriting each other | Not started | Needs the OAuth2 flow (M21) and the hook scheduler (M19) |
+| 4. Revocation | Not started. Today a connection that cannot be read shows as "not connected" | — |
+
+Evidence already observable: ciphertext only in the database and in a dump,
+a tampered byte refused, a stolen ciphertext refused, key rotation
+(`ops/db/test-repositories.sh`). Still to produce: a full run whose logs
+contain no token, the refresh test, the revocation demo, the ADR.

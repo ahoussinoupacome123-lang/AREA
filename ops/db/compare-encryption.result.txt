@@ -1,0 +1,16 @@
+##### 1. Default PostgreSQL settings. A query that carries the secret fails.
+pgcrypto:    log lines with the key: 0
+application: log lines with the key: 0
+             (a parameter is not logged on error by default: log_parameter_max_length_on_error = 0)
+
+##### 2. Statement logging on (log_statement = all), as when debugging.
+pgcrypto:    log lines with the key: 1   with the clear token: 1
+application: log lines with the key: 0   with the clear token: 0
+
+##### 3. A database dump (pg_dump), the backup's view.
+pgcrypto:    clear token in the dump: 0   key in the dump: 0
+application: clear token in the dump: 0   key in the dump: 0
+
+##### 4. Someone with SQL access copies Alice's ciphertext onto Mallory's row.
+pgcrypto:    Mallory's row decrypts to Alice's token (accepted)
+application: refused (TokenDecryptError)

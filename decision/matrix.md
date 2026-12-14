@@ -158,29 +158,55 @@ Why, in one line per score that is not obvious (evidence in
 ### Alexis
 
 | Criterion | Weight | A: FastAPI | B: Go | C: NestJS |
-| --------- | ------ | ---------- | ----- | ---------------- |
-| OpenAPI contract | 3 | | | |
-| Hooks running in the background | 3 | | | |
-| Security defaults | 3 | | | |
-| OAuth2/OIDC and PostgreSQL libraries | 2 | | | |
-| Team familiarity | 2 | | | |
-| Docker packaging | 1 | | | |
-| **Weighted total** | | | | |
+| --------- | ------ | ---------- | ----- | --------- |
+| OpenAPI contract | 3 | 4 | 2 | 4 |
+| Hooks running in the background | 3 | 3 | 3 | 5 |
+| Security defaults | 3 | 3 | 4 | 2 |
+| OAuth2/OIDC and PostgreSQL libraries | 2 | 4 | 4 | 4 |
+| Team familiarity | 2 | 2 | 2 | 4 |
+| Docker packaging | 1 | 3 | 5 | 2 |
+| **Weighted total** | | **45** | **44** | **51** |
+
+Why, in one line per score that is not obvious (evidence in
+[`spikes/DISTANCE.md`](../spikes/DISTANCE.md) and my
+[`spikes/go/SPIKE.md`](../spikes/go/SPIKE.md)):
+
+- **Hooks (NestJS 5, Go 3, FastAPI 3):** the lowest Go score of the four
+  tables, and on my own spike. NestJS is the only run where a background job was
+  *seen* ticking next to the HTTP server (3 ticks in 3.5 s). My Go run never
+  started a `time.Ticker`; FastAPI never started APScheduler. Both are claims,
+  so both get the same 3.
+- **OpenAPI (FastAPI 4, NestJS 4, Go 2):** both FastAPI and NestJS served a
+  description and a UI, and both gave an empty body schema until a type is
+  declared (cross-check), so neither reaches the 5 of "no second source".
+  FastAPI is cheaper to fix (one annotation against a DTO class), not enough
+  for a full point. Go serves nothing: the spec would be a second artefact.
+- **Security (Go 4, FastAPI 3, NestJS 2):** observed on my run: no `Server`
+  banner, `nosniff`, CORS closed, zero dependencies; but **no timeouts by
+  default** (Slowloris), hence not 5. NestJS leaks `X-Powered-By`, echoes the
+  path in its 404 and pulls 98 packages.
+- **Libraries (4 for all):** no spike tried an OAuth2 or PostgreSQL library.
+  All three ecosystems have maintained ones, so the criterion does not
+  separate the options on what we observed.
+- **Familiarity (NestJS 4, Go 2, FastAPI 2):** I had never used Go before the
+  spike, and no one in the team had shipped Go or Python. NestJS gets 4, not 5:
+  the team knows TypeScript, not the framework.
+- **Docker (Go 5, FastAPI 3, NestJS 2):** observed: a 7.9 MB static binary
+  against 14 Python packages plus an interpreter, and 98 Node packages (49 MB).
 
 ## Divergences above 2 points
 
-Three of four tables are in. Nothing yet exceeds the two-point threshold that
-makes a score gap a formal finding, but two differences are worth recording,
+All four tables are in. Nothing exceeds the two-point threshold that makes a
+score gap a formal finding, but three differences are worth recording,
 because a table left empty would mean we either did not look or did not score
 independently.
 
 | Criterion | Option | Who scored low | Who scored high | What we found out |
 | --------- | ------ | -------------- | --------------- | ----------------- |
-| Team familiarity | C: NestJS | Moïse (3) | Pacome (5) | Spread of 2, at the threshold. Not a disagreement about NestJS but about what a shared language is worth. It is the whole reason Pacome totals 58 against 52 and 53 |
-| Security defaults | C: NestJS | Moïse and Murchid (2) | Pacome (3) | Spread of 1, but the *reasoning* diverges more than the number: Murchid weights the leaky defaults heavily because the phone reaches the server over a user-typed address; Pacome weights the 98-package tree instead, because SEC-DEPS is his. Same option, two different risks |
+| Team familiarity | C: NestJS | Moïse (3) | Pacome (5) | Spread of 2, at the threshold. Not a disagreement about NestJS but about what a shared language is worth. It is the whole reason Pacome totals 58 against 51 to 53 |
+| Hooks running in the background | B: Go | Alexis (3) | Moïse, Murchid and Pacome (5) | Spread of 2, at the threshold. Not a different opinion of Go but a different rule: Alexis scored only what a spike showed running, and no Go run started a timer. The three others scored what Go is known to offer |
+| Security defaults | C: NestJS | Moïse, Murchid and Alexis (2) | Pacome (3) | Spread of 1, but the *reasoning* diverges more than the number: Murchid weights the leaky defaults heavily because the phone reaches the server over a user-typed address; Pacome weights the 98-package tree instead, because SEC-DEPS is his. Same option, two different risks |
 
-**Still open:** Alexis has not scored. Until that table is in, the consolidated
-average is three readings, not four, and it is labelled as such.
 
 An empty table here would be suspicious: four people scoring six criteria the
 same way without talking means either they talked, or the criteria do not
@@ -188,19 +214,19 @@ discriminate.
 
 ## Consolidated result
 
-| Option | Pacome | Moïse | Murchid | Alexis | Average (3 in) |
+| Option | Pacome | Moïse | Murchid | Alexis | Average (4 in) |
 | ------ | ------ | ----- | ------- | ------ | -------------- |
-| A: FastAPI | 50 | 52 | 52 | | 51.3 |
-| B: Go | 50 | 50 | 50 | | 50.0 |
-| C: NestJS | **58** | 52 | 53 | | **54.3** |
+| A: FastAPI | 50 | 52 | 52 | 45 | 49.8 |
+| B: Go | 50 | 50 | 50 | 44 | 48.5 |
+| C: NestJS | **58** | 52 | 53 | 51 | **53.5** |
 
-**Reading with three members in (Moïse, Murchid and Pacome).** FastAPI and Go
-sit inside two points, so between those two **the total decides nothing**.
-NestJS is three points clear on the average, and the whole of that gap comes
-from one member's reading of one criterion — see the divergence table. What all
-three tables agree on:
+**Reading with all four members in.** FastAPI and Go sit inside two points, so
+between those two **the total decides nothing**. NestJS is 3.7 points clear on
+the average. With three tables in, that gap came entirely from Pacome's
+familiarity score; it no longer does: without Pacome's table, NestJS still
+leads by 2.3 (52.0 against 49.7). What all four tables agree on:
 
-- **Go loses on the OpenAPI contract** (2 from both of us). The description is
+- **Go loses on the OpenAPI contract** (2 from all four of us). The description is
   our contract with the web and Android clients, and Go is the only candidate
   where it is a second artefact to keep in sync by hand.
 - **NestJS and FastAPI split the two remaining weight-3 criteria.** NestJS ran

@@ -15,6 +15,7 @@ import type { RunRecord, WorkflowRecord } from '../workflows/repositories';
 import { Database } from './database';
 import { migrate } from './migrations';
 import { PostgresEffectClaimRepository } from './postgres-effect-claims.repository';
+import { PostgresHookEventRepository } from './postgres-hook-events.repository';
 import { PostgresSubscriptionRepository } from './postgres-subscriptions.repository';
 import { PostgresUserRepository } from './postgres-users.repository';
 import { PostgresRunRepository, PostgresWorkflowRepository } from './postgres-workflows.repository';
@@ -178,6 +179,22 @@ describe('PostgreSQL repositories (M11)', { skip: url ? false : 'TEST_DATABASE_U
       await workflows.delete(wf.id);
       assert.equal(await workflows.get(wf.id), undefined);
       assert.deepEqual(await runs.listByUser(wf.user_id), []);
+    });
+  });
+
+  describe('hook events (M19 deduplication)', () => {
+    it('an occurrence is new once per workflow, also after a restart and when two servers race', async () => {
+      const wf = workflow(await newUser());
+      const other = workflow(wf.user_id);
+      await workflows.save(wf);
+      await workflows.save(other);
+      const events = new PostgresHookEventRepository(db);
+      assert.equal(await events.record(wf.id, '2026-12-11T09:00'), true);
+      assert.equal(await events.record(wf.id, '2026-12-11T09:00'), false);
+      assert.equal(await new PostgresHookEventRepository(db).record(wf.id, '2026-12-11T09:00'), false);
+      assert.equal(await events.record(other.id, '2026-12-11T09:00'), true);
+      const race = await Promise.all([1, 2, 3, 4].map(() => events.record(wf.id, 'm-race')));
+      assert.equal(race.filter(Boolean).length, 1);
     });
   });
 

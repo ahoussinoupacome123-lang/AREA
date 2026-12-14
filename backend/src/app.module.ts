@@ -9,6 +9,7 @@ import { ErrorEnvelopeFilter } from './common/error-envelope.filter';
 import { APP_CONFIG, loadConfig, type AppConfig } from './config/config';
 import { AboutController } from './discovery/about.controller';
 import { PingController } from './health/ping.controller';
+import { HookSchedulerService } from './hooks/hook-scheduler.service';
 import { CONDITIONS, CONNECTORS } from './nodes/connectors';
 import { CONDITION_LIST, CONNECTOR_LIST, NodeRegistry } from './nodes/registry.service';
 import { storageProviders } from './persistence/storage';
@@ -61,6 +62,8 @@ const config = loadConfig();
     WorkflowValidator,
     WorkflowsService,
     ExecutorService,
+    // M19: polls every enabled workflow's Action and starts the runs.
+    HookSchedulerService,
   ],
 })
 export class AppModule {}
