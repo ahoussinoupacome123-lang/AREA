@@ -57,6 +57,13 @@ export class MailService implements OnApplicationShutdown {
       secure: cfg.secure,
       // An SMTP relay on a private network may take no credentials at all.
       auth: cfg.user ? { user: cfg.user, pass: cfg.password } : undefined,
+      // Nodemailer waits two minutes by default. This send is awaited inside
+      // POST /auth/register, so an unreachable relay would hold the request
+      // open for that long and the person would watch a spinner instead of
+      // being told to check their mail. Ten seconds, then give up and log it.
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 20_000,
     });
     return this.transporter;
   }

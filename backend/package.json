@@ -9,7 +9,8 @@
     "dev": "tsc -p tsconfig.build.json --watch",
     "openapi:export": "node dist/openapi-export.js",
     "test": "tsc -p tsconfig.test.json && node --test --test-concurrency=1 \"dist-test/**/*.spec.js\" \"dist-test/**/*.e2e-spec.js\"",
-    "lint": "tsc -p tsconfig.test.json --noEmit"
+    "lint": "tsc -p tsconfig.test.json --noEmit",
+    "mail:test": "node scripts/mail-test.mjs"
   },
   "engines": {
     "node": ">=22.12"
