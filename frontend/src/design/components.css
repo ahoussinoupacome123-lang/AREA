@@ -109,6 +109,11 @@
      figures so the digits sit in a fixed grid and a mistyped one is visible
      by position, and wide tracking so it reads as six separate characters
      rather than one number. Centred because there is nothing else in it. */
+  /* A wait shown next to the control it gates. Tabular figures so the
+     seconds tick in place instead of nudging the text sideways every second,
+     which is the kind of movement that pulls the eye for no reason. */
+  .countdown { font-variant-numeric: tabular-nums; }
+
   .input-code {
     font-family: var(--font-mono);
     font-size: var(--text-xl);
@@ -465,6 +470,14 @@
   .link {
     color: var(--brand); text-decoration: underline; text-underline-offset: 2px;
     background: none; border: 0; padding: 0; font: inherit; cursor: pointer;
+  }
+  /* A link-styled button that is waiting on a timer must not keep looking
+     like something to click: brand blue and an underline are a promise. It
+     drops to muted text with the seconds in tabular figures, so they tick in
+     place rather than shifting the line every second. */
+  .link:disabled {
+    color: var(--text-muted); text-decoration: none; cursor: default;
+    font-variant-numeric: tabular-nums;
   }
   .divider { height: 1px; background: var(--border); border: 0; margin: 0; }
 

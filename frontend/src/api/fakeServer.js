@@ -41,7 +41,14 @@ const pub = (id, type) => ({ id, type })
 
 /** Mirrors backend/src/nodes/connectors/. */
 const ABOUT = {
-  schema_version: '1.1',
+  schema_version: '1.2',
+  // Mirrors the real server (contract 5), so the confirmation screen counts
+  // down here exactly as it does against a real one.
+  login: {
+    local: true,
+    providers: [],
+    confirmation: { required: true, code_length: 6, code_ttl_seconds: 900 },
+  },
   server: { current_time: new Date().toISOString() },
   services: [
     {

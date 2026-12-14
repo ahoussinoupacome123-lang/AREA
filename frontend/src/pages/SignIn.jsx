@@ -14,6 +14,7 @@ import { LOCALES } from '../i18n/index.js'
 import { paths } from '../app/paths.js'
 import WorkflowFigure from './public/WorkflowFigure.jsx'
 import useAsync from '../app/useAsync.js'
+import useCountdown, { mmss } from '../app/useCountdown.js'
 import { fetchAbout, loginProviders, serverOrigin } from '../api/client.js'
 
 /**
@@ -23,6 +24,13 @@ import { fetchAbout, loginProviders, serverOrigin } from '../api/client.js'
  * was built against a server that refuses things on purpose rather than
  * against a happy path.
  */
+/**
+ * How long before a new code can be asked for. A client-side wait: the server
+ * rate-limits /auth per IP (AUTH_RATE_LIMIT_PER_MINUTE) and that is what
+ * stops abuse. This stops impatience, which is a different problem.
+ */
+const RESEND_COOLDOWN_SECONDS = 180
+
 export default function SignIn({ initialMode = 'login' }) {
   const { t, i18n } = useTranslation()
   const { user, ready, limited, signIn } = useSession()
@@ -55,6 +63,32 @@ export default function SignIn({ initialMode = 'login' }) {
   const [resent, setResent] = useState(false)
   const codeRef = useRef(null)
 
+  // When the code in hand was sent. Both waits below are measured from it, so
+  // a resend restarts both by moving one value.
+  const [sentAt, setSentAt] = useState(0)
+
+  // How long a code lives is the SERVER's setting
+  // (CONFIRMATION_CODE_TTL_SECONDS), published in about.json because this
+  // screen counts down with it. The fallbacks are the server's own defaults,
+  // used while about.json is still loading or on a server too old to say.
+  const confirmation = about.data?.login?.confirmation
+  const codeLength = confirmation?.code_length ?? 6
+  const codeTtlSeconds = confirmation?.code_ttl_seconds ?? 900
+
+  // Two waits, both deliberate:
+  //
+  //   - a new code cannot be asked for straight away. Mail takes a few
+  //     seconds to arrive and the usual reaction to silence is to press the
+  //     button again, which sends a second code and makes the first one look
+  //     broken. Three minutes, shown, so the wait is a fact rather than a
+  //     button that does nothing.
+  //   - the address cannot be changed while a code for the current one is
+  //     still live, so the screen is never juggling two outstanding codes.
+  //     It unlocks when that code expires.
+  const resendIn = useCountdown(sentAt ? sentAt + RESEND_COOLDOWN_SECONDS * 1000 : 0)
+  const expiresIn = useCountdown(sentAt ? sentAt + codeTtlSeconds * 1000 : 0)
+  const codeExpired = Boolean(sentAt) && expiresIn === 0
+
   // Already signed in? There is nothing to do on this page.
   if (ready && user) return <Navigate to={location.state?.from ?? paths.app} replace />
 
@@ -77,6 +111,7 @@ export default function SignIn({ initialMode = 'login' }) {
       } else {
         await register(email, password)
         setStep('code')
+        setSentAt(Date.now())
         // The field that is now the whole point of the screen.
         requestAnimationFrame(() => codeRef.current?.focus())
       }
@@ -108,6 +143,8 @@ export default function SignIn({ initialMode = 'login' }) {
     try {
       await resendConfirmation(email)
       setResent(true)
+      // Restarts both waits: this is now the code that counts.
+      setSentAt(Date.now())
       setCode('')
       requestAnimationFrame(() => codeRef.current?.focus())
     } catch (err) {
@@ -158,10 +195,21 @@ export default function SignIn({ initialMode = 'login' }) {
           </div>
         )}
 
-        {step === 'code' && !error && (
+        {step === 'code' && !error && !codeExpired && (
           <div className="alert alert-ok" role="status">
             <Icon name="ok" size={15} className="alert-icon" />
             <span>{resent ? t('auth.code_resent') : t('auth.check_your_mail')}</span>
+          </div>
+        )}
+
+        {/* The code in hand is now worthless; saying so beats letting someone
+            type it and read a refusal. role="status" announces this once,
+            which is why the ticking numbers below are NOT in a live region:
+            a screen reader would read every second of them aloud. */}
+        {step === 'code' && codeExpired && (
+          <div className="alert alert-warn" role="status">
+            <Icon name="alert" size={15} className="alert-icon" />
+            <span>{t('auth.code_expired')}</span>
           </div>
         )}
 
@@ -174,7 +222,7 @@ export default function SignIn({ initialMode = 'login' }) {
         {step === 'code' ? (
           <form onSubmit={submitCode} noValidate className="auth-form">
             <Field id="code" label={t('auth.code')} required hint={t('builder.required')}
-                   help={t('auth.code_help')}
+                   help={t('auth.code_help', { digits: codeLength, minutes: Math.round(codeTtlSeconds / 60) })}
                    error={codeError ? t('auth.code_invalid') : undefined}>
               {(p) => (
                 <Input {...p} ref={codeRef} type="text" required
@@ -183,26 +231,43 @@ export default function SignIn({ initialMode = 'login' }) {
                           alphabet. inputMode rather than type="number",
                           which would add a spinner and drop leading zeros. */
                        inputMode="numeric" autoComplete="one-time-code"
-                       pattern="[0-9]{6}" maxLength={6} className="input-code"
+                       pattern={`[0-9]{${codeLength}}`} maxLength={codeLength} className="input-code"
                        value={code}
-                       onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} />
+                       onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, codeLength))} />
               )}
             </Field>
 
             <Button type="submit" variant="primary" size="lg" block busy={busy}
-                    disabled={code.length < 6}>
+                    disabled={code.length < codeLength}>
               {t('auth.confirm_account')}
             </Button>
 
+            {/* How long what they are holding is good for. Plain text, no
+                live region: see the note on the expiry alert above. */}
+            {!codeExpired && expiresIn > 0 && (
+              <p className="text-xs muted countdown">
+                {t('auth.code_valid_for', { time: mmss(expiresIn) })}
+              </p>
+            )}
+
             <p className="auth-switch">
-              <button type="button" className="link" onClick={resend} disabled={busy}>
-                {t('auth.resend_code')}
+              {/* Both of these are disabled rather than hidden, and both say
+                  what they are waiting for. A control that vanishes leaves
+                  someone looking for it; one that is greyed out with a timer
+                  on it has already answered the question. */}
+              <button type="button" className="link" onClick={resend}
+                      disabled={busy || resendIn > 0}>
+                {resendIn > 0 ? t('auth.resend_wait', { time: mmss(resendIn) }) : t('auth.resend_code')}
               </button>
               {' · '}
-              {/* Mistyped the address: go back rather than start again. */}
-              <button type="button" className="link" disabled={busy}
-                      onClick={() => { setStep('credentials'); setCode(''); setError(null); setResent(false) }}>
-                {t('auth.change_email')}
+              <button type="button" className="link" disabled={busy || expiresIn > 0}
+                      onClick={() => {
+                        setStep('credentials'); setCode(''); setError(null)
+                        setResent(false); setSentAt(0)
+                      }}>
+                {expiresIn > 0
+                  ? t('auth.change_email_wait', { time: mmss(expiresIn) })
+                  : t('auth.change_email')}
               </button>
             </p>
           </form>

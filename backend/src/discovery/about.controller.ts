@@ -2,13 +2,15 @@
 // registry, never from a second hand-written catalogue: a new connector
 // appears here as soon as it is registered (ENG-EXT acceptance criterion).
 
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Inject } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
+import { CONFIRMATION_CODE_LENGTH } from '../auth/auth.service';
 import { Public } from '../auth/public.decorator';
+import { APP_CONFIG, type AppConfig } from '../config/config';
 import { NodeRegistry } from '../nodes/registry.service';
 import type { ParamSpec, PublishSpec } from '../nodes/node.types';
 
-export const ABOUT_SCHEMA_VERSION = '1.1';
+export const ABOUT_SCHEMA_VERSION = '1.2';
 
 class ParamSpecDto {
   @ApiProperty() id!: string;
@@ -45,6 +47,41 @@ class ServiceSpec {
   @ApiProperty({ type: [ComponentSpec] }) reactions!: ComponentSpec[];
 }
 
+class ConfirmationInfo {
+  @ApiProperty({ description: 'Whether a manual registration must be confirmed before it can sign in' })
+  required!: boolean;
+
+  @ApiProperty({ description: 'Digits in the emailed code, so a client can size and validate its field' })
+  code_length!: number;
+
+  @ApiProperty({
+    description:
+      'How long that code stays valid. A client counts down with this rather than assuming 15 ' +
+      'minutes, which is only the default — CONFIRMATION_CODE_TTL_SECONDS changes it per deployment.',
+  })
+  code_ttl_seconds!: number;
+}
+
+class ProviderInfo {
+  @ApiProperty({ examples: ['google', 'github'] }) id!: string;
+  @ApiProperty({ examples: ['Google'] }) name!: string;
+}
+
+class LoginInfo {
+  @ApiProperty({ description: 'Whether email-and-password sign-in is offered at all' })
+  local!: boolean;
+
+  @ApiProperty({
+    type: [ProviderInfo],
+    description:
+      'Identity providers this deployment has credentials for. Empty until F1: the OIDC routes ' +
+      'answer NOT_IMPLEMENTED, and a client must render no button rather than one that 501s.',
+  })
+  providers!: ProviderInfo[];
+
+  @ApiProperty({ type: ConfirmationInfo }) confirmation!: ConfirmationInfo;
+}
+
 class ServerInfo {
   @ApiProperty({ format: 'date-time', description: 'ISO 8601 UTC like every other timestamp' })
   current_time!: string;
@@ -61,6 +98,12 @@ export class About {
   @ApiProperty({ type: [ServiceSpec] }) services!: ServiceSpec[];
 
   @ApiProperty({
+    type: LoginInfo,
+    description: 'What a sign-in screen needs to know about this deployment. Added in 1.2 (contract 5).',
+  })
+  login!: LoginInfo;
+
+  @ApiProperty({
     type: [ComponentSpec],
     description: 'Expressions a condition node may use (`Node.expression`). Added in 1.1.',
   })
@@ -73,7 +116,10 @@ const publishes = (list: PublishSpec[]): PublishSpecDto[] => list.map((p) => ({ 
 @ApiTags('discovery')
 @Controller()
 export class AboutController {
-  constructor(private readonly registry: NodeRegistry) {}
+  constructor(
+    private readonly registry: NodeRegistry,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
+  ) {}
 
   @Public()
   @Get('about.json')
@@ -86,6 +132,20 @@ export class AboutController {
     return {
       schema_version: ABOUT_SCHEMA_VERSION,
       server: { current_time: new Date().toISOString() },
+      login: {
+        local: true,
+        // F1 fills this. Until then a client that renders a button from it
+        // renders nothing, which is the only honest state (contract 5).
+        providers: [],
+        confirmation: {
+          required: this.config.requireConfirmation,
+          code_length: CONFIRMATION_CODE_LENGTH,
+          // Read from configuration, never a constant repeated in a client:
+          // the countdown on the confirmation screen is built from this, and
+          // a client that assumed 900 would lie on a deployment that changed it.
+          code_ttl_seconds: this.config.confirmationCodeTtlSeconds,
+        },
+      },
       services: this.registry.connectors.map((c) => ({
         ...c.service,
         actions: c.actions.map((a) => ({

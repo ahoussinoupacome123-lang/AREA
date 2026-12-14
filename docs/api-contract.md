@@ -253,9 +253,22 @@ identically by the Android one.
   "providers": [
     { "id": "google", "name": "Google" },
     { "id": "github", "name": "GitHub" }
-  ]
+  ],
+  "confirmation": { "required": true, "code_length": 6, "code_ttl_seconds": 900 }
 }
 ```
+
+**Implemented 2026-12-14 and `schema_version` is now `"1.2"`** — the block is
+additive, and section 9's rule is that an additive change is a minor bump.
+`providers` is empty until F1, as below.
+
+`confirmation` is there because the screen that asks for the code **counts down
+with it**: how long the code lasts, and therefore when a new one may be asked
+for and when the address may be changed. Those are server facts
+(`CONFIRMATION_CODE_TTL_SECONDS`, 900 by default), so a client that hardcoded
+15 minutes would show a wrong timer on any deployment that changed it, and
+`code_length` is published for the same reason — it sizes and validates the
+field. Absent, a client falls back to 6 and 900.
 
 **Why it has to come from the server.** A provider needs a client id and secret
 that only the deployment knows. A "Sign in with Google" button hard-coded in a
@@ -437,6 +450,23 @@ MVP instead. **Written down because it is a real limit, not an oversight.**
 
 **Resending does not revoke the earlier code.** Both work until they expire —
 revoking the old one would mean knowing it, which is precisely what is not stored.
+
+**Two waits on the confirmation screen, both in the client.** A new code cannot
+be asked for for **three minutes**, and the address cannot be changed while a
+code for the current one is still live — it unlocks when that code expires.
+Both are shown as a counting clock on the control they gate, rather than a
+button that silently does nothing. They exist because mail takes seconds to
+arrive and the usual reaction to silence is to press the button again, which
+sends a second code and makes the first look broken.
+
+These are **client-side**: the server has no per-account cooldown, and
+`POST /auth/confirm/resend` answers 202 to anything inside the per-IP rate
+limit. The waits are for impatience; the rate limit is for abuse. Written down
+so nobody reads the countdown as a guarantee it is not.
+
+**The three minutes is a client constant, not a published field** — unlike the
+code's lifetime, it is a judgement about how long someone will wait, not a fact
+about the deployment. Android may pick its own.
 
 **Mail.** `SMTP_HOST` decides: set, the code is really sent; empty, the message is
 written to the server log instead. The second is not a stub — it is how the flow is

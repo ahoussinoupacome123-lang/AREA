@@ -92,10 +92,19 @@ describe('AREA server (e2e)', () => {
 
   it('serves about.json from the registry', async () => {
     const res = await http.get(`${V}/about.json`).expect(200);
-    assert.equal(res.body.schema_version, '1.1');
+    assert.equal(res.body.schema_version, '1.2');
     const ids: string[] = res.body.services.flatMap((s: any) => [...s.actions, ...s.reactions].map((c: any) => c.id));
     for (const id of ['gmail.new_mail', 'discord.send_message', 'timer.weekly_at']) assert.ok(ids.includes(id), id);
     assert.ok(res.body.conditions.some((c: any) => c.id === 'text.contains'));
+
+    // What a sign-in screen builds itself from (contract 5). The confirmation
+    // TTL is published because the client counts down with it; a client that
+    // assumed 15 minutes would lie wherever the deployment changed it.
+    assert.deepEqual(res.body.login, {
+      local: true,
+      providers: [],
+      confirmation: { required: true, code_length: 6, code_ttl_seconds: 900 },
+    });
   });
 
   let access = '';

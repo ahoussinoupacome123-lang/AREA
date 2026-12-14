@@ -1587,13 +1587,81 @@
           "reactions"
         ]
       },
+      "ProviderInfo": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "examples": [
+              "google",
+              "github"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "examples": [
+              "Google"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "ConfirmationInfo": {
+        "type": "object",
+        "properties": {
+          "required": {
+            "type": "boolean",
+            "description": "Whether a manual registration must be confirmed before it can sign in"
+          },
+          "code_length": {
+            "type": "number",
+            "description": "Digits in the emailed code, so a client can size and validate its field"
+          },
+          "code_ttl_seconds": {
+            "type": "number",
+            "description": "How long that code stays valid. A client counts down with this rather than assuming 15 minutes, which is only the default — CONFIRMATION_CODE_TTL_SECONDS changes it per deployment."
+          }
+        },
+        "required": [
+          "required",
+          "code_length",
+          "code_ttl_seconds"
+        ]
+      },
+      "LoginInfo": {
+        "type": "object",
+        "properties": {
+          "local": {
+            "type": "boolean",
+            "description": "Whether email-and-password sign-in is offered at all"
+          },
+          "providers": {
+            "description": "Identity providers this deployment has credentials for. Empty until F1: the OIDC routes answer NOT_IMPLEMENTED, and a client must render no button rather than one that 501s.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderInfo"
+            }
+          },
+          "confirmation": {
+            "$ref": "#/components/schemas/ConfirmationInfo"
+          }
+        },
+        "required": [
+          "local",
+          "providers",
+          "confirmation"
+        ]
+      },
       "About": {
         "type": "object",
         "properties": {
           "schema_version": {
             "type": "string",
             "examples": [
-              "1.1"
+              "1.2"
             ],
             "description": "A string: a minor bump (additive) stays tolerable to clients, a major one does not."
           },
@@ -1605,6 +1673,14 @@
             "items": {
               "$ref": "#/components/schemas/ServiceSpec"
             }
+          },
+          "login": {
+            "description": "What a sign-in screen needs to know about this deployment. Added in 1.2 (contract 5).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LoginInfo"
+              }
+            ]
           },
           "conditions": {
             "description": "Expressions a condition node may use (`Node.expression`). Added in 1.1.",
@@ -1618,6 +1694,7 @@
           "schema_version",
           "server",
           "services",
+          "login",
           "conditions"
         ]
       },
