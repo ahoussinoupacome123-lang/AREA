@@ -1,6 +1,18 @@
 // Every setting comes from the environment (M1, M3). Nothing secret is read
 // from a file in the repository. See backend/.env.example for the full list.
 
+export interface MailConfig {
+  transport: 'smtp' | 'log';
+  /** The From: address. Must be one the SMTP account is allowed to send as. */
+  from: string;
+  host: string;
+  port: number;
+  /** Implicit TLS (port 465). Port 587 negotiates STARTTLS instead. */
+  secure: boolean;
+  user: string;
+  password: string;
+}
+
 export interface AppConfig {
   port: number;
   /** Origins allowed by CORS. Never "*": the web client sends a cookie. */
@@ -13,6 +25,14 @@ export interface AppConfig {
   cookieSecure: boolean;
   /** When false, accounts are usable without the confirmation step (dev only). */
   requireConfirmation: boolean;
+  /** How long an emailed confirmation code stays valid. */
+  confirmationCodeTtlSeconds: number;
+  /**
+   * Where confirmation mail goes. 'smtp' when SMTP_HOST is set, otherwise
+   * 'log': the code is written to the server log so the flow is testable
+   * without a mail server. Never 'log' in production — start-up refuses it.
+   */
+  mail: MailConfig;
   /** Where the server is reachable from a browser, for OAuth2 callbacks. */
   publicUrl: string;
   /** Where the web client lives, to send the user back after OAuth2. */
@@ -40,6 +60,32 @@ const int = (name: string, v: string | undefined, fallback: number): number => {
   return n;
 };
 
+/**
+ * SMTP_HOST decides the transport: with it, mail is really sent; without it
+ * the code is logged. A deployment that requires confirmation but has no way
+ * to send mail would create accounts nobody can ever sign in to, so in
+ * production that combination stops the start-up instead of failing quietly
+ * at the first registration.
+ */
+function mailConfig(env: NodeJS.ProcessEnv, isProduction: boolean): MailConfig {
+  const host = (env.SMTP_HOST ?? '').trim();
+  const transport = host ? 'smtp' : 'log';
+  if (transport === 'log' && isProduction && bool(env.REQUIRE_CONFIRMATION, true)) {
+    throw new Error('SMTP_HOST must be set in production, or REQUIRE_CONFIRMATION turned off');
+  }
+  const port = int('SMTP_PORT', env.SMTP_PORT, 587);
+  return {
+    transport,
+    from: (env.MAIL_FROM ?? 'AREA <no-reply@area.local>').trim(),
+    host,
+    port,
+    // Port 465 is implicit TLS; 587 upgrades with STARTTLS. Overridable.
+    secure: bool(env.SMTP_SECURE, port === 465),
+    user: env.SMTP_USER ?? '',
+    password: env.SMTP_PASSWORD ?? '',
+  };
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const isProduction = env.NODE_ENV === 'production';
 
@@ -61,6 +107,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     refreshTokenTtlSeconds: int('REFRESH_TOKEN_TTL_SECONDS', env.REFRESH_TOKEN_TTL_SECONDS, 30 * 24 * 3600),
     cookieSecure: bool(env.COOKIE_SECURE, isProduction),
     requireConfirmation: bool(env.REQUIRE_CONFIRMATION, true),
+    confirmationCodeTtlSeconds: int('CONFIRMATION_CODE_TTL_SECONDS', env.CONFIRMATION_CODE_TTL_SECONDS, 15 * 60),
+    mail: mailConfig(env, isProduction),
     publicUrl: (env.PUBLIC_URL ?? 'http://localhost:8080').replace(/\/+$/, ''),
     webUrl: (env.WEB_URL ?? 'http://localhost:5173').replace(/\/+$/, ''),
     retryAttempts: int('RETRY_ATTEMPTS', env.RETRY_ATTEMPTS, 3),

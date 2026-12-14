@@ -24,7 +24,15 @@ import {
 } from '../common/api-docs';
 import { ApiError, ErrorCode } from '../common/errors';
 import { AuthService, type IssuedSession } from './auth.service';
-import { ConfirmRequest, LoginRequest, RefreshRequest, RegisterRequest, Session, User } from './auth.dto';
+import {
+  ConfirmRequest,
+  LoginRequest,
+  RefreshRequest,
+  RegisterRequest,
+  ResendConfirmationRequest,
+  Session,
+  User,
+} from './auth.dto';
 import { CurrentUser, Public, type AuthUser } from './public.decorator';
 
 export const REFRESH_COOKIE = 'area_refresh';
@@ -48,8 +56,11 @@ export class AuthController {
   @Post('register')
   @HttpCode(202)
   @ApiOperation({
-    summary: 'Create an account; a confirmation is sent',
-    description: 'Answers 202 even when the email already has an account, so emails cannot be enumerated.',
+    summary: 'Create an account; a confirmation code is mailed',
+    description:
+      'Answers 202 even when the email already has an account, so emails cannot be enumerated. ' +
+      'The account cannot sign in until POST /auth/confirm accepts the six-digit code from that mail. ' +
+      'With no SMTP server configured the code is written to the server log instead (development).',
   })
   @ApiAcceptedResponse({ description: 'Account created, confirmation pending' })
   @ApiValidationFailed()
@@ -62,12 +73,37 @@ export class AuthController {
   @UseGuards(ThrottlerGuard)
   @Post('confirm')
   @HttpCode(204)
-  @ApiOperation({ summary: 'Confirm an account from the emailed token' })
-  @ApiNoContentResponse({ description: 'Confirmed' })
+  @ApiOperation({
+    summary: 'Confirm an account with the emailed code',
+    description:
+      'The code is valid for CONFIRMATION_CODE_TTL_SECONDS (15 minutes by default) and works once. ' +
+      'A wrong code, an expired one and an address with no account all answer the same ' +
+      'VALIDATION_FAILED, so this route cannot be used to discover which addresses are registered. ' +
+      'Confirming an already-confirmed account succeeds. Guessing is bounded by the rate limit ' +
+      'on this route (AUTH_RATE_LIMIT_PER_MINUTE).',
+  })
+  @ApiNoContentResponse({ description: 'Confirmed; the account can now sign in' })
   @ApiValidationFailed()
   @ApiRateLimited()
   async confirm(@Body() body: ConfirmRequest): Promise<void> {
-    await this.auth.confirm(body.token);
+    await this.auth.confirm(body.email, body.code);
+  }
+
+  @Public()
+  @UseGuards(ThrottlerGuard)
+  @Post('confirm/resend')
+  @HttpCode(202)
+  @ApiOperation({
+    summary: 'Send the confirmation code again',
+    description:
+      'For the person who closed the page or never received the mail. Answers 202 whatever happens, ' +
+      'for the same reason register does. Earlier codes stay valid until they expire.',
+  })
+  @ApiAcceptedResponse({ description: 'A code has been sent if that address needs one' })
+  @ApiValidationFailed()
+  @ApiRateLimited()
+  async resendConfirmation(@Body() body: ResendConfirmationRequest): Promise<void> {
+    await this.auth.resendConfirmation(body.email);
   }
 
   @Public()

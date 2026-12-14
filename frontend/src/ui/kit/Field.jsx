@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { forwardRef, useId } from 'react'
 import Icon from './Icon.jsx'
 
 /**
@@ -35,9 +35,14 @@ export function Field({ label, required, help, error, hint, children, id: givenI
   )
 }
 
-export function Input({ className = '', mono = false, ...rest }) {
-  return <input className={`input ${mono ? 'input-mono' : ''} ${className}`} {...rest} />
-}
+/**
+ * Refs are forwarded because a page sometimes has to put the cursor in a
+ * particular field — the confirmation code, for one, which is the only thing
+ * its screen is for. Without this the ref silently lands on nothing.
+ */
+export const Input = forwardRef(function Input({ className = '', mono = false, ...rest }, ref) {
+  return <input ref={ref} className={`input ${mono ? 'input-mono' : ''} ${className}`} {...rest} />
+})
 
 export function Select({ className = '', children, ...rest }) {
   return <select className={`select ${className}`} {...rest}>{children}</select>

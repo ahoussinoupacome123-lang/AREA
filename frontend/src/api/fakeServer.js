@@ -28,6 +28,9 @@ const fail = (status, code, details) => {
 }
 
 // One confirmed account, one that exists but was never confirmed.
+/** The one code this fake accepts, shown on the sign-in page in fake mode. */
+export const FAKE_CONFIRMATION_CODE = '000000'
+
 const USERS = {
   'pacome@epitech.eu': { password: 'correct-horse', confirmed: true, id: 'u-1' },
   'ghost@epitech.eu': { password: 'correct-horse', confirmed: false, id: 'u-2' },
@@ -232,8 +235,26 @@ export async function handle(path, { method = 'GET', body } = {}) {
     // The server validates, not the browser. A client-side check is a
     // convenience; this is the authority.
     if (Object.keys(problems).length) fail(422, 'VALIDATION_FAILED', { fields: problems })
-    return { id: 'u-new', email: body.email, confirmed: false }
+    // The real server answers 202 and mails a code; the account exists but
+    // cannot sign in yet. The fake keeps it in the same unconfirmed state so
+    // the code step is exercised here too.
+    USERS[body.email] = { id: 'u-new', password: body.password, confirmed: false }
+    return null
   }
+
+  // The code the fake accepts is fixed and the sign-in page says so on
+  // screen: there is no mail here to read a real one from.
+  if (route === '/auth/confirm' && method === 'POST') {
+    const user = USERS[body?.email]
+    // Wrong code, unknown address: one answer, as on the real server.
+    if (!user?.confirmed && body?.code !== FAKE_CONFIRMATION_CODE) {
+      fail(422, 'VALIDATION_FAILED', { fields: { code: ['invalid'] } })
+    }
+    if (user) user.confirmed = true
+    return null
+  }
+
+  if (route === '/auth/confirm/resend' && method === 'POST') return null
 
   if (route === '/auth/login' && method === 'POST') {
     loginAttempts += 1

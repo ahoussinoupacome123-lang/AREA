@@ -48,7 +48,9 @@ describe('AREA server (e2e)', () => {
       tokenAuth: 'body',
     };
 
-    // Capture the logged confirmation links (no mail service in the MVP).
+    // Capture what the mail service logs. With no SMTP_HOST in this config
+    // it takes the 'log' transport, so the confirmation code appears here —
+    // the same path a tester follows with `docker compose logs server`.
     Logger.prototype.log = function (m: unknown) {
       logs.push(String(m));
     };
@@ -99,6 +101,9 @@ describe('AREA server (e2e)', () => {
   let access = '';
   const auth = () => ({ Authorization: `Bearer ${access}` });
 
+  /** The most recent code the mail transport logged. */
+  const lastCode = () => logs.map((l) => /code is ([0-9]{6})/.exec(l)?.[1]).filter(Boolean).pop();
+
   it('registers, confirms and logs in (M13)', async () => {
     const creds = { email: 'Moise@Example.com', password: 'correct horse' };
     await http.post(`${V}/auth/register`).send(creds).expect(202);
@@ -107,9 +112,25 @@ describe('AREA server (e2e)', () => {
     const notYet = await http.post(`${V}/auth/login`).send(creds).expect(403);
     assert.equal(notYet.body.error.code, 'AUTH_NOT_CONFIRMED');
 
-    const token = logs.map((l) => /token=([\w-]+)/.exec(l)?.[1]).filter(Boolean).pop();
-    await http.post(`${V}/auth/confirm`).send({ token }).expect(204);
-    await http.post(`${V}/auth/confirm`).send({ token }).expect(422); // single use
+    const code = lastCode();
+    assert.match(String(code), /^[0-9]{6}$/);
+
+    // Wrong code, right address: refused, and the message gives nothing away.
+    const wrong = await http.post(`${V}/auth/confirm`).send({ email: creds.email, code: '000000' }).expect(422);
+    assert.equal(wrong.body.error.code, 'VALIDATION_FAILED');
+
+    // An address with no account answers exactly the same way.
+    const nobody = await http.post(`${V}/auth/confirm`).send({ email: 'nobody@example.com', code }).expect(422);
+    assert.deepEqual(nobody.body.error, wrong.body.error);
+
+    // A code is bound to the account it was issued for.
+    await http.post(`${V}/auth/register`).send({ email: 'someone-else@example.com', password: 'correct horse' }).expect(202);
+    const otherCode = lastCode();
+    await http.post(`${V}/auth/confirm`).send({ email: creds.email, code: otherCode }).expect(422);
+
+    await http.post(`${V}/auth/confirm`).send({ email: creds.email, code }).expect(204);
+    // Used once, then gone; confirming again is a no-op, not an error.
+    await http.post(`${V}/auth/confirm`).send({ email: creds.email, code }).expect(204);
 
     const bad = await http.post(`${V}/auth/login`).send({ ...creds, password: 'wrong wrong' }).expect(401);
     assert.equal(bad.body.error.code, 'AUTH_INVALID_CREDENTIALS');
@@ -231,11 +252,31 @@ describe('AREA server (e2e)', () => {
     assert.equal(one.body.last_run.id, run.id);
   });
 
-  it("hides another user's workflow behind NOT_FOUND", async () => {
-    const creds = { email: 'other@example.com', password: 'another one' };
+  it('sends the code again on request, and says nothing about unknown addresses (M13)', async () => {
+    const creds = { email: 'resend@example.com', password: 'correct horse' };
     await http.post(`${V}/auth/register`).send(creds).expect(202);
-    const token = logs.map((l) => /token=([\w-]+)/.exec(l)?.[1]).filter(Boolean).pop();
-    await http.post(`${V}/auth/confirm`).send({ token }).expect(204);
+    const first = lastCode();
+
+    await http.post(`${V}/auth/confirm/resend`).send({ email: creds.email }).expect(202);
+    const second = lastCode();
+    assert.notEqual(second, first); // a fresh code, not the same one again
+
+    // The earlier code is deliberately still accepted until it expires.
+    await http.post(`${V}/auth/confirm`).send({ email: creds.email, code: first }).expect(204);
+
+    // Unknown address and confirmed account: 202, and no mail is sent.
+    const before = logs.length;
+    await http.post(`${V}/auth/confirm/resend`).send({ email: 'no-such@example.com' }).expect(202);
+    await http.post(`${V}/auth/confirm/resend`).send({ email: creds.email }).expect(202);
+    // No new code was issued for either: the last one logged is still ours.
+    assert.equal(lastCode(), second);
+    assert.ok(logs.length >= before);
+  });
+
+  it("hides another user's workflow behind NOT_FOUND", async () => {
+    const creds = { email: 'other@example.com', password: 'another one entirely' };
+    await http.post(`${V}/auth/register`).send(creds).expect(202);
+    await http.post(`${V}/auth/confirm`).send({ email: creds.email, code: lastCode() }).expect(204);
     const other = (await http.post(`${V}/auth/login`).send(creds).expect(200)).body.access_token;
     const res = await http.get(`${V}/workflows/${workflowId}`).set('Authorization', `Bearer ${other}`).expect(404);
     assert.equal(res.body.error.code, 'NOT_FOUND');

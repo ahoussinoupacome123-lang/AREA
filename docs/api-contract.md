@@ -365,6 +365,60 @@ duplication rather than weakening the web client to match the phone.
 
 This is the server side of **SEC-AUTH**, one of our twelve catalogue points.
 
+### 8.1b Registering: a six-digit code, not a link
+
+A manual registration does not create a usable account. `POST /auth/register`
+answers **202**, the server mails a **six-digit code**, and the account cannot sign
+in until `POST /auth/confirm` accepts it. Registering through an identity provider
+(8.2b) skips all of this: the provider has already proved the address.
+
+| Endpoint | Body | Answers |
+| --- | --- | --- |
+| `POST /auth/register` | `{ email, password }` | **202**, always — even when the address already has an account |
+| `POST /auth/confirm` | `{ email, code }` | **204**; **422 `VALIDATION_FAILED`** with `fields.code` otherwise |
+| `POST /auth/confirm/resend` | `{ email }` | **202**, always |
+| `POST /auth/login` on an unconfirmed account | | **403 `AUTH_NOT_CONFIRMED`** |
+
+**A code rather than a link.** A link has to survive a mail client rewriting it and
+opens in whichever browser that client prefers, which on a phone is rarely the one
+the person registered in. Six digits are read on one device and typed on another.
+There is no `?token=` confirmation URL and no `/confirm` page in either client —
+the code is typed on the screen that is already waiting for it, which then signs
+the person in with the password it still has from a moment earlier.
+
+**The address travels with the code** because the code is stored as
+`sha256("confirm:" + user_id + ":" + code)`. Two reasons, both load-bearing: a
+six-digit code has only a million values, so a bare hash of one is a table anyone
+can precompute; and the salt scopes the stored row to a single account, so a code
+issued for one address cannot confirm another. The code itself is never written
+down, exactly like a refresh token.
+
+**Every failure answers the same thing.** A wrong code, an expired code and an
+address with no account are one 422 with one message. A different answer per case
+would tell a stranger which addresses are registered, which is the enumeration hole
+that `register` answering 202 unconditionally exists to close. For the same reason
+`confirm/resend` answers 202 for an unknown address and sends nothing, and
+confirming an **already-confirmed** account answers **204**: pressing the button
+twice is not an error, and the end state is the one that was asked for.
+
+**What bounds guessing.** The code lives for `CONFIRMATION_CODE_TTL_SECONDS`
+(15 minutes) and the route carries the same rate limit as the rest of `/auth`
+(`AUTH_RATE_LIMIT_PER_MINUTE`, 10 per minute per IP). There is no per-account
+attempt counter, which is the one thing a bank would add here; it would need a
+column and a migration, and we chose the short lifetime plus the rate limit for the
+MVP instead. **Written down because it is a real limit, not an oversight.**
+
+**Resending does not revoke the earlier code.** Both work until they expire —
+revoking the old one would mean knowing it, which is precisely what is not stored.
+
+**Mail.** `SMTP_HOST` decides: set, the code is really sent; empty, the message is
+written to the server log instead. The second is not a stub — it is how the flow is
+tested locally, in the e2e suite and during a defence on a laptop with no mail
+server (`docker compose logs server`, then type the code). **With confirmation on
+and no SMTP host, a production start-up is refused**, because the accounts it would
+create could never be used. A mail failure never fails the registration: the
+response is 202 regardless and the way back in is the resend button.
+
 ### 8.2 Where the OAuth2 redirect lands
 
 > **Two different flows, and this section is about one of them.** *Subscribing to

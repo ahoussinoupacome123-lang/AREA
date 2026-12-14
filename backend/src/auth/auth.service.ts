@@ -6,16 +6,38 @@
 
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { APP_CONFIG, type AppConfig } from '../config/config';
 import { ApiError, ErrorCode } from '../common/errors';
 import { DUMMY_HASH, hashPassword, verifyPassword } from './password';
 import { USER_REPOSITORY, type UserRecord, type UserRepository } from './users.repository';
+import { confirmationMail } from '../mail/confirmation-mail';
+import { MailService } from '../mail/mail.service';
 import type { Session, User } from './auth.dto';
 
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 const newToken = () => randomBytes(32).toString('base64url');
 const normaliseEmail = (e: string) => e.trim().toLowerCase();
+
+/** Digits in an emailed confirmation code. Also enforced by the DTO. */
+export const CONFIRMATION_CODE_LENGTH = 6;
+
+/**
+ * A code people retype, so: digits only, and drawn from the CSPRNG rather
+ * than Math.random — a predictable code is the same as no code at all.
+ */
+const newCode = () => String(randomInt(0, 10 ** CONFIRMATION_CODE_LENGTH)).padStart(CONFIRMATION_CODE_LENGTH, '0');
+
+/**
+ * What is stored for a confirmation code.
+ *
+ * The code itself is never written down, the same as a refresh token. It is
+ * salted with the account id before hashing for two reasons: a six-digit code
+ * has only a million values, so a bare SHA-256 of it is a table anyone can
+ * precompute; and the salt scopes the stored row to one account, so a code
+ * issued for one address cannot confirm another.
+ */
+const confirmationHash = (userId: string, code: string) => sha256(`confirm:${userId}:${code}`);
 
 export interface IssuedSession {
   session: Session;
@@ -31,6 +53,7 @@ export class AuthService {
     @Inject(USER_REPOSITORY) private readonly users: UserRepository,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
     private readonly jwt: JwtService,
+    private readonly mail: MailService,
   ) {}
 
   /**
@@ -51,26 +74,71 @@ export class AuthService {
     };
     await this.users.create(user);
 
-    if (this.config.requireConfirmation) {
-      const token = newToken();
-      await this.users.saveConfirmationToken({
-        hash: sha256(token),
-        user_id: user.id,
-        expires_at: Date.now() + 24 * 3600 * 1000,
-      });
-      // No mail service in the MVP: the link is logged. TODO(M13+): send it.
-      this.logger.log(`Confirmation link for ${email}: ${this.config.webUrl}/confirm?token=${token}`);
-    }
+    if (this.config.requireConfirmation) await this.sendConfirmationCode(user);
   }
 
-  async confirm(token: string): Promise<void> {
-    const record = await this.users.takeConfirmationToken(sha256(token));
+  /**
+   * Re-sends a code, for the person who closed the page or never got the mail.
+   *
+   * Answers the same way whatever happens — unknown address, already
+   * confirmed, mail refused — for the reason register() does: a different
+   * answer per case tells a stranger which addresses have accounts.
+   *
+   * The previous code is not invalidated: both work until they expire. Codes
+   * are hashed under their own key, so revoking the old one would mean
+   * knowing it, which is exactly what is not stored. The short lifetime is
+   * what bounds this, together with the rate limit on the route.
+   */
+  async resendConfirmation(email: string): Promise<void> {
+    if (!this.config.requireConfirmation) return;
+    const user = await this.users.findByEmail(normaliseEmail(email));
+    if (!user || user.confirmed) return;
+    await this.sendConfirmationCode(user);
+  }
+
+  /**
+   * Checks a code against an address.
+   *
+   * Confirming an account that is already confirmed succeeds: the person
+   * pressing the button twice, or opening the mail on a second device, has
+   * done nothing wrong and the end state is the one they asked for.
+   */
+  async confirm(email: string, code: string): Promise<void> {
+    const user = await this.users.findByEmail(normaliseEmail(email));
+    if (user?.confirmed) return;
+    // No user: still spend a hash and answer exactly as a wrong code does.
+    const record = user ? await this.users.takeConfirmationToken(confirmationHash(user.id, code)) : undefined;
     if (!record || record.expires_at < Date.now()) {
-      throw new ApiError(ErrorCode.VALIDATION_FAILED, 'Unknown or expired confirmation token', {
-        fields: { token: ['invalid'] },
+      // One message for every failure. "That code is wrong but the address is
+      // registered" is a fact worth keeping to ourselves.
+      throw new ApiError(ErrorCode.VALIDATION_FAILED, 'That code is wrong or has expired', {
+        fields: { code: ['invalid'] },
       });
     }
     await this.users.markConfirmed(record.user_id);
+    this.logger.log(`Account confirmed: ${record.user_id}`);
+  }
+
+  /**
+   * Issues a code and mails it.
+   *
+   * A mail failure is logged and swallowed. The caller has already created
+   * the account and must answer 202 regardless; the person's way out is the
+   * resend button, and the operator's is the logged error.
+   */
+  private async sendConfirmationCode(user: UserRecord): Promise<void> {
+    const code = newCode();
+    const ttl = this.config.confirmationCodeTtlSeconds;
+    await this.users.saveConfirmationToken({
+      hash: confirmationHash(user.id, code),
+      user_id: user.id,
+      expires_at: Date.now() + ttl * 1000,
+    });
+    try {
+      await this.mail.send(confirmationMail(user.email, code, ttl));
+    } catch (err) {
+      this.logger.error(`Could not send the confirmation code to ${user.email}: ${(err as Error).message}`);
+    }
   }
 
   async login(email: string, password: string): Promise<IssuedSession> {

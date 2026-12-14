@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { register, ApiError, usingFake } from '../api/client.js'
+import {
+  register, confirmAccount, resendConfirmation, ApiError, usingFake, fakeConfirmationCode,
+} from '../api/client.js'
 import { errorKey } from '../api/errors.js'
 import { useSession } from '../app/SessionProvider.jsx'
 import { Field, Input } from '../ui/kit/Field.jsx'
@@ -41,29 +43,75 @@ export default function SignIn({ initialMode = 'login' }) {
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)    // { code, details }
-  const [done, setDone] = useState(false)
   const errorRef = useRef(null)
+
+  // Registering does not sign anyone in: the server mails six digits and the
+  // account stays unusable until they come back. So this page has a second
+  // step, and it keeps the password it was given, because once the code is
+  // accepted it can sign the person in instead of making them type both
+  // again. Nothing is stored anywhere; it lives in this component only.
+  const [step, setStep] = useState('credentials')   // 'credentials' | 'code'
+  const [code, setCode] = useState('')
+  const [resent, setResent] = useState(false)
+  const codeRef = useRef(null)
 
   // Already signed in? There is nothing to do on this page.
   if (ready && user) return <Navigate to={location.state?.from ?? paths.app} replace />
 
+  /** Shows the failure and puts a screen reader on it. */
+  function show(err) {
+    const c = err instanceof ApiError ? err.code : 'INTERNAL'
+    setError({ code: c, details: err instanceof ApiError ? err.details : {} })
+    // A sighted user sees the message appear. Without moving focus, a
+    // screen-reader user submits the form and is told nothing at all.
+    requestAnimationFrame(() => errorRef.current?.focus())
+  }
+
   async function submit(e) {
     e.preventDefault()
-    setBusy(true); setError(null); setDone(false)
+    setBusy(true); setError(null); setResent(false)
     try {
       if (mode === 'login') {
         await signIn(email, password)
         navigate(location.state?.from ?? paths.app, { replace: true })
       } else {
         await register(email, password)
-        setDone(true)
+        setStep('code')
+        // The field that is now the whole point of the screen.
+        requestAnimationFrame(() => codeRef.current?.focus())
       }
     } catch (err) {
-      const code = err instanceof ApiError ? err.code : 'INTERNAL'
-      setError({ code, details: err instanceof ApiError ? err.details : {} })
-      // A sighted user sees the message appear. Without moving focus, a
-      // screen-reader user submits the form and is told nothing at all.
-      requestAnimationFrame(() => errorRef.current?.focus())
+      show(err)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function submitCode(e) {
+    e.preventDefault()
+    setBusy(true); setError(null); setResent(false)
+    try {
+      await confirmAccount(email, code.trim())
+      // Confirmed, and the password from a moment ago is still here: sign in
+      // rather than hand back a form that asks for what we already have.
+      await signIn(email, password)
+      navigate(location.state?.from ?? paths.app, { replace: true })
+    } catch (err) {
+      show(err)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function resend() {
+    setBusy(true); setError(null); setResent(false)
+    try {
+      await resendConfirmation(email)
+      setResent(true)
+      setCode('')
+      requestAnimationFrame(() => codeRef.current?.focus())
+    } catch (err) {
+      show(err)
     } finally {
       setBusy(false)
     }
@@ -72,6 +120,9 @@ export default function SignIn({ initialMode = 'login' }) {
   // VALIDATION_FAILED names the offending fields, so the message can point
   // at them instead of saying "something is wrong".
   const fields = error?.code === 'VALIDATION_FAILED' ? (error.details.fields ?? {}) : {}
+  // On the code step a VALIDATION_FAILED is always the code itself, and the
+  // server deliberately will not say whether it was wrong or merely late.
+  const codeError = step === 'code' && error?.code === 'VALIDATION_FAILED'
 
   return (
     <div className="auth page-enter">
@@ -81,14 +132,16 @@ export default function SignIn({ initialMode = 'login' }) {
           <span className="sr-only">{t('app.name')}</span>
         </Link>
 
-        <h1 className="auth-title">{t(mode === 'login' ? 'auth.sign_in' : 'auth.create_account')}</h1>
-        <p className="auth-lead">{t('app.tagline')}</p>
+        <h1 className="auth-title">
+          {step === 'code' ? t('auth.confirm_title') : t(mode === 'login' ? 'auth.sign_in' : 'auth.create_account')}
+        </h1>
+        <p className="auth-lead">{step === 'code' ? t('auth.confirm_lead', { email }) : t('app.tagline')}</p>
 
         {error && (
           <div className="alert alert-danger" role="alert" tabIndex={-1} ref={errorRef}>
             <Icon name="alert" size={15} className="alert-icon" />
             <span>
-              {t(errorKey(error.code))}
+              {codeError ? t('auth.code_invalid') : t(errorKey(error.code))}
               {error.code === 'AUTH_NOT_CONFIRMED' && ` ${t('auth.not_confirmed')}`}
               {error.code === 'RATE_LIMITED' && error.details.retry_after
                 && ` ${t('auth.retry_after', { s: error.details.retry_after })}`}
@@ -105,13 +158,55 @@ export default function SignIn({ initialMode = 'login' }) {
           </div>
         )}
 
-        {done && (
+        {step === 'code' && !error && (
           <div className="alert alert-ok" role="status">
             <Icon name="ok" size={15} className="alert-icon" />
-            <span>{t('auth.check_your_mail')}</span>
+            <span>{resent ? t('auth.code_resent') : t('auth.check_your_mail')}</span>
           </div>
         )}
 
+        {/* No mail is sent against the fake server, so the code it accepts is
+            printed here rather than left as a secret nobody can discover. */}
+        {step === 'code' && usingFake() && (
+          <p className="text-xs muted">{t('auth.fake_code', { code: fakeConfirmationCode() })}</p>
+        )}
+
+        {step === 'code' ? (
+          <form onSubmit={submitCode} noValidate className="auth-form">
+            <Field id="code" label={t('auth.code')} required hint={t('builder.required')}
+                   help={t('auth.code_help')}
+                   error={codeError ? t('auth.code_invalid') : undefined}>
+              {(p) => (
+                <Input {...p} ref={codeRef} type="text" required
+                       /* A one-time code: phones offer it from the mail or
+                          SMS, and the numeric keypad opens instead of the
+                          alphabet. inputMode rather than type="number",
+                          which would add a spinner and drop leading zeros. */
+                       inputMode="numeric" autoComplete="one-time-code"
+                       pattern="[0-9]{6}" maxLength={6} className="input-code"
+                       value={code}
+                       onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} />
+              )}
+            </Field>
+
+            <Button type="submit" variant="primary" size="lg" block busy={busy}
+                    disabled={code.length < 6}>
+              {t('auth.confirm_account')}
+            </Button>
+
+            <p className="auth-switch">
+              <button type="button" className="link" onClick={resend} disabled={busy}>
+                {t('auth.resend_code')}
+              </button>
+              {' · '}
+              {/* Mistyped the address: go back rather than start again. */}
+              <button type="button" className="link" disabled={busy}
+                      onClick={() => { setStep('credentials'); setCode(''); setError(null); setResent(false) }}>
+                {t('auth.change_email')}
+              </button>
+            </p>
+          </form>
+        ) : (
         <form onSubmit={submit} noValidate className="auth-form">
           <Field id="email" label={t('auth.email')} required hint={t('builder.required')}
                  error={fields.email ? t('auth.email_invalid') : undefined}>
@@ -135,13 +230,14 @@ export default function SignIn({ initialMode = 'login' }) {
             {t(mode === 'login' ? 'auth.sign_in' : 'auth.create_account')}
           </Button>
         </form>
+        )}
 
         {/* Shown only when the server advertises a configured provider.
             Nothing appears today, and nothing here needs changing when F1
             lands: the server starts answering with a provider list and the
             buttons arrive with it. A button built on a constant would send
             people to a 501. */}
-        {providers.length > 0 && (
+        {step !== 'code' && providers.length > 0 && (
           <>
             <p className="auth-or"><span>{t('auth.or')}</span></p>
             <div className="auth-oidc">
@@ -159,11 +255,13 @@ export default function SignIn({ initialMode = 'login' }) {
           </>
         )}
 
+        {step !== 'code' && (
         <p className="auth-switch">
           <Link className="link" to={mode === 'login' ? paths.register : paths.login}>
             {t(mode === 'login' ? 'auth.switch_to_register' : 'auth.switch_to_login')}
           </Link>
         </p>
+        )}
 
         <div className="auth-foot">
           <label className="sr-only" htmlFor="auth-lang">{t('lang.label')}</label>

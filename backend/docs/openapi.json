@@ -48,7 +48,7 @@
     },
     "/api/v1/auth/register": {
       "post": {
-        "description": "Answers 202 even when the email already has an account, so emails cannot be enumerated.",
+        "description": "Answers 202 even when the email already has an account, so emails cannot be enumerated. The account cannot sign in until POST /auth/confirm accepts the six-digit code from that mail. With no SMTP server configured the code is written to the server log instead (development).",
         "operationId": "AuthController_register",
         "parameters": [],
         "requestBody": {
@@ -94,7 +94,7 @@
             }
           }
         },
-        "summary": "Create an account; a confirmation is sent",
+        "summary": "Create an account; a confirmation code is mailed",
         "tags": [
           "auth"
         ]
@@ -102,6 +102,7 @@
     },
     "/api/v1/auth/confirm": {
       "post": {
+        "description": "The code is valid for CONFIRMATION_CODE_TTL_SECONDS (15 minutes by default) and works once. A wrong code, an expired one and an address with no account all answer the same VALIDATION_FAILED, so this route cannot be used to discover which addresses are registered. Confirming an already-confirmed account succeeds. Guessing is bounded by the rate limit on this route (AUTH_RATE_LIMIT_PER_MINUTE).",
         "operationId": "AuthController_confirm",
         "parameters": [],
         "requestBody": {
@@ -116,7 +117,7 @@
         },
         "responses": {
           "204": {
-            "description": "Confirmed"
+            "description": "Confirmed; the account can now sign in"
           },
           "422": {
             "description": "VALIDATION_FAILED, or for workflows WORKFLOW_INVALID_STRUCTURE / WORKFLOW_UNDECLARED_REFERENCE",
@@ -147,7 +148,61 @@
             }
           }
         },
-        "summary": "Confirm an account from the emailed token",
+        "summary": "Confirm an account with the emailed code",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/confirm/resend": {
+      "post": {
+        "description": "For the person who closed the page or never received the mail. Answers 202 whatever happens, for the same reason register does. Earlier codes stay valid until they expire.",
+        "operationId": "AuthController_resendConfirmation",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResendConfirmationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "A code has been sent if that address needs one"
+          },
+          "422": {
+            "description": "VALIDATION_FAILED, or for workflows WORKFLOW_INVALID_STRUCTURE / WORKFLOW_UNDECLARED_REFERENCE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED. Honour the Retry-After header; never retry in a tight loop.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Send the confirmation code again",
         "tags": [
           "auth"
         ]
@@ -1575,7 +1630,7 @@
           },
           "password": {
             "type": "string",
-            "minLength": 8,
+            "minLength": 12,
             "maxLength": 128
           }
         },
@@ -1643,13 +1698,33 @@
       "ConfirmRequest": {
         "type": "object",
         "properties": {
-          "token": {
+          "email": {
             "type": "string",
-            "description": "The token from the confirmation link"
+            "format": "email",
+            "description": "The address the code was sent to"
+          },
+          "code": {
+            "type": "string",
+            "description": "The six digits from the confirmation mail",
+            "pattern": "^[0-9]{6}$",
+            "example": "042913"
           }
         },
         "required": [
-          "token"
+          "email",
+          "code"
+        ]
+      },
+      "ResendConfirmationRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          }
+        },
+        "required": [
+          "email"
         ]
       },
       "LoginRequest": {

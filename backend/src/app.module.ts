@@ -8,6 +8,7 @@ import { AuthService } from './auth/auth.service';
 import { ErrorEnvelopeFilter } from './common/error-envelope.filter';
 import { APP_CONFIG, loadConfig, type AppConfig } from './config/config';
 import { AboutController } from './discovery/about.controller';
+import { MailService } from './mail/mail.service';
 import { PingController } from './health/ping.controller';
 import { HookSchedulerService } from './hooks/hook-scheduler.service';
 import { CONDITIONS, CONNECTORS } from './nodes/connectors';
@@ -57,6 +58,8 @@ const config = loadConfig();
     { provide: OAUTH_PROVIDERS, useValue: providersFromEnv() },
     // ENG-RETRY: attempts and delays are configuration (M27).
     { provide: RETRY_POLICY, useValue: policyFromConfig(config) },
+    // Confirmation mail; logs the message when no SMTP host is configured.
+    MailService,
     AuthService,
     SubscriptionsService,
     WorkflowValidator,

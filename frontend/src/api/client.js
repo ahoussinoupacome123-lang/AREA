@@ -9,7 +9,7 @@
 //   4    every error carries a machine-readable code
 //   8.1  the access token lives in memory only, never in localStorage
 
-import { handle as fakeHandle, isFake } from './fakeServer.js'
+import { handle as fakeHandle, isFake, FAKE_CONFIRMATION_CODE } from './fakeServer.js'
 
 // The server mounts every route under this prefix (backend/src/setup.ts,
 // API_PREFIX). It belongs here and nowhere else: no caller writes it.
@@ -125,12 +125,34 @@ export const loginProviders = (about) => about?.login?.providers ?? []
 export const apiBaseUrl = () => (isFake() ? 'fake server (VITE_USE_FAKE_API)' : BASE_URL)
 export const serverOrigin = () => ORIGIN
 export const usingFake = isFake
+// Only meaningful while usingFake() is true; the sign-in page shows it there
+// so nobody has to go looking for a code that was never mailed.
+export const fakeConfirmationCode = () => FAKE_CONFIRMATION_CODE
 
 // --- auth ------------------------------------------------------------------
 // Shapes from backend/docs/openapi-v0-proposal.yaml.
 
 export const register = (email, password) =>
   request('/auth/register', { method: 'POST', body: { email, password } })
+
+/**
+ * Finishes a manual registration with the six digits that were mailed.
+ *
+ * Code, not a link: a link has to survive a mail client rewriting it and
+ * lands the person in whatever browser that client prefers, which on a phone
+ * is rarely the one they registered in. Six digits are read on one device and
+ * typed on another.
+ *
+ * The address goes with the code because the server stores the code hashed
+ * under the account id — it has nothing to look up without knowing whose
+ * code this is. (Contract 8.1; POST /auth/confirm.)
+ */
+export const confirmAccount = (email, code) =>
+  request('/auth/confirm', { method: 'POST', body: { email, code } })
+
+/** 202 whatever happens, including for an address with no account. */
+export const resendConfirmation = (email) =>
+  request('/auth/confirm/resend', { method: 'POST', body: { email } })
 
 export async function login(email, password) {
   const session = await request('/auth/login', { method: 'POST', body: { email, password } })

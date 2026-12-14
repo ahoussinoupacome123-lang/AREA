@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEmail, IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsEmail, IsIn, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 
 export class RegisterRequest {
   @ApiProperty({ format: 'email' })
@@ -7,18 +7,39 @@ export class RegisterRequest {
   @MaxLength(254)
   email!: string;
 
-  @ApiProperty({ minLength: 8, maxLength: 128 })
+  // 12, which is what both clients tell the user on screen and what the fake
+  // server has always enforced. The server was the one place still accepting
+  // 8, so a password the hint called too short was created anyway.
+  @ApiProperty({ minLength: 12, maxLength: 128 })
   @IsString()
-  @MinLength(8)
+  @MinLength(12)
   @MaxLength(128)
   password!: string;
 }
 
 export class ConfirmRequest {
-  @ApiProperty({ description: 'The token from the confirmation link' })
+  @ApiProperty({ format: 'email', description: 'The address the code was sent to' })
+  @IsEmail()
+  @MaxLength(254)
+  email!: string;
+
+  @ApiProperty({
+    description: 'The six digits from the confirmation mail',
+    pattern: '^[0-9]{6}$',
+    example: '042913',
+  })
   @IsString()
-  @MinLength(1)
-  token!: string;
+  // A fixed shape, so a code of the wrong length is refused before any
+  // lookup and cannot be used to probe timing.
+  @Matches(/^[0-9]{6}$/, { message: 'code must be six digits' })
+  code!: string;
+}
+
+export class ResendConfirmationRequest {
+  @ApiProperty({ format: 'email' })
+  @IsEmail()
+  @MaxLength(254)
+  email!: string;
 }
 
 export class LoginRequest {
