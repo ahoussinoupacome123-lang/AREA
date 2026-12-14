@@ -13,6 +13,7 @@ export default function ParamField({ draft, catalogue, nodeId, spec, value, onCh
   const { t } = useTranslation()
   const id = `${nodeId}-${spec.id}`
   const refs = availableRefs(draft, catalogue, nodeId, spec.type)
+  const manySources = new Set(refs.map((r) => r.from)).size > 1
 
   const control = (p) => {
     if (spec.type === 'boolean') {
@@ -55,10 +56,14 @@ export default function ParamField({ draft, catalogue, nodeId, spec, value, onCh
         <div className="param-ref">
           <span className="text-xs muted">{t('builder.insert_reference')}</span>
           {refs.slice(0, 6).map((r) => (
+            /* The chip reads as English. Which step it came from is only
+               added when more than one step publishes values here, because
+               naming it every time is noise when there is only one source.
+               The title keeps the machine form for anyone who wants it. */
             <button type="button" key={r.path} className="ref-chip"
-                    title={`${r.from}.${r.key} (${r.type})`}
+                    title={`${r.fromLabel} — ${r.path}`}
                     onClick={() => onChange((value ?? '') + r.path)}>
-              {r.from}.{r.key}
+              {manySources ? `${r.fromLabel}: ${r.label}` : r.label}
             </button>
           ))}
         </div>

@@ -4,6 +4,7 @@ import AppShell from './app/AppShell.jsx'
 import PublicLayout from './app/PublicLayout.jsx'
 import { useSession } from './app/SessionProvider.jsx'
 import { paths } from './app/paths.js'
+import ErrorBoundary from './app/ErrorBoundary.jsx'
 import Landing from './pages/public/Landing.jsx'
 import SignIn from './pages/SignIn.jsx'
 import Overview from './pages/Overview.jsx'
@@ -58,6 +59,7 @@ function MovedToApp() {
 export default function App() {
   const { t } = useTranslation()
   return (
+    <ErrorBoundary>
     <Routes>
       <Route element={<PublicLayout />}>
         <Route index element={<Landing />} />
@@ -97,5 +99,6 @@ export default function App() {
         </PublicLayout>
       } />
     </Routes>
+    </ErrorBoundary>
   )
 }

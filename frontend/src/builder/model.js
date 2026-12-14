@@ -65,13 +65,39 @@ export function nodesBefore(draft, target) {
  * `wantType` filters to the keys a parameter of that type can accept, which is
  * only possible because about.json gives a type per published key.
  */
+/**
+ * A published key as a person would say it: `attachment_id` -> "Attachment ID".
+ *
+ * The server's key names are an interface between programs. Users building an
+ * automation are not reading an API, and `trigger.snippet` tells them nothing
+ * about what they are about to insert.
+ */
+export const humanise = (key) =>
+  key
+    .split('_')
+    .map((w, i) => (
+      ['id', 'url', 'html'].includes(w) ? w.toUpperCase()
+        : i === 0 ? w.charAt(0).toUpperCase() + w.slice(1)
+        : w
+    ))
+    .join(' ')
+
 export function availableRefs(draft, catalogue, target, wantType) {
   const refs = []
   for (const n of nodesBefore(draft, target)) {
     const spec = catalogue.byId.get(n.componentId)
     for (const pub of spec?.publishes ?? []) {
       if (wantType && pub.type !== wantType) continue
-      refs.push({ path: `{{ ${n.node_id}.${pub.id} }}`, type: pub.type, from: n.node_id, key: pub.id })
+      refs.push({
+        path: `{{ ${n.node_id}.${pub.id} }}`,
+        type: pub.type,
+        from: n.node_id,
+        key: pub.id,
+        // What the user reads. `path` stays the machine form, because that is
+        // what goes on the wire and what the server validates.
+        label: humanise(pub.id),
+        fromLabel: spec?.name ?? n.label ?? n.node_id,
+      })
     }
   }
   return refs

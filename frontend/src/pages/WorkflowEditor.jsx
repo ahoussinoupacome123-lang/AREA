@@ -7,7 +7,8 @@ import {
 } from '../api/client.js'
 import { errorKey, reasonKey } from '../api/errors.js'
 import {
-  emptyDraft, findNode, fromWorkflow, indexCatalogue, newCondition, newReaction, serialise,
+  emptyDraft, findNode, fromWorkflow, humanise, indexCatalogue, newCondition,
+  newReaction, serialise,
 } from '../builder/model.js'
 import useAsync from '../app/useAsync.js'
 import { paths } from '../app/paths.js'
@@ -460,7 +461,11 @@ function Inspector({ node, draft, catalogue, specOf, edit, problemFor }) {
                 <p className="field-help" style={{ marginBottom: 'var(--space-2)' }}>{t('builder.publishes_help')}</p>
                 <div className="svc-caps">
                   {spec.publishes.map((pub) => (
-                    <span className="cap" key={pub.id}>{pub.id}: {pub.type}</span>
+                    /* Read as English, with the machine name on hover. A user
+                       building an automation is not reading an API. */
+                    <span className="cap" key={pub.id} title={`${pub.id} (${pub.type})`}>
+                      {humanise(pub.id)}
+                    </span>
                   ))}
                 </div>
               </div>
