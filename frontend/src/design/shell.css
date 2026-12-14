@@ -36,11 +36,14 @@
     flex: none;
     text-decoration: none; color: var(--text);
   }
+  /* The logo is an OUTLINE hexagon, not a glyph in a filled tile. Keeping
+     the old blue square behind it would have put a mark inside a mark.
+     Drawn in currentColor from the brand token, so it is correct in both
+     themes without a second asset. */
   .brand-mark {
     display: grid; place-items: center;
-    width: 24px; height: 24px; flex: none;
-    border-radius: var(--radius-sm);
-    background: var(--brand); color: var(--brand-ink);
+    width: 26px; height: 26px; flex: none;
+    color: var(--brand);
   }
   .brand-name {
     font-size: var(--text-md);

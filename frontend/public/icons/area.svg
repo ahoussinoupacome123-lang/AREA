@@ -1,11 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="AREA">
-  <!-- The application's own brand mark: the trigger glyph from the icon set
-       (src/ui/kit/Icon.jsx) on the brand colour (src/design/tokens.css).
-       White on #1F4FD8 measures 6.63:1, so the bolt stays legible at a
-       16px favicon as well as at 512. -->
-  <rect width="64" height="64" rx="14" fill="#1F4FD8"/>
-  <g transform="translate(14 14) scale(1.5)">
-    <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" fill="none" stroke="#FFFFFF"
-          stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="AREA">
+  <!-- The brand mark: the hexagon of the AREA logo, redrawn as geometry so it
+       is crisp at a 16px favicon and carries no white ground. The wordmark is
+       deliberately absent: at favicon size it would be a smudge, and in the
+       interface `.brand-name` already sets AREA beside it.
+
+       #1F4FD8 is the product's accent (src/design/tokens.css). The source
+       artwork's own blue measured #3369B9 with its brightest run at #086EEC,
+       so this sits inside the logo's range rather than beside it. -->
+  <path d="M12 2.6 20.1 7.3v9.4L12 21.4 3.9 16.7V7.3L12 2.6Z"
+        fill="none" stroke="#1F4FD8" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

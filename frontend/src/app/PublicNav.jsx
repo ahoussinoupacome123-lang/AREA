@@ -70,7 +70,7 @@ export default function PublicNav() {
 
       <div className="site-nav-inner">
         <Link to={paths.landing} className="site-brand" aria-label={t('site.nav.home')}>
-          <span className="brand-mark" aria-hidden="true"><Icon name="trigger" size={15} strokeWidth={2} /></span>
+          <span className="brand-mark" aria-hidden="true"><Icon name="hexagon" size={15} strokeWidth={2} /></span>
           <span className="brand-name">{t('app.name')}</span>
         </Link>
 

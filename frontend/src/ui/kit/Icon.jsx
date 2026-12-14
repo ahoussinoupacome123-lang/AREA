@@ -12,6 +12,12 @@
  */
 
 const PATHS = {
+  // the brand mark: a pointy-top regular hexagon, drawn on the same 24 grid
+  // and the same stroke as everything else, so the logo belongs to the set
+  // instead of sitting beside it. It carries no wordmark: `.brand-name`
+  // already renders AREA next to it, and a 24px mark cannot hold both.
+  hexagon: 'M12 2.6 20.1 7.3v9.4L12 21.4 3.9 16.7V7.3L12 2.6Z',
+
   // navigation
   overview: 'M4 13h7V4H4v9Zm0 7h7v-5H4v5Zm9 0h7v-9h-7v9Zm0-16v5h7V4h-7Z',
   workflows: 'M6 4v5m0 0a3 3 0 1 0 0 6m0-6h7a3 3 0 0 1 3 3v4m-10-1v5m10-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',

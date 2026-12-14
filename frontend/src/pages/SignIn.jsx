@@ -77,7 +77,7 @@ export default function SignIn({ initialMode = 'login' }) {
     <div className="auth page-enter">
       <div className="auth-panel">
         <Link to={paths.landing} className="auth-brand">
-          <span className="brand-mark" aria-hidden="true"><Icon name="trigger" size={15} strokeWidth={2} /></span>
+          <span className="brand-mark" aria-hidden="true"><Icon name="hexagon" size={15} strokeWidth={2} /></span>
           <span className="brand-name">{t('app.name')}</span>
         </Link>
 
