@@ -381,12 +381,26 @@
     color: var(--text);
     font-size: var(--text-sm);
     line-height: 1.2;
-    transition: border-color var(--dur-instant) var(--ease), background-color var(--dur-instant) var(--ease), box-shadow var(--dur-instant) var(--ease), transform var(--dur-instant) var(--ease);
+    transition: border-color var(--dur-instant) var(--ease),
+                background-color var(--dur-instant) var(--ease);
   }
   .cap-row { display: flex; align-items: center; gap: var(--space-1); }
   .cap-glyph { width: 12px; height: 12px; color: var(--text-subtle); flex: none; }
   .cap-name { font-family: var(--font-sans); font-weight: var(--weight-medium); }
-  .cap:hover { border-color: var(--brand); background: var(--grad-accent); color: var(--brand-ink); transform: translateY(-2px); box-shadow: 0 4px 12px color-mix(in srgb, var(--brand) 25%, transparent); }
-  .cap:hover .cap-glyph { color: var(--brand-ink); }
+  /* A .cap is a LABEL, not a control. It names a value a step publishes,
+     and nothing happens when you click it. It used to lift 2px, glow and
+     invert its colours, which promised a button that was not there.
+
+     It also became unreadable: the hover set white text on --grad-accent,
+     and when the gradients were flattened for the Swiss palette that token
+     became --brand-wash, a pale tint. White on #EAF0FD measures 1.14:1 —
+     the word vanished under the pointer.
+
+     What is left is the smallest honest cue that the title attribute has
+     something to say. Text stays put, at 17.7:1. */
+  .cap:hover { border-color: var(--border-input); background: var(--surface-2); }
+  /* Same fault as the rule above: --brand-ink is white, and the ground it
+     was paired with is no longer saturated. The glyph just darkens. */
+  .cap:hover .cap-glyph { color: var(--text-muted); }
   .svc-foot { margin-top: auto; display: flex; align-items: center; gap: var(--space-2); padding-top: var(--space-1); }
 }
