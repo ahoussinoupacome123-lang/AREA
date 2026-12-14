@@ -7,7 +7,9 @@ import { CONDITIONS, CONNECTORS } from './index';
 import { clock, timer } from './timer.connector';
 import { rfc2822 } from './mail';
 import { ProviderError, callProvider } from './provider-call';
-import type { NodeContext } from '../node.types';
+import type { Connector, NodeContext } from '../node.types';
+import { google } from './google.connector';
+import { github } from './github.connector';
 
 const ctx = (params: Record<string, string>): NodeContext => ({
   userId: 'user-1',
@@ -180,5 +182,116 @@ describe('the catalogue still registers (ENG-EXT)', () => {
     assert.ok(r.reaction('gmail.send_mail'));
     assert.ok(r.reaction('github.comment_issue'));
     assert.equal(r.allServices().length, 5);
+  });
+});
+
+/* ── hooks: the three Actions that could not fire before ─────────────────── */
+
+describe('hooks poll real providers (gmail.new_mail, github.*)', () => {
+  const realFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = realFetch;
+  });
+
+  /** Answers each call in order, recording the URLs asked for. */
+  const answering = (bodies: unknown[]) => {
+    const urls: string[] = [];
+    let i = 0;
+    globalThis.fetch = (async (url: string) => {
+      urls.push(String(url));
+      return new Response(JSON.stringify(bodies[Math.min(i++, bodies.length - 1)]), { status: 200 });
+    }) as unknown as typeof fetch;
+    return urls;
+  };
+
+  const ctx = (params: Record<string, string> = {}) => ({
+    userId: 'u', workflowId: 'w', nodeId: 'trigger', params,
+    accessToken: async () => 'token',
+  });
+
+  const action = (connector: Connector, id: string) => {
+    const a = connector.actions.find((x) => x.id === id);
+    assert.ok(a?.poll, `${id} must implement poll()`);
+    return a;
+  };
+
+  it('gmail bounds the search, or the first poll replays the whole mailbox', async () => {
+    const urls = answering([
+      { messages: [{ id: 'm1' }] },
+      { snippet: 's', payload: { headers: [{ name: 'Subject', value: 'Hi' }, { name: 'From', value: 'a@b.c' }] } },
+    ]);
+    await action(google, 'gmail.new_mail').poll!(ctx());
+    const q = decodeURIComponent(urls[0]);
+    assert.ok(q.includes('newer_than:1d'), 'the search must be bounded in time');
+    assert.ok(/maxResults=\d+/.test(urls[0]), 'and capped in size');
+  });
+
+  it('gmail publishes every declared key, present or not', async () => {
+    answering([
+      { messages: [{ id: 'm1' }] },
+      { snippet: 'body text', payload: { headers: [{ name: 'Subject', value: 'Invoice 42' }] } },
+    ]);
+    const [occ] = await action(google, 'gmail.new_mail').poll!(ctx());
+    assert.equal(occ.id, 'm1', 'the occurrence id is the message id, so dedup works');
+    assert.deepEqual(Object.keys(occ.values).sort(),
+      ['attachment_id', 'from', 'message_id', 'snippet', 'subject']);
+    assert.equal(occ.values.subject, 'Invoice 42');
+    assert.equal(occ.values.from, '', 'a missing header is empty, never undefined');
+  });
+
+  it('gmail finds an attachment nested in the MIME tree', async () => {
+    answering([
+      { messages: [{ id: 'm1' }] },
+      { payload: { parts: [{ parts: [{ filename: 'f.pdf', body: { attachmentId: 'att-9' } }] }] } },
+    ]);
+    const [occ] = await action(google, 'gmail.new_mail').poll!(ctx());
+    assert.equal(occ.values.attachment_id, 'att-9');
+  });
+
+  it('gmail quotes a search term, so a space does not split it in two', async () => {
+    const urls = answering([{ messages: [] }]);
+    await action(google, 'gmail.new_mail').poll!(ctx({ from: 'John Doe' }));
+    assert.ok(decodeURIComponent(urls[0]).includes('from:"John Doe"'));
+  });
+
+  it('github dedups on the issue, not on the poll', async () => {
+    answering([[{ id: 7, number: 3, title: 'T', html_url: 'u', repository: { full_name: 'o/r' }, labels: [{ name: 'bug' }] }]]);
+    const [occ] = await action(github, 'github.issue_assigned').poll!(ctx());
+    assert.equal(occ.id, 'issue:7', 'a still-assigned issue must not run again every poll');
+    assert.equal(occ.values.labels, 'bug');
+    assert.equal(occ.values.number, '3', 'every published value is a string');
+  });
+
+  it('github filters by repository when asked', async () => {
+    answering([[
+      { id: 1, repository: { full_name: 'me/keep' } },
+      { id: 2, repository: { full_name: 'me/drop' } },
+    ]]);
+    const out = await action(github, 'github.issue_assigned').poll!(ctx({ repo: 'me/keep' }));
+    assert.equal(out.length, 1);
+    assert.equal(out[0].id, 'issue:1');
+  });
+
+  it('github survives a provider that answers with the wrong shape', async () => {
+    answering([{ message: 'Bad credentials' }]);
+    const out = await action(github, 'github.issue_assigned').poll!(ctx());
+    assert.deepEqual(out, [], 'an object where a list was promised is empty, not a crash');
+  });
+
+  it('review_requested reads the repository out of the URL it is given', async () => {
+    answering([{ items: [{ id: 5, title: 'PR', html_url: 'u', repository_url: 'https://api.github.com/repos/o/r', user: { login: 'dev' } }] }]);
+    const [occ] = await action(github, 'github.review_requested').poll!(ctx());
+    assert.equal(occ.values.repo, 'o/r');
+    assert.equal(occ.values.author, 'dev');
+  });
+
+  it('no request carries anything about the person whose token it is', async () => {
+    let sentHeaders: Record<string, string> = {};
+    globalThis.fetch = (async (_u: string, init: RequestInit) => {
+      sentHeaders = (init?.headers ?? {}) as Record<string, string>;
+      return new Response('[]', { status: 200 });
+    }) as unknown as typeof fetch;
+    await action(github, 'github.issue_assigned').poll!(ctx());
+    assert.equal(sentHeaders['User-Agent'], 'AREA', 'the User-Agent names the product, never the user');
   });
 });

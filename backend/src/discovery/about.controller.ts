@@ -94,6 +94,12 @@ export class AboutController {
           ...(a.description ? { description: a.description } : {}),
           params: params(a.params),
           publishes: publishes(a.publishes),
+          // Contract section 5. DERIVED, never written by hand: an Action is
+          // pollable exactly when its connector implements poll(). A flag
+          // maintained separately would eventually disagree with the code,
+          // and the symptom of that disagreement is a workflow that enables
+          // and never runs - which is the bug this field exists to prevent.
+          pollable: typeof a.poll === 'function',
         })),
         reactions: c.reactions.map((r) => ({
           id: r.id,
