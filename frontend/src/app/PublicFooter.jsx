@@ -27,8 +27,8 @@ export default function PublicFooter() {
       <div className="site-footer-inner">
         <div className="site-footer-brand">
           <span className="site-brand">
-            <span className="brand-mark" aria-hidden="true"><Icon name="hexagon" size={15} strokeWidth={2} /></span>
-            <span className="brand-name">{t('app.name')}</span>
+            <span className="brand-logo" aria-hidden="true" />
+            <span className="sr-only">{t('app.name')}</span>
           </span>
           <p className="text-sm muted">{t('site.footer.tagline')}</p>
         </div>

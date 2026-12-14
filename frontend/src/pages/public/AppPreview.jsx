@@ -41,8 +41,8 @@ function Side({ active }) {
   return (
     <aside className="app-shot-side">
       <span className="site-brand">
-        <span className="brand-mark"><Icon name="hexagon" size={13} strokeWidth={2} /></span>
-        <span className="brand-name">{t('app.name')}</span>
+        <span className="brand-logo" aria-hidden="true" />
+        <span className="sr-only">{t('app.name')}</span>
       </span>
       <ul>
         {items.map(([icon, key]) => (

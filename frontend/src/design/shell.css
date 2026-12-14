@@ -36,14 +36,31 @@
     flex: none;
     text-decoration: none; color: var(--text);
   }
-  /* The logo is an OUTLINE hexagon, not a glyph in a filled tile. Keeping
-     the old blue square behind it would have put a mark inside a mark.
-     Drawn in currentColor from the brand token, so it is correct in both
-     themes without a second asset. */
-  .brand-mark {
-    display: grid; place-items: center;
-    width: 26px; height: 26px; flex: none;
-    color: var(--brand);
+  /* The supplied artwork, not a redraw of it. It already contains the AREA
+     wordmark, so the text beside it is screen-reader only: set twice it
+     read as a stutter.
+
+     The logo's own blue holds up on both themes - it is the black wordmark
+     inside it that would vanish on the dark canvas, so the dark theme
+     lifts it rather than shipping a second file. */
+  /* 44px tall, not 28. The wordmark lives INSIDE the hexagon in the supplied
+     artwork, so the mark has to be big enough for AREA to be read — at the
+     26px a glyph-in-a-tile wanted, the word was a smudge. The source is
+     512x588, so the box keeps that ratio exactly and nothing is squashed. */
+  .brand-logo {
+    display: block; flex: none;
+    width: 38px; height: 44px;
+    background: url('/icons/area-logo.png') center / contain no-repeat;
+  }
+  /* On the sign-in screen the mark is the only branding above the form, so
+     it carries more weight there. */
+  .auth-brand .brand-logo { width: 52px; height: 60px; }
+  /* A second file rather than a CSS filter. invert() would have
+     reinterpreted the hexagon's blue as well; this one lifts only the
+     wordmark and leaves the supplied colour exactly as drawn. */
+  [data-theme='dark'] .brand-logo,
+  [data-canvas='dark'] .brand-logo {
+    background-image: url('/icons/area-logo-dark.png');
   }
   .brand-name {
     font-size: var(--text-md);
