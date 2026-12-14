@@ -30,6 +30,10 @@ const SAME_IN_BOTH = new Set([
   'builder.action',      // "Action" — same spelling in French
   'builder.condition',   // "Condition" — same spelling in French
   'builder.test',        // "Test" — same spelling in French
+  'nav.services',        // "Services" — same spelling in French
+  'common.actions',      // "Actions" — same spelling in French
+  'site.product.shot_url', // an address in a picture of the app, not prose
+  'site.product.shot_field_message', // "Message" — same word in French
 ])
 
 const walk = (d) => readdirSync(d).flatMap((f) => {

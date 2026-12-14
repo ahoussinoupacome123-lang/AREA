@@ -1,0 +1,251 @@
+@layer motion {
+  /* =========================================================================
+     Motion.
+
+     Two kinds of movement live here and nothing else:
+
+     1. Motion that ANSWERS something the person did — a press, a hover, a
+        step added, a dialog opened, a refusal. It shows what changed and
+        where it went. This is most of the file.
+
+     2. One orchestrated moment: the workflow canvas builds itself on load,
+        rail first, then each step docking in run order. It is the screen the
+        product is judged on, and the sequence states the thing the canvas is
+        for — that these steps happen one after another. It runs once, on
+        mount, and never again while you work.
+
+     What is deliberately absent: a fade-and-slide-up on every page and
+     section. Entrance motion on everything is the house style of generated
+     interfaces, it delays the content on every navigation, and it says
+     nothing. The canvas earns its entrance because the order IS the meaning.
+
+     Anything that loops forever is a status, never decoration: the skeleton
+     sweep, the spinner, and the badge of a run that is still going.
+     ====================================================================== */
+
+  /* === pressing things ==================================================
+     A control that answers the pointer within 90ms feels connected to the
+     finger; one that only changes colour on release does not. */
+  .btn { transition:
+    background-color var(--dur-instant) var(--ease),
+    border-color var(--dur-instant) var(--ease),
+    color var(--dur-instant) var(--ease),
+    transform var(--dur-instant) var(--ease); }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+
+  .add-step { transition:
+    background-color var(--dur-instant) var(--ease),
+    border-color var(--dur-instant) var(--ease),
+    color var(--dur-instant) var(--ease),
+    transform var(--dur-instant) var(--ease); }
+  .add-step:active { transform: translateY(1px); }
+
+  .ref-chip { transition:
+    background-color var(--dur-instant) var(--ease),
+    border-color var(--dur-instant) var(--ease),
+    transform var(--dur-instant) var(--ease); }
+  .ref-chip:active { transform: translateY(1px); }
+
+  .segmented button:active { transform: translateY(1px); }
+  .switch:active::after { width: 16px; }
+
+  /* === things you can follow ============================================
+     Only what navigates lifts. A card that rises under the pointer but goes
+     nowhere is a promise the interface does not keep. */
+  a.stat, a.list-item {
+    transition: transform var(--dur-fast) var(--ease),
+                border-color var(--dur-fast) var(--ease),
+                box-shadow var(--dur-fast) var(--ease),
+                background-color var(--dur-instant) var(--ease);
+  }
+  a.stat:hover { transform: translateY(-2px); box-shadow: var(--shadow-pop); }
+  a.stat:active { transform: translateY(0); }
+
+  /* The chevron on a row leans towards where the row goes. */
+  .list-item svg:last-child { transition: transform var(--dur-fast) var(--ease); }
+  a.list-item:hover svg:last-child { transform: translateX(2px); }
+
+  /* === where you are ====================================================
+     The rule on the active item grows from the centre of its edge, so moving
+     between sections reads as the marker travelling rather than blinking. */
+  .nav-item[aria-current='page']::before {
+    animation: nav-mark var(--dur-base) var(--ease-out) both;
+  }
+  @keyframes nav-mark {
+    from { transform: scaleY(0); opacity: 0; }
+    to   { transform: scaleY(1); opacity: 1; }
+  }
+
+  /* === the canvas builds itself =========================================
+     The one orchestrated moment. The rail is drawn downwards, then the steps
+     dock onto it in the order they run. Children are staggered by position,
+     so no component has to know its own index. */
+  .run::before {
+    transform-origin: top;
+    animation: rail-draw 420ms var(--ease-out) both;
+  }
+  @keyframes rail-draw {
+    from { transform: scaleY(0); }
+    to   { transform: scaleY(1); }
+  }
+
+  .steps > .step,
+  .steps > .add-step { animation: step-dock var(--dur-base) var(--ease-out) both; }
+  @keyframes step-dock {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  /* 55ms apart: close enough to read as one movement, far enough apart to
+     read as a sequence. Eight covers any workflow the subject permits. */
+  .steps > :nth-child(1) { animation-delay: 60ms; }
+  .steps > :nth-child(2) { animation-delay: 115ms; }
+  .steps > :nth-child(3) { animation-delay: 170ms; }
+  .steps > :nth-child(4) { animation-delay: 225ms; }
+  .steps > :nth-child(5) { animation-delay: 280ms; }
+  .steps > :nth-child(6) { animation-delay: 335ms; }
+  .steps > :nth-child(7) { animation-delay: 390ms; }
+  .steps > :nth-child(n + 8) { animation-delay: 445ms; }
+
+  /* The fork arrives after the run it hangs from. Adding a condition mounts
+     this element, so the same animation then answers that action. */
+  .fork { animation: fork-open var(--dur-base) var(--ease-out) both; animation-delay: 240ms; }
+  @keyframes fork-open {
+    from { opacity: 0; transform: translateY(-4px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .branches::before { animation: crossbar var(--dur-base) var(--ease-out) both; animation-delay: 300ms; transform-origin: left; }
+  @keyframes crossbar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+  /* === the step you are editing ========================================= */
+  .step-card { transition:
+    border-color var(--dur-instant) var(--ease),
+    box-shadow var(--dur-instant) var(--ease),
+    background-color var(--dur-instant) var(--ease),
+    transform var(--dur-instant) var(--ease); }
+  .step-card:active { transform: translateY(1px); }
+
+  /* A refusal, pointed at once. The attribute starts matching when the
+     server answers, which is what starts this; it plays a single time and
+     leaves the card in its error state, so the mark stays after the motion
+     has gone. No shake: the point is to draw the eye, not to scold. */
+  .step[data-invalid='true'] .step-card { animation: step-flag 620ms var(--ease) 1; }
+  @keyframes step-flag {
+    0%   { box-shadow: 0 0 0 0 var(--danger-line); }
+    35%  { box-shadow: 0 0 0 5px var(--danger-wash); }
+    100% { box-shadow: 0 0 0 0 transparent; }
+  }
+
+  /* === a run that has not finished ======================================
+     The only ongoing motion outside loading states, and it is information:
+     this run is still going. It stops the moment the status does. */
+  .badge [data-icon='running'] { animation: spin 1.5s linear infinite; }
+
+  /* === opening the detail of a run ====================================== */
+  .outcome-list > .outcome { animation: step-dock 180ms var(--ease-out) both; }
+  .outcome-list > :nth-child(1) { animation-delay: 0ms; }
+  .outcome-list > :nth-child(2) { animation-delay: 40ms; }
+  .outcome-list > :nth-child(3) { animation-delay: 80ms; }
+  .outcome-list > :nth-child(4) { animation-delay: 120ms; }
+  .outcome-list > :nth-child(n + 5) { animation-delay: 160ms; }
+
+  /* === a toast leaving ==================================================
+     It arrives and it leaves. A message that vanishes between two frames
+     reads as a glitch, and you cannot tell it apart from one you missed. */
+  .toast[data-leaving='true'] { animation: toast-out var(--dur-fast) var(--ease) both; }
+  @keyframes toast-out {
+    to { opacity: 0; transform: translateX(12px) scale(0.98); }
+  }
+
+  /* === page and section reveals ===========================================
+     A section fades up as it enters the viewport. The entry is triggered by
+     `data-reveal` in markup; JS (useReveal) flips it to `data-shown`. The
+     element is visible by default so a missing script never hides content.
+     ====================================================================== */
+  @media (prefers-reduced-motion: no-preference) {
+    [data-reveal-ready] [data-reveal]:not([data-shown]) {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    [data-reveal] {
+      transition: opacity 560ms var(--ease-out),
+                  transform 560ms var(--ease-out);
+    }
+    [data-reveal][data-shown] {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Staggered children: the parent holds the ready state, each child enters
+     a little after the one before it. Data attributes keep the delay out of
+     inline styles so the cascade stays in one file. */
+  [data-stagger] > [data-reveal]:not([data-shown]) {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  [data-stagger] > [data-reveal][data-shown] {
+    opacity: 1;
+    transform: translateY(0);
+    transition: opacity 560ms var(--ease-out),
+                transform 560ms var(--ease-out);
+  }
+  [data-stagger] > [data-shown]:nth-child(1)  { transition-delay:  60ms; }
+  [data-stagger] > [data-shown]:nth-child(2)  { transition-delay: 140ms; }
+  [data-stagger] > [data-shown]:nth-child(3)  { transition-delay: 220ms; }
+  [data-stagger] > [data-shown]:nth-child(4)  { transition-delay: 300ms; }
+  [data-stagger] > [data-shown]:nth-child(5)  { transition-delay: 380ms; }
+  [data-stagger] > [data-shown]:nth-child(n+6){ transition-delay: 460ms; }
+
+  /* A gentle float for decorative elements — never for content that must be
+     read, because continuous motion is noise for anyone with vestibular
+     sensitivity; it is reduced below. */
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-6px); }
+  }
+  .float { animation: float 4s var(--ease) infinite; }
+
+  /* A slow, contained pulse for status dots that mean "alive". */
+  @keyframes pulse-slow {
+    0%, 100% { opacity: 0.55; transform: scale(1); }
+    50%      { opacity: 0.9;   transform: scale(1.06); }
+  }
+  .pulse-slow { animation: pulse-slow 2.5s var(--ease) infinite; }
+
+  /* A soft scale-in for buttons and cards on first paint of a page. */
+  @keyframes page-in {
+    from { opacity: 0; transform: translateY(8px) scale(0.995); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .page-enter { animation: page-in 520ms var(--ease-out) both; }
+
+  /* The spinner keeps spinning while work is in flight — information, not
+     decoration. */
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* === reduced motion ===================================================
+     base.css already collapses every duration. It does NOT reset delays, and
+     a staggered entrance holds its element invisible for the length of its
+     delay, so the canvas above would come up blank and stay blank. Every
+     delay is cleared here as well. */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-delay: 0ms !important;
+      transition-delay: 0ms !important;
+      animation-duration: 0.001ms !important;
+      transition-duration: 0.001ms !important;
+    }
+    .float, .pulse-slow { animation: none !important; }
+    .page-enter { animation: none !important; }
+    /* Nothing is left mid-transform when its animation is cut to nothing. */
+    .btn:active:not(:disabled),
+    .add-step:active,
+    .ref-chip:active,
+    .segmented button:active,
+    .step-card:active,
+    a.stat:hover,
+    a.list-item:hover svg:last-child { transform: none; }
+  }
+}

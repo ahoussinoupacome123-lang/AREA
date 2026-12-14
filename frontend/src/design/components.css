@@ -1,0 +1,459 @@
+/* Reusable primitives. Every page is assembled from these; no page invents
+   its own button, field or badge. */
+
+@layer components {
+
+  /* === button =========================================================== */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    gap: var(--space-2);
+    /* 32px tall at the default size; the hit area is padded out below so a
+       pointer target still clears the WCAG 2.2 target-size minimum. */
+    min-height: 32px;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--border-input);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: var(--text-base);
+    font-weight: var(--weight-medium);
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color var(--dur-instant) var(--ease),
+                border-color var(--dur-instant) var(--ease),
+                color var(--dur-instant) var(--ease),
+                transform var(--dur-instant) var(--ease),
+                box-shadow var(--dur-instant) var(--ease);
+  }
+  .btn:hover:not(:disabled) { background: var(--surface-2); transform: translateY(-1px); box-shadow: 0 4px 12px color-mix(in srgb, var(--text) 12%, transparent); }
+  .btn:active:not(:disabled) { background: var(--surface-3); transform: translateY(0) scale(0.99); box-shadow: none; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  /* The one action on a screen that commits. Ink, not colour: a page where
+     the Save button is the brightest object teaches the eye to ignore
+     colour, and this product needs colour to mean something. */
+  .btn-primary {
+    background: var(--grad-primary);
+    border-color: transparent;
+    color: var(--action-ink);
+    font-weight: var(--weight-semi);
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--brand) 25%, transparent);
+  }
+  .btn-primary:hover:not(:disabled) { background: var(--grad-secondary); border-color: transparent; transform: translateY(-1px); box-shadow: 0 8px 20px color-mix(in srgb, var(--brand) 30%, transparent); }
+  .btn-primary:active:not(:disabled) { background: var(--grad-primary); border-color: transparent; transform: translateY(0) scale(0.99); box-shadow: none; }
+
+  .btn-ghost { background: transparent; border-color: transparent; }
+  .btn-ghost:hover:not(:disabled) { background: var(--surface-2); transform: translateY(-1px); }
+
+  .btn-danger { color: var(--danger); border-color: var(--danger-line); }
+  .btn-danger:hover:not(:disabled) { background: var(--danger-wash); transform: translateY(-1px); }
+
+  .btn-sm { min-height: 26px; padding: 0 var(--space-2); font-size: var(--text-sm); }
+  .btn-lg { min-height: 38px; padding: 0 var(--space-5); font-size: var(--text-md); }
+  .btn-block { width: 100%; }
+
+  /* An icon-only button still needs a square target and an accessible
+     name; the name is supplied by aria-label at the call site. */
+  .btn-icon { padding: 0; width: 32px; min-height: 32px; }
+  .btn-icon.btn-sm { width: 26px; min-height: 26px; }
+
+  .btn .spinner { width: 14px; height: 14px; }
+
+  /* === field ============================================================ */
+  .field { display: flex; flex-direction: column; gap: var(--space-1); }
+  .field-label {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    color: var(--text);
+  }
+  .field-req { color: var(--danger); margin-left: 2px; }
+  .field-help { font-size: var(--text-xs); color: var(--text-muted); line-height: var(--leading-snug); }
+  .field-error {
+    display: flex; align-items: flex-start; gap: var(--space-1);
+    font-size: var(--text-xs); color: var(--danger); line-height: var(--leading-snug);
+  }
+
+  .input, .select, .textarea {
+    width: 100%;
+    min-height: 32px;
+    padding: var(--space-1) var(--space-2);
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border-input);
+    border-radius: var(--radius-md);
+    font: inherit;
+    font-size: var(--text-base);
+    line-height: var(--leading-snug);
+    transition: border-color var(--dur-instant) var(--ease), background-color var(--dur-instant) var(--ease), box-shadow var(--dur-instant) var(--ease);
+  }
+  .input::placeholder, .textarea::placeholder { color: var(--text-subtle); }
+  .input:hover:not(:disabled), .select:hover:not(:disabled) { border-color: var(--text-subtle); }
+  .input:focus-visible, .select:focus-visible, .textarea:focus-visible {
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px var(--brand-glow);
+    outline: none;
+  }
+  .input:disabled, .select:disabled, .textarea:disabled {
+    background: var(--surface-2); color: var(--text-muted); cursor: not-allowed;
+  }
+  .input[aria-invalid='true'], .select[aria-invalid='true'], .textarea[aria-invalid='true'] {
+    border-color: var(--danger);
+  }
+  .textarea { min-height: 72px; resize: vertical; line-height: var(--leading-body); }
+  .input-mono { font-family: var(--font-mono); font-size: var(--text-xs); font-variation-settings: 'wdth' 85; }
+
+  /* appearance:none to control the caret and metrics; it stays a native
+     <select>, so the keyboard and the platform picker are untouched. */
+  .select {
+    appearance: none;
+    padding-right: var(--space-6);
+    background-image:
+      linear-gradient(45deg, transparent 50%, currentColor 50%),
+      linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position: right 14px center, right 9px center;
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+  }
+
+  .checkbox { width: 16px; height: 16px; min-height: 0; accent-color: var(--brand); cursor: pointer; }
+
+  /* === card ============================================================= */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    transition: border-color var(--dur-base) var(--ease), box-shadow var(--dur-base) var(--ease), transform var(--dur-base) var(--ease);
+  }
+  .card:hover { border-color: var(--border-input); box-shadow: var(--shadow-pop); transform: translateY(-2px); }
+  /* Gradient-accent card: subtle brand gradient on the top border edge. */
+  .card-gradient {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    transition: border-color var(--dur-base) var(--ease), box-shadow var(--dur-base) var(--ease), transform var(--dur-base) var(--ease);
+  }
+  .card-gradient::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: var(--grad-primary);
+    z-index: 1;
+  }
+  .card-gradient:hover { border-color: var(--border-input); box-shadow: var(--shadow-pop); transform: translateY(-2px); }
+  .card-head {
+    display: flex; align-items: center; gap: var(--space-3);
+    padding: var(--space-4) var(--space-5);
+    border-bottom: 1px solid var(--border);
+  }
+  .card-title { font-size: var(--text-base); font-weight: var(--weight-semi); }
+  .card-body { padding: var(--space-5); }
+  .card-body-flush { padding: 0; }
+
+  /* === badge / status =================================================== */
+  /* Colour is never the only cue: every badge carries a glyph or a word. */
+  .badge {
+    display: inline-flex; align-items: center; gap: var(--space-1);
+    padding: 2px var(--space-2);
+    border: 1px solid var(--neutral-line);
+    border-radius: var(--radius-pill);
+    background: var(--neutral-wash);
+    color: var(--neutral);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    line-height: 1.5;
+    white-space: nowrap;
+    transition: background-color var(--dur-instant) var(--ease), border-color var(--dur-instant) var(--ease), transform var(--dur-instant) var(--ease), box-shadow var(--dur-instant) var(--ease);
+  }
+  .badge:hover { transform: translateY(-1px); box-shadow: 0 2px 8px color-mix(in srgb, var(--text) 10%, transparent); }
+  .badge-ok     { background: var(--ok-wash);     color: var(--ok);     border-color: var(--ok-line); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ok) 20%, transparent); }
+  .badge-warn   { background: var(--warn-wash);   color: var(--warn);   border-color: var(--warn-line); box-shadow: 0 0 0 1px color-mix(in srgb, var(--warn) 20%, transparent); }
+  .badge-danger { background: var(--danger-wash); color: var(--danger); border-color: var(--danger-line); }
+  .badge-info   { background: var(--info-wash);   color: var(--info);   border-color: var(--info-line); }
+
+  /* The dot is a redundant cue, so it is aria-hidden at the call site. */
+  .dot { width: 7px; height: 7px; border-radius: var(--radius-pill); background: currentColor; flex: none; }
+  .dot-ring { box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 22%, transparent); }
+
+  /* === table ============================================================ */
+  .table-wrap { width: 100%; overflow-x: auto; }
+  .table { width: 100%; border-collapse: collapse; font-size: var(--text-base); }
+  .table th {
+    position: sticky; top: 0; z-index: var(--z-sticky);
+    background: var(--surface-2);
+    padding: var(--space-2) var(--space-4);
+    text-align: left;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semi);
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border-strong);
+    white-space: nowrap;
+  }
+  .table td {
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  .table tbody tr:last-child td { border-bottom: 0; }
+  .table tbody tr { transition: background-color var(--dur-instant) var(--ease); }
+  .table-rows tbody tr:hover { background: var(--surface-2); }
+  .table .cell-actions { text-align: right; white-space: nowrap; }
+  .row-link { color: inherit; text-decoration: none; font-weight: var(--weight-medium); }
+  .row-link:hover { text-decoration: underline; text-underline-offset: 2px; }
+
+  /* === list card (used where a table would be too heavy) ================= */
+  .list { display: flex; flex-direction: column; }
+  .list > li + li { border-top: 1px solid var(--border); }
+  .list-item {
+    display: flex; align-items: center; gap: var(--space-3);
+    padding: var(--space-3) var(--space-5);
+    transition: background-color var(--dur-instant) var(--ease);
+  }
+  .list-item:hover { background: var(--surface-2); }
+
+  /* === empty state ====================================================== */
+  /* An empty screen is an invitation to act, so it always carries one. */
+  .empty {
+    display: flex; flex-direction: column; align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-12) var(--space-6);
+    text-align: center;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+  }
+  .empty-icon {
+    display: grid; place-items: center;
+    width: 56px; height: 56px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    color: var(--text-muted);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-pop);
+  }
+  .empty-title { font-size: var(--text-lg); font-weight: var(--weight-semi); }
+  .empty-text { font-size: var(--text-sm); color: var(--text-muted); max-width: 44ch; line-height: var(--leading-body); }
+
+  /* === skeleton ========================================================= */
+  /* Reserves the real height of what is coming, so nothing jumps when the
+     answer arrives. */
+  .skeleton {
+    background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 37%, var(--surface-2) 63%);
+    background-size: 400% 100%;
+    border-radius: var(--radius-sm);
+    animation: skeleton-sweep 1.4s ease-in-out infinite;
+  }
+  @keyframes skeleton-sweep { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+
+  .spinner {
+    width: 16px; height: 16px; flex: none;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: var(--radius-pill);
+    opacity: 0.85;
+    animation: spin 640ms linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* === alert / inline message =========================================== */
+  .alert {
+    display: flex; align-items: flex-start; gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+  }
+  .alert-danger { background: var(--danger-wash); border-color: var(--danger-line); color: var(--danger); }
+  .alert-warn   { background: var(--warn-wash);   border-color: var(--warn-line);   color: var(--warn); }
+  .alert-ok     { background: var(--ok-wash);     border-color: var(--ok-line);     color: var(--ok); }
+  .alert-icon { flex: none; margin-top: 1px; }
+  .alert a, .alert .link { color: inherit; }
+
+  /* === dialog =========================================================== */
+  .overlay {
+    position: fixed; inset: 0; z-index: var(--z-overlay);
+    background: var(--overlay);
+    display: grid; place-items: center;
+    padding: var(--space-4);
+    animation: fade-in var(--dur-base) var(--ease);
+  }
+  .dialog {
+    position: relative; z-index: var(--z-dialog);
+    width: min(32rem, 100%);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-dialog);
+    animation: dialog-in var(--dur-base) var(--ease);
+  }
+  .dialog-head { padding: var(--space-5) var(--space-5) 0; }
+  .dialog-title { font-size: var(--text-lg); font-weight: var(--weight-semi); }
+  .dialog-body { padding: var(--space-3) var(--space-5) var(--space-5); color: var(--text-muted); font-size: var(--text-sm); line-height: var(--leading-body); }
+  .dialog-foot {
+    display: flex; justify-content: flex-end; gap: var(--space-2);
+    padding: var(--space-4) var(--space-5);
+    border-top: 1px solid var(--border);
+  }
+  @keyframes fade-in { from { opacity: 0; } }
+  @keyframes dialog-in { from { opacity: 0; transform: translateY(6px) scale(0.99); } }
+
+  /* === toast ============================================================ */
+  .toasts {
+    position: fixed; z-index: var(--z-toast);
+    right: var(--space-4); bottom: var(--space-4);
+    display: flex; flex-direction: column-reverse; gap: var(--space-2);
+    width: min(24rem, calc(100vw - var(--space-8)));
+    pointer-events: none;
+  }
+  .toast {
+    pointer-events: auto;
+    display: flex; align-items: flex-start; gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-left: 3px solid var(--neutral);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-pop);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+    animation: toast-in var(--dur-base) var(--ease);
+  }
+  .toast-ok     { border-left-color: var(--ok); }
+  .toast-danger { border-left-color: var(--danger); }
+  .toast-icon   { flex: none; margin-top: 1px; }
+  .toast-ok .toast-icon { color: var(--ok); }
+  .toast-danger .toast-icon { color: var(--danger); }
+  @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
+
+  /* === menu / popover =================================================== */
+  .menu {
+    position: absolute; z-index: var(--z-popover);
+    min-width: 11rem;
+    padding: var(--space-1);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-pop);
+    animation: menu-in var(--dur-fast) var(--ease);
+  }
+  @keyframes menu-in { from { opacity: 0; transform: translateY(-4px); } }
+  .menu-item {
+    display: flex; align-items: center; gap: var(--space-2);
+    width: 100%;
+    padding: var(--space-2) var(--space-2);
+    border: 0; border-radius: var(--radius-sm);
+    background: transparent; color: var(--text);
+    font: inherit; font-size: var(--text-sm);
+    text-align: left; text-decoration: none;
+    cursor: pointer;
+  }
+  .menu-item:hover { background: var(--surface-2); }
+  .menu-item-danger { color: var(--danger); }
+  .menu-sep { height: 1px; margin: var(--space-1) 0; background: var(--border); }
+  .menu-label {
+    padding: var(--space-2);
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+  }
+
+  /* === tooltip ==========================================================
+     Supplementary only: anything a tooltip says is also available as text
+     or an accessible name, because a tooltip is unreachable by touch. */
+  .tip-wrap { position: relative; display: inline-flex; }
+  .tip {
+    position: absolute; z-index: var(--z-popover);
+    left: calc(100% + var(--space-2)); top: 50%;
+    transform: translateY(-50%);
+    padding: var(--space-1) var(--space-2);
+    background: var(--action); color: var(--action-ink);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-xs); white-space: nowrap;
+    pointer-events: none;
+    box-shadow: var(--shadow-pop);
+  }
+
+  /* === segmented control ================================================ */
+  .segmented {
+    display: inline-flex;
+    /* Hugs its options: as a flex child of a field it stretched the full
+       width of the card, which made three short words look like a toolbar. */
+    align-self: flex-start; width: fit-content;
+    padding: 2px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+  .segmented button {
+    min-height: 26px; padding: 0 var(--space-3);
+    border: 0; border-radius: var(--radius-sm);
+    background: transparent; color: var(--text-muted);
+    font: inherit; font-size: var(--text-sm); font-weight: var(--weight-medium);
+    cursor: pointer;
+    transition: background-color var(--dur-instant) var(--ease), color var(--dur-instant) var(--ease);
+  }
+  .segmented button:hover { color: var(--text); }
+  /* The selected option carries a border as well as a fill. The track is
+     --surface-2, which sits ABOVE --surface in the light theme and BELOW it
+     in the dark one, so a fill alone reads as raised in one and sunken in
+     the other; the border says "selected" the same way in both. */
+  .segmented button[aria-pressed='true'] {
+    background: var(--segmented-on);
+    color: var(--text);
+    font-weight: var(--weight-semi);
+    box-shadow: inset 0 0 0 1px var(--border-strong), var(--shadow-pop);
+  }
+
+  /* === switch =========================================================== */
+  .switch {
+    position: relative; flex: none;
+    width: 34px; height: 20px;
+    padding: 0; border: 1px solid var(--border-input);
+    border-radius: var(--radius-pill);
+    background: var(--surface-2);
+    cursor: pointer;
+    transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+  }
+  /* The track is 20px tall, which is under the 24px minimum of WCAG 2.2
+     SC 2.5.8. The pointer target is grown to 24px without changing what is
+     drawn, so the control still reads as a small switch. */
+  .switch::before {
+    content: ''; position: absolute;
+    top: 50%; left: 0; right: 0;
+    height: 24px; transform: translateY(-50%);
+  }
+  .switch::after {
+    content: ''; position: absolute; top: 2px; left: 2px;
+    width: 14px; height: 14px; border-radius: var(--radius-pill);
+    background: var(--text-muted);
+    transition: transform var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
+  }
+  .switch[aria-checked='true'] { background: var(--brand); border-color: var(--brand); }
+  .switch[aria-checked='true']::after { transform: translateX(14px); background: var(--brand-ink); }
+  .switch:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* === misc ============================================================= */
+  .kbd {
+    padding: 1px var(--space-1);
+    border: 1px solid var(--border-strong);
+    border-bottom-width: 2px;
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    font-family: var(--font-mono); font-size: 10px;
+  }
+  .link {
+    color: var(--brand); text-decoration: underline; text-underline-offset: 2px;
+    background: none; border: 0; padding: 0; font: inherit; cursor: pointer;
+  }
+  .divider { height: 1px; background: var(--border); border: 0; margin: 0; }
+
+  /* On a narrow screen the secondary columns give way, rather than every
+     column being squeezed until the row's own actions are out of reach.
+     What they showed is still on the row's page. */
+  @media (max-width: 46rem) {
+    .col-secondary { display: none; }
+  }
+}

@@ -1,106 +1,436 @@
 {
+  "a11y": {
+    "breadcrumb": "Vous êtes ici",
+    "collapse_nav": "Réduire le menu",
+    "expand_nav": "Élargir le menu",
+    "open_nav": "Ouvrir le menu",
+    "primary_nav": "Rubriques",
+    "skip": "Aller au contenu"
+  },
   "app": {
     "name": "AREA",
     "tagline": "Connectez vos services, puis laissez-les travailler pour vous."
   },
-  "lang": {
-    "label": "Langue",
-    "en": "English",
-    "fr": "Français"
-  },
-  "server": {
-    "title": "Serveur d'application",
-    "address": "Adresse du serveur",
-    "help": "L'adresse du serveur AREA auquel ce client parle. Définie par VITE_API_BASE_URL.",
-    "check": "Tester le serveur",
-    "checking": "Contact du serveur en cours…",
-    "reachable": "Serveur joignable en {{ms}} ms.",
-    "unreachable": "Serveur injoignable."
-  },
-  "errors": {
-    "auth_invalid_credentials": "Cet e-mail ou ce mot de passe est incorrect.",
-    "auth_token_expired": "Votre session a expiré. Veuillez vous reconnecter.",
-    "auth_forbidden": "Vous n'avez pas le droit de faire cela.",
-    "validation_failed": "Certaines informations saisies ne sont pas valides.",
-    "workflow_invalid_structure": "Ce workflow ne respecte pas les règles : une condition a exactement deux branches, il y a au plus une condition, et les branches ne fusionnent pas.",
-    "workflow_undeclared_reference": "Cette étape utilise une valeur que l'étape précédente ne publie pas.",
-    "not_found": "Cela n'existe pas, ou vous ne pouvez pas le voir.",
-    "service_not_connected": "Vous n'avez pas encore connecté ce service.",
-    "rate_limited": "Trop de tentatives. Veuillez patienter un instant.",
-    "oauth_state_invalid": "Cette tentative de connexion n'a pas pu être vérifiée. Veuillez recommencer.",
-    "internal": "Un problème est survenu de notre côté.",
-    "network_unreachable": "Le serveur n'a pas pu être contacté. Vérifiez l'adresse et que la stack tourne.",
-    "network_timeout": "Le serveur a mis trop de temps à répondre.",
-    "unknown": "Un problème est survenu.",
-    "auth_not_confirmed": "Ce compte n'a pas encore été confirmé. Consultez votre messagerie.",
-    "not_implemented": "Ce n'est pas encore disponible.",
-    "run_missing_value": "Une valeur attendue par cette étape était vide à l'exécution."
-  },
   "auth": {
-    "sign_in": "Se connecter",
+    "check_your_mail": "Compte créé. Consultez votre messagerie pour le lien de confirmation.",
     "create_account": "Créer un compte",
     "email": "E-mail",
+    "email_invalid": "Cette adresse e-mail n'est pas valide.",
+    "limited_bootstrap": "Le serveur reçoit trop de requêtes depuis cette adresse pour l’instant : impossible de vérifier si vous êtes déjà connecté. Patientez un instant et rechargez la page avant de vous reconnecter.",
+    "not_confirmed": "Ce compte n'a pas encore été confirmé. Consultez votre messagerie pour le lien de confirmation.",
     "password": "Mot de passe",
-    "working": "En cours…",
     "password_rule": "Au moins 12 caractères.",
     "password_too_short": "Ce mot de passe est trop court.",
-    "email_invalid": "Cette adresse e-mail n'est pas valide.",
-    "not_confirmed": "Ce compte n'a pas encore été confirmé. Consultez votre messagerie pour le lien de confirmation.",
     "retry_after": "Réessayez dans {{s}} secondes.",
-    "check_your_mail": "Compte créé. Consultez votre messagerie pour le lien de confirmation.",
-    "switch_to_register": "Pas encore de compte ? Créez-en un.",
-    "switch_to_login": "Vous avez déjà un compte ? Connectez-vous.",
+    "sign_in": "Se connecter",
+    "sign_out": "Se déconnecter",
     "signed_in_as": "Connecté en tant que {{email}}.",
-    "sign_out": "Se déconnecter"
-  },
-  "fake": {
-    "banner": "Connecté à un faux serveur. Le vrai arrive avec M1 et M8 ; mettez VITE_USE_FAKE_API=false pour basculer."
-  },
-  "reasons": {
-    "no_reaction": "Un workflow a besoin d'au moins une action.",
-    "duplicate_node_id": "Deux étapes portent le même identifiant.",
-    "unknown_action": "Ce déclencheur n'existe pas sur le serveur.",
-    "unknown_reaction": "Cette action n'existe pas sur le serveur.",
-    "unknown_expression": "Cette condition n'existe pas sur le serveur.",
-    "missing_reaction_id": "Aucune action n'est choisie pour cette étape.",
-    "missing_expression": "Aucun test n'est choisi pour cette condition.",
-    "misplaced_field": "Cette étape utilise un champ qui n'appartient pas à son type.",
-    "too_many_conditions": "Un workflow ne peut contenir qu'une seule condition.",
-    "unknown_successor": "Cette étape pointe vers une étape qui n'existe pas.",
-    "self_loop": "Cette étape pointe vers elle-même.",
-    "merge": "Deux branches se rejoignent. Les branches doivent se terminer séparément.",
-    "cycle": "Ces étapes forment une boucle.",
-    "unreachable_node": "Cette étape ne peut jamais s'exécuter : rien n'y mène.",
-    "missing_param": "Une valeur obligatoire est vide.",
-    "unknown_param": "Cette étape a reçu une valeur qu'elle n'accepte pas.",
-    "invalid_param_value": "Cette valeur n'est pas valide pour ce champ.",
-    "malformed_reference": "Une référence est mal formée. Elle doit ressembler à {{ trigger.subject }}.",
-    "unknown_source": "Cette référence pointe vers une étape qui n'existe pas.",
-    "source_not_before": "Cette référence pointe vers une étape qui s'exécute plus tard, ou dans l'autre branche.",
-    "undeclared_key": "Cette étape ne publie pas cette valeur."
+    "switch_to_login": "Vous avez déjà un compte ? Connectez-vous.",
+    "switch_to_register": "Pas encore de compte ? Créez-en un.",
+    "working": "En cours…"
   },
   "builder": {
-    "title": "Créer une automatisation",
-    "name": "Nom",
-    "when": "Quand ceci arrive",
-    "trigger": "Déclencheur",
-    "then": "Faire ceci",
     "action": "Action",
     "add_action": "Ajouter une action",
     "add_condition": "Ajouter une condition",
-    "condition": "Condition",
-    "test": "Test",
-    "if_true": "Si le test réussit",
-    "if_false": "Sinon",
-    "branches_end": "Chaque branche termine l'automatisation. Les branches ne se rejoignent jamais.",
-    "check": "Vérifier",
-    "save": "Enregistrer",
+    "branch_ends": "Cette branche s'arrête ici.",
+    "branches_end": "Chaque branche se termine de son côté. Les deux ne se rejoignent jamais.",
+    "check": "Vérifier le scénario",
     "checking": "Vérification auprès du serveur…",
-    "loading": "Chargement du catalogue…",
-    "valid": "Cette automatisation est valide.",
-    "saved": "Enregistrée. Elle démarre désactivée ; activez-la quand vous êtes prêt.",
+    "choose": "Choisir…",
+    "condition": "Condition",
+    "if_false": "Sinon",
+    "if_true": "Si le test réussit",
+    "insert_reference": "Utiliser une valeur :",
+    "inspector": "L’étape sélectionnée",
+    "lead": "Un déclencheur, puis les étapes qui le suivent. Un test peut couper le scénario en deux.",
+    "loading": "Chargement du catalogue",
+    "name": "Nom",
+    "name_help": "Ce qu’il fait, en quelques mots. C’est ce que vous lirez dans la liste.",
+    "name_placeholder": "Me prévenir quand un ticket m’est assigné",
+    "no_actions_yet": "Rien ne se passe encore. Ajoutez la première action que le déclencheur doit lancer.",
+    "no_params": "Celle-ci ne demande aucun réglage.",
+    "not_chosen": "Pas encore choisi",
+    "publishes": "Valeurs produites par cette étape",
+    "publishes_help": "Les étapes suivantes peuvent les utiliser.",
     "remove": "Supprimer",
+    "remove_condition": "Retirer le test",
+    "remove_step": "Retirer {{name}}",
     "required": "obligatoire",
-    "insert_reference": "Insérer une valeur d'une étape précédente"
+    "save": "Enregistrer le scénario",
+    "saved": "Enregistrée. Elle démarre désactivée ; activez-la quand vous êtes prêt.",
+    "select_a_step": "Choisissez une étape à gauche pour la régler.",
+    "test": "Test",
+    "then": "Faire ceci",
+    "title": "Créer une automatisation",
+    "trigger": "Déclencheur",
+    "turn_off": "Désactiver le scénario",
+    "turn_on": "Activer le scénario",
+    "turned_off": "Le scénario est inactif.",
+    "turned_on": "Le scénario est actif.",
+    "unsaved_body": "Enregistrez le scénario avant de partir, sinon vos modifications sont perdues.",
+    "unsaved_title": "Modifications non enregistrées",
+    "updated": "Modifications enregistrées.",
+    "valid": "Le scénario est valide.",
+    "when": "Quand ceci arrive"
+  },
+  "common": {
+    "actions": "Actions",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "delete": "Supprimer",
+    "edit": "Modifier",
+    "loading": "Chargement",
+    "retry": "Réessayer",
+    "save_changes": "Enregistrer les modifications",
+    "view_all": "Tout voir"
+  },
+  "errors": {
+    "auth_forbidden": "Vous n'avez pas le droit de faire cela.",
+    "auth_invalid_credentials": "Cet e-mail ou ce mot de passe est incorrect.",
+    "auth_not_confirmed": "Ce compte n'a pas encore été confirmé. Consultez votre messagerie.",
+    "auth_token_expired": "Votre session a expiré. Veuillez vous reconnecter.",
+    "internal": "Un problème est survenu de notre côté.",
+    "network_timeout": "Le serveur a mis trop de temps à répondre.",
+    "network_unreachable": "Le serveur n'a pas pu être contacté. Vérifiez l'adresse et que la stack tourne.",
+    "not_found": "Cela n'existe pas, ou vous ne pouvez pas le voir.",
+    "not_implemented": "Ce n'est pas encore disponible.",
+    "oauth_state_invalid": "Cette tentative de connexion n'a pas pu être vérifiée. Veuillez recommencer.",
+    "rate_limited": "Trop de tentatives. Veuillez patienter un instant.",
+    "run_missing_value": "Une valeur attendue par cette étape était vide à l'exécution.",
+    "service_not_connected": "Vous n'avez pas encore connecté ce service.",
+    "unknown": "Un problème est survenu.",
+    "validation_failed": "Certaines informations saisies ne sont pas valides.",
+    "workflow_invalid_structure": "Ce workflow ne respecte pas les règles : une condition a exactement deux branches, il y a au plus une condition, et les branches ne fusionnent pas.",
+    "workflow_undeclared_reference": "Cette étape utilise une valeur que l'étape précédente ne publie pas."
+  },
+  "fake": {
+    "banner": "Connecté à un faux serveur. Le vrai arrive avec M1 et M8 ; mettez VITE_USE_FAKE_API=false pour basculer.",
+    "short": "Serveur factice"
+  },
+  "lang": {
+    "en": "English",
+    "fr": "Français",
+    "label": "Langue"
+  },
+  "marketing": {
+    "headline": "Reliez les services que vous utilisez déjà, et laissez-les se parler.",
+    "point_1": "Un déclencheur lance le scénario : un courriel arrive, un ticket vous est assigné, une minuterie sonne.",
+    "point_2": "Les réactions s’exécutent dans l’ordre, et chacune peut réutiliser les valeurs produites par les étapes précédentes.",
+    "point_3": "Un test peut couper le scénario en deux, et chaque branche se termine de son côté."
+  },
+  "nav": {
+    "account": "Compte",
+    "overview": "Vue d’ensemble",
+    "runs": "Historique",
+    "services": "Services",
+    "settings": "Réglages",
+    "workflows": "Scénarios"
+  },
+  "notfound": {
+    "back": "Retour à la vue d’ensemble",
+    "home": "Retour à l’accueil",
+    "text": "Cette adresse ne correspond à rien dans AREA.",
+    "title": "Page introuvable"
+  },
+  "overview": {
+    "lead": "Ce qui tourne, et ce qui a tourné.",
+    "recent_runs": "Dernières exécutions",
+    "recent_workflows": "Modifiés récemment",
+    "summary": "Résumé"
+  },
+  "patch": {
+    "action": "L'ajouter à une feuille de calcul",
+    "alt": "Exemple d'automatisation : un nouveau message arrive, il est ajouté à une feuille de calcul, puis un test envoie le signal dans l'une des deux branches, qui se terminent chacune de son côté.",
+    "example": "Par exemple",
+    "fail": "Le classer",
+    "pass": "Créer un évènement dans l’agenda",
+    "test": "Mentionne-t-il une échéance ?",
+    "trigger": "Un nouveau message arrive"
+  },
+  "reasons": {
+    "cycle": "Ces étapes forment une boucle.",
+    "duplicate_node_id": "Deux étapes portent le même identifiant.",
+    "invalid_param_value": "Cette valeur n'est pas valide pour ce champ.",
+    "malformed_reference": "Une référence est mal formée. Elle doit ressembler à {{ trigger.subject }}.",
+    "merge": "Deux branches se rejoignent. Les branches doivent se terminer séparément.",
+    "misplaced_field": "Cette étape utilise un champ qui n'appartient pas à son type.",
+    "missing_expression": "Aucun test n'est choisi pour cette condition.",
+    "missing_param": "Une valeur obligatoire est vide.",
+    "missing_reaction_id": "Aucune action n'est choisie pour cette étape.",
+    "no_reaction": "Un workflow a besoin d'au moins une action.",
+    "self_loop": "Cette étape pointe vers elle-même.",
+    "source_not_before": "Cette référence pointe vers une étape qui s'exécute plus tard, ou dans l'autre branche.",
+    "too_many_conditions": "Un workflow ne peut contenir qu'une seule condition.",
+    "undeclared_key": "Cette étape ne publie pas cette valeur.",
+    "unknown_action": "Ce déclencheur n'existe pas sur le serveur.",
+    "unknown_expression": "Cette condition n'existe pas sur le serveur.",
+    "unknown_param": "Cette étape a reçu une valeur qu'elle n'accepte pas.",
+    "unknown_reaction": "Cette action n'existe pas sur le serveur.",
+    "unknown_source": "Cette référence pointe vers une étape qui n'existe pas.",
+    "unknown_successor": "Cette étape pointe vers une étape qui n'existe pas.",
+    "unreachable_node": "Cette étape ne peut jamais s'exécuter : rien n'y mène."
+  },
+  "runs": {
+    "all_workflows": "Tous les scénarios",
+    "attempts": "{{count}} tentatives",
+    "attempts_one": "1 tentative",
+    "col_duration": "Durée",
+    "col_started": "Début",
+    "col_status": "Statut",
+    "col_workflow": "Scénario",
+    "count": "{{count}} exécutions",
+    "count_one": "1 exécution",
+    "detail_title": "Ce que chaque étape a fait",
+    "empty_filtered": "Ce scénario n’a pas encore tourné.",
+    "empty_text": "Activez un scénario, et ses exécutions apparaîtront ici.",
+    "empty_title": "Rien n’a encore tourné",
+    "failed_at": "Échec à l’étape {{node}}",
+    "filter": "Scénario",
+    "in_progress": "En cours",
+    "lead": "Toutes les exécutions enregistrées par le serveur, la plus récente d’abord.",
+    "never": "Jamais exécuté",
+    "no_steps": "Le serveur n’a enregistré aucune étape pour cette exécution.",
+    "outcome": {
+      "failed": "en échec",
+      "skipped": "ignorée",
+      "success": "exécutée"
+    },
+    "status": {
+      "failed": "En échec",
+      "rejected": "Refusée",
+      "running": "En cours",
+      "success": "Réussie"
+    },
+    "steps": "Étapes",
+    "table_caption": "Les exécutions, avec leur statut, leur début et leur durée.",
+    "unknown_workflow": "Scénario supprimé"
+  },
+  "server": {
+    "address": "Adresse du serveur",
+    "check": "Tester le serveur",
+    "checking": "Contact du serveur en cours…",
+    "help": "L'adresse du serveur AREA auquel ce client parle. Définie par VITE_API_BASE_URL.",
+    "reachable": "Serveur joignable en {{ms}} ms.",
+    "title": "Serveur d'application",
+    "unreachable": "Serveur injoignable."
+  },
+  "services": {
+    "always_available": "Prêt à l’emploi",
+    "auth_none": "Ne demande aucun compte",
+    "auth_oauth": "Demande votre autorisation",
+    "connect": "Connecter",
+    "connected": "Connecté",
+    "connected_at": "Connecté le {{when}}",
+    "connected_of": "{{connected}} sur {{total}} connectés",
+    "connected_toast": "{{service}} est connecté.",
+    "denied_toast": "{{service}} n’a pas été connecté : l’autorisation a été refusée.",
+    "failed_toast": "Impossible de connecter {{service}}. Réessayez.",
+    "lead": "Un scénario ne peut utiliser qu’un service que vous avez connecté.",
+    "more_caps": "{{count}} de plus",
+    "no_caps": "Aucun déclencheur ni réaction",
+    "no_disconnect_note": "La déconnexion d’un service n’est pas encore possible ici : le serveur n’expose pas de route pour cela. Révoquez l’accès d’AREA depuis les réglages de sécurité du service.",
+    "not_connected": "Non connecté",
+    "reaction_count": "{{count}} réactions",
+    "reaction_count_one": "1 réaction",
+    "trigger_count": "{{count}} déclencheurs",
+    "trigger_count_one": "1 déclencheur",
+    "triggers": "Déclencheurs",
+    "reactions": "Réactions"
+  },
+  "settings": {
+    "account": "Compte",
+    "appearance": "Apparence",
+    "email_help": "Changer l’adresse d’un compte n’est pas encore possible.",
+    "lang_help": "S’applique immédiatement, et est retenu sur cet appareil.",
+    "lead": "Votre compte, et le comportement de ce client.",
+    "theme_help": "Suivre le système reprend le réglage de votre appareil, et change avec lui."
+  },
+  "site": {
+    "cta": {
+      "create": "Créer votre compte",
+      "text": "Reliez vos outils, construisez le scénario une fois, et laissez AREA s’occuper des répétitions.",
+      "title": "Prêt à arrêter de le faire à la main ?"
+    },
+    "features": {
+      "auth": {
+        "text": "Votre jeton d’accès reste en mémoire et n’est jamais stocké ; le jeton de rafraîchissement vit dans un cookie que la page ne peut pas lire.",
+        "title": "Des sessions traitées correctement"
+      },
+      "builder": {
+        "text": "Un déclencheur, puis les étapes qui le suivent dans l’ordre, et au plus un test qui coupe le scénario en deux. L’éditeur ne peut pas dessiner une forme que le moteur refuserait.",
+        "title": "Des scénarios qui se lisent"
+      },
+      "i18n": {
+        "text": "Français et anglais sur tout le parcours, un thème clair et un thème sombre, et un chemin au clavier sur chaque écran.",
+        "title": "Deux langues, deux thèmes"
+      },
+      "lead": "Six choses que le produit fait aujourd’hui. Rien sur cette page ne décrit un travail inachevé.",
+      "refs": {
+        "text": "Une étape peut réutiliser ce qu’une étape précédente a produit. L’éditeur ne propose que les valeurs qui existent, et seulement celles du bon type.",
+        "title": "Transmettez les valeurs d’une étape à l’autre"
+      },
+      "runs": {
+        "text": "Chaque exécution est enregistrée étape par étape : ce qui a tourné, ce qui a été ignoré, ce qui a échoué, et en combien de tentatives.",
+        "title": "Voyez ce qui s’est passé"
+      },
+      "services": {
+        "text": "Autorisez un service depuis sa propre page de connexion et tous vos scénarios peuvent l’utiliser. AREA ne voit jamais votre mot de passe.",
+        "title": "Connectez un service une fois"
+      },
+      "title": "Ce qu’AREA fait vraiment"
+    },
+    "footer": {
+      "account": "Compte",
+      "api_docs": "Référence de l’API (OpenAPI)",
+      "api_docs_note": "Servie par le serveur AREA lorsqu’il tourne.",
+      "made": "Aucune mesure d’audience. Le seul cookie est votre session.",
+      "product": "Produit",
+      "resources": "Ressources",
+      "rights": "© {{year}} AREA — un projet Epitech.",
+      "tagline": "Automatisation de scénarios : un déclencheur, les étapes qui suivent, et un test qui peut envoyer l’exécution dans deux directions."
+    },
+    "hero": {
+      "badge": "L’automatisation, sans la répétition",
+      "cta": "Créer votre compte",
+      "cta_secondary": "Voir comment ça marche",
+      "figure_alt": "Un scénario : un ticket qui vous est assigné le déclenche, un test sur le texte le coupe en deux, et chaque branche se termine par sa propre action.",
+      "lead": "AREA attend qu’il se passe quelque chose dans un service, le teste, puis agit dans un autre. Construisez le scénario une fois ; il tourne sans vous.",
+      "note": "Fonctionne dans votre navigateur. Français et anglais, thème clair et sombre.",
+      "scroll": "Voir le produit",
+      "title": "Vos outils, enfin capables de se parler."
+    },
+    "how": {
+      "activate": {
+        "text": "AREA vérifie le scénario auprès du serveur avant de l’enregistrer, et refuse de l’activer tant que tous les services dont il a besoin ne sont pas connectés.",
+        "title": "Activez-le"
+      },
+      "build": {
+        "text": "Choisissez ce qui le déclenche, ajoutez les étapes qui suivent, et ajoutez un test si le scénario doit prendre deux chemins.",
+        "title": "Construisez le scénario"
+      },
+      "connect": {
+        "text": "Choisissez un service sur la page Services et autorisez-le. Certains, comme la minuterie, ne demandent aucun compte.",
+        "title": "Connectez vos services"
+      },
+      "lead": "Vous aurez un scénario qui tourne en une minute environ.",
+      "title": "Quatre étapes, du début à la fin",
+      "watch": {
+        "text": "L’historique montre chaque exécution et chaque étape à l’intérieur, donc un échec vous dit quelle étape a échoué, et pourquoi.",
+        "title": "Regardez ce qu’il a fait"
+      }
+    },
+    "integrations": {
+      "cta": "Parcourir les intégrations",
+      "lead": "Cette liste n’est pas écrite dans la page. C’est le catalogue publié par le serveur, donc c’est toujours l’ensemble des connecteurs réellement installés.",
+      "source": "Lu dans le catalogue du serveur au chargement de cette page : {{count}} services.",
+      "title": "Les services qu’AREA atteint aujourd’hui",
+      "unavailable": "Le catalogue n’a pas pu être chargé. Il est servi par le serveur AREA : démarrez-le puis rechargez la page."
+    },
+    "meta": {
+      "description": "AREA attend qu’il se passe quelque chose dans un service, le teste, puis agit dans un autre. Construisez un scénario une fois, il tourne sans vous.",
+      "title": "AREA — reliez vos services et automatisez la suite"
+    },
+    "nav": {
+      "close_menu": "Fermer le menu",
+      "features": "Fonctionnalités",
+      "get_started": "Commencer",
+      "home": "AREA, page d’accueil",
+      "how": "Comment ça marche",
+      "integrations": "Intégrations",
+      "login": "Se connecter",
+      "open_app": "Ouvrir AREA",
+      "open_menu": "Ouvrir le menu",
+      "primary": "Rubriques du site",
+      "product": "Produit",
+      "product_tour": "Voir le produit",
+      "ways_in": "Par où commencer"
+    },
+    "product": {
+      "lead": "Un déclencheur en haut, les étapes qui suivent en dessous, et un seul test qui coupe le scénario en deux branches qui se terminent chacune de leur côté. Un scénario se lit sans rien ouvrir.",
+      "shot_alt": "L’éditeur de scénarios d’AREA : une barre latérale, un scénario sur son rail, et le panneau qui règle l’étape sélectionnée.",
+      "shot_condition": "Le texte contient",
+      "shot_fail": "Créer une page dans une base",
+      "shot_field_channel": "Salon",
+      "shot_field_message": "Message",
+      "shot_list_alt": "La liste des scénarios, chaque ligne montrant un scénario et s’il est activé.",
+      "shot_pass": "Publier un message dans un salon",
+      "shot_picker_alt": "Le choix de ce qui déclenche un scénario, parmi les services proposés par le serveur.",
+      "shot_services_alt": "La page des services, chaque ligne un service et s’il reste à connecter.",
+      "shot_trigger": "Un ticket m’est assigné",
+      "shot_url": "localhost:8081/app/workflows",
+      "title": "L’éditeur montre l’ordre dans lequel les choses se passent.",
+      "wf_standup": "Rappel du point hebdomadaire",
+      "wf_triage": "Trier les tickets assignés"
+    },
+    "start": {
+      "install": {
+        "cta": "Installer AREA",
+        "text": "Certains navigateurs peuvent installer AREA pour qu’il s’ouvre dans sa propre fenêtre, avec sa propre icône, comme n’importe quelle application.",
+        "title": "Installez-le comme une application"
+      },
+      "install_accepted": "Installation en cours. AREA s’ouvrira dans sa propre fenêtre.",
+      "install_dismissed": "Aucun souci : le navigateur fait très bien l’affaire.",
+      "install_done": "AREA est déjà installé sur cet appareil.",
+      "install_unavailable": "Ce navigateur ne propose pas d’installation. Chrome et Edge le font ; sur Safari, utilisez Partager puis Ajouter au Dock ou À l’écran d’accueil.",
+      "lead": "Trois façons d’entrer. Toutes existent aujourd’hui ; aucune n’est une liste d’attente.",
+      "self": {
+        "note": "Nécessite Docker avec Compose v2. Le README du projet liste les deux secrets sans lesquels il refuse de démarrer.",
+        "text": "Toute la pile — serveur, base de données et client web — démarre avec une seule commande.",
+        "title": "Hébergez-le vous-même"
+      },
+      "title": "Commencer avec AREA",
+      "web": {
+        "cta": "Créer votre compte",
+        "text": "Rien à installer. Créez un compte et l’éditeur s’ouvre immédiatement.",
+        "title": "Utilisez-le dans votre navigateur"
+      }
+    }
+  },
+  "stats": {
+    "active": "Activés",
+    "connected": "Services connectés",
+    "failed_runs": "Exécutions en échec",
+    "of_runs": "sur {{total}} exécutions",
+    "of_total": "sur {{total}} disponibles",
+    "workflows": "Scénarios"
+  },
+  "theme": {
+    "dark": "Sombre",
+    "label": "Apparence",
+    "light": "Clair",
+    "system": "Suivre le système"
+  },
+  "workflows": {
+    "actions_for": "Actions pour {{name}}",
+    "clear_search": "Effacer la recherche",
+    "col_last_run": "Dernière exécution",
+    "col_name": "Nom",
+    "col_state": "État",
+    "col_updated": "Modifié",
+    "connect_first": "Connectez {{services}} depuis la page Services, puis activez-le.",
+    "count": "{{count}} affichés",
+    "count_one": "1 affiché",
+    "delete_body": "{{name}} et son historique seront supprimés. C’est définitif.",
+    "delete_title": "Supprimer ce scénario ?",
+    "deleted_toast": "{{name}} est supprimé.",
+    "disable_named": "Désactiver {{name}}",
+    "disabled_toast": "{{name}} est inactif.",
+    "edit": "Modifier le scénario",
+    "empty_text": "Un scénario relie un déclencheur aux réactions qui le suivent. Créez le premier.",
+    "empty_title": "Aucun scénario",
+    "enable_named": "Activer {{name}}",
+    "enabled_toast": "{{name}} est actif.",
+    "lead": "Chaque scénario part d’un seul déclencheur et exécute ses étapes dans l’ordre.",
+    "new": "Nouveau scénario",
+    "no_match_text": "Aucun scénario ne s’appelle « {{query}} ».",
+    "no_match_title": "Aucun résultat",
+    "off": "Inactif",
+    "on": "Actif",
+    "search": "Rechercher par nom",
+    "steps_count": "{{count}} étapes",
+    "steps_count_one": "{{count}} étape",
+    "table_caption": "Vos scénarios, avec leur état et leur dernière exécution.",
+    "view_runs": "Voir ses exécutions"
   }
 }

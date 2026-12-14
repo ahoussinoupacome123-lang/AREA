@@ -1,0 +1,68 @@
+import { useTranslation } from 'react-i18next'
+import { availableRefs } from '../../builder/model.js'
+import { Field, Input, Select } from '../kit/Field.jsx'
+
+/**
+ * One parameter of one step.
+ *
+ * The reference picker is filtered BY TYPE, which is only possible because
+ * about.json publishes a type per key. Dropping a string where an integer is
+ * expected is refused as the user does it, not by a 422 afterwards.
+ */
+export default function ParamField({ draft, catalogue, nodeId, spec, value, onChange, problem }) {
+  const { t } = useTranslation()
+  const id = `${nodeId}-${spec.id}`
+  const refs = availableRefs(draft, catalogue, nodeId, spec.type)
+
+  const control = (p) => {
+    if (spec.type === 'boolean') {
+      return (
+        <label className="row" style={{ gap: 'var(--space-2)' }}>
+          <input {...p} type="checkbox" className="checkbox"
+                 checked={value === 'true'}
+                 onChange={(e) => onChange(String(e.target.checked))} />
+          <span className="text-sm">{spec.description ?? spec.id}</span>
+        </label>
+      )
+    }
+    if (spec.options?.length) {
+      return (
+        <Select {...p} value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
+          <option value="">{t('builder.choose')}</option>
+          {spec.options.map((o) => <option key={o} value={o}>{o}</option>)}
+        </Select>
+      )
+    }
+    return (
+      <Input {...p}
+             type={spec.type === 'integer' ? 'number' : 'text'}
+             value={value ?? ''} onChange={(e) => onChange(e.target.value)} />
+    )
+  }
+
+  return (
+    <div>
+      <Field id={id} label={spec.id} required={spec.required} hint={t('builder.required')}
+             help={spec.type === 'boolean' ? undefined : spec.description}
+             error={problem}>
+        {control}
+      </Field>
+
+      {/* Values an earlier step publishes. Clicking one appends the
+          reference rather than replacing what is typed, so a parameter can
+          mix literal text and references. */}
+      {refs.length > 0 && spec.type !== 'boolean' && (
+        <div className="param-ref">
+          <span className="text-xs muted">{t('builder.insert_reference')}</span>
+          {refs.slice(0, 6).map((r) => (
+            <button type="button" key={r.path} className="ref-chip"
+                    title={`${r.from}.${r.key} (${r.type})`}
+                    onClick={() => onChange((value ?? '') + r.path)}>
+              {r.from}.{r.key}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
