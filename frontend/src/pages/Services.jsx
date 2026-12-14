@@ -118,27 +118,28 @@ export default function Services() {
             const reactions = s.reactions ?? []
             return (
               <article key={s.id} className="svc card-gradient" aria-labelledby={`svc-${s.id}`}>
+                {/* Two rows, not one. A 280px card cannot hold a logo, a name, a
+                    badge, an authorisation note and two counts on a single
+                    line: the note wrapped to three words on three lines and
+                    the separators ended up starting lines on their own. */}
                 <div className="svc-head">
                   <span className="svc-logo" aria-hidden="true">
                     <ServiceMark id={s.id} />
                   </span>
-                  <div className="grow">
-                    <h2 className="svc-name grow" id={`svc-${s.id}`}>{s.name}</h2>
-                    <div className="svc-meta" style={{ marginTop: 'var(--space-1)' }}>
-                      <Badge tone={connected ? 'ok' : 'neutral'} icon={connected ? 'ok' : 'link'}>
-                        {t(connected ? 'services.connected' : 'services.not_connected')}
-                      </Badge>
-                      <span className="text-xs muted" style={{ marginLeft: 'var(--space-2)' }}>
-                        {t(needsOAuth ? 'services.auth_oauth' : 'services.auth_none')}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="svc-counts">
-                    <span className="text-xs muted">{t('services.trigger_count', { count: actions.length })}</span>
-                    <span className="text-xs muted" style={{ margin: '0 var(--space-1)' }}>·</span>
-                    <span className="text-xs muted">{t('services.reaction_count', { count: reactions.length })}</span>
-                  </div>
+                  <h2 className="svc-name" id={`svc-${s.id}`}>{s.name}</h2>
+                  <Badge tone={connected ? 'ok' : 'neutral'} icon={connected ? 'ok' : 'link'}>
+                    {t(connected ? 'services.connected' : 'services.not_connected')}
+                  </Badge>
                 </div>
+
+                {/* One meta line. The separators are generated in CSS and ride
+                    with the item that follows them, so a wrap never leaves a
+                    dot alone at the start of a line. */}
+                <p className="svc-sub">
+                  <span>{t(needsOAuth ? 'services.auth_oauth' : 'services.auth_none')}</span>
+                  <span>{t('services.trigger_count', { count: actions.length })}</span>
+                  <span>{t('services.reaction_count', { count: reactions.length })}</span>
+                </p>
 
                 {actions.length > 0 && (
                   <div className="svc-group">

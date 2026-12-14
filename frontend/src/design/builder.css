@@ -326,7 +326,13 @@
     transition: border-color var(--dur-base) var(--ease), box-shadow var(--dur-base) var(--ease);
   }
   .svc:hover { border-color: var(--border-input); box-shadow: var(--shadow-pop); }
-  .svc-head { display: flex; align-items: center; gap: var(--space-3); }
+  /* Row one: logo, name, status. The name takes the slack and truncates
+     rather than pushing the badge out of the card. */
+  .svc-head {
+    display: flex; align-items: center; gap: var(--space-3);
+    min-width: 0;
+  }
+  .svc-head .badge { flex: none; margin-left: auto; }
   .svc-logo {
     display: grid; place-items: center;
     width: 36px; height: 36px; flex: none;
@@ -336,9 +342,27 @@
   }
   .svc-logo svg { width: 18px; height: 18px; }
   .svc-logo-svg { width: 18px; height: 18px; }
-  .svc-name { font-size: var(--text-base); font-weight: var(--weight-semi); }
-  .svc-meta { display: flex; align-items: center; gap: var(--space-2); }
-  .svc-counts { margin-left: auto; display: flex; align-items: center; gap: var(--space-1); font-size: var(--text-xs); color: var(--text-muted); }
+  .svc-name {
+    font-size: var(--text-base); font-weight: var(--weight-semi);
+    min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+
+  /* Row two: one meta line. The dot is generated before each item after the
+     first, so it travels WITH that item when the line wraps and can never
+     be orphaned at the start of a line on its own. */
+  .svc-sub {
+    display: flex; flex-wrap: wrap; align-items: baseline;
+    gap: 0 var(--space-2);
+    margin: calc(-1 * var(--space-1)) 0 0;
+    font-size: var(--text-xs); color: var(--text-muted);
+    line-height: var(--leading-snug);
+  }
+  .svc-sub > * + *::before {
+    content: '·';
+    margin-right: var(--space-2);
+    color: var(--text-subtle);
+  }
+
   .svc-group { display: flex; flex-direction: column; gap: var(--space-1); }
   .svc-group-label {
     font-size: var(--text-xs);
