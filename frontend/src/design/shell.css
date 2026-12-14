@@ -57,15 +57,22 @@
      logo at the height of the bar itself. It gets its own height now, so the
      mark can be read rather than merely present. The nav simply starts
      lower. */
-  .brand { height: auto; min-height: 76px; }
-  .brand .brand-logo { width: 56px; height: 64px; }
+  .brand { height: auto; min-height: 132px; }
+  .brand .brand-logo { width: 98px; height: 112px; }
 
-  /* The public nav keeps the bar's height, so the mark takes what fits. */
-  .site-brand .brand-logo { width: 49px; height: 56px; }
+  /* Collapsed, the sidebar is --sidebar-wc: 60px. A 98px mark would be cut
+     off by the rail it sits in, so it shrinks to what fits between the
+     edges. The wordmark is unreadable at that size, but so is every label
+     in a collapsed sidebar - that is what collapsing means. */
+  .shell[data-collapsed='true'] .brand { min-height: var(--topbar-h); }
+  .shell[data-collapsed='true'] .brand .brand-logo { width: 38px; height: 44px; }
 
-  /* On the sign-in screen it is the only branding above the form, and on the
-     landing footer there is room, so both go larger. */
-  .auth-brand .brand-logo { width: 77px; height: 88px; }
+  /* The public nav grows with the mark rather than clipping it. */
+  .site-brand .brand-logo { width: 61px; height: 70px; }
+
+  /* The sign-in screen has nothing above the form but this, so it is the
+     largest the mark appears anywhere. */
+  .auth-brand .brand-logo { width: 111px; height: 128px; }
   /* A second file rather than a CSS filter. invert() would have
      reinterpreted the hexagon's blue as well; this one lifts only the
      wordmark and leaves the supplied colour exactly as drawn. */
