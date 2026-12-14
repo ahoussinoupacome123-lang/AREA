@@ -194,8 +194,13 @@ export default function WorkflowEditor() {
         toast.ok(t('builder.saved'))
         navigate(paths.workflow(made.id), { replace: true })
       } else {
+        // serialise() says enabled: false, which is right for a new
+        // workflow and wrong here: saving an edit must not switch it off
+        // behind a switch that still reads "On".
+        body.enabled = enabled
         const updated = await replaceWorkflow(id, body)
         setDraft(fromWorkflow(updated))
+        setEnabledState(Boolean(updated.enabled))
         dirty.current = false
         toast.ok(t('builder.updated'))
       }
@@ -313,15 +318,6 @@ export default function WorkflowEditor() {
                          onChange={(e) => edit((d) => { d.name = e.target.value })} />
                 )}
               </Field>
-
-        {/* A workflow saved before the Action was known to be a stub still
-            holds it, so the warning has to appear for the chosen value too,
-            not only in the list. */}
-        {isTrigger && spec?.pollable === false && (
-          <p className="field-help" role="status" style={{ color: 'var(--warn)' }}>
-            {t('builder.trigger_never_fires')}
-          </p>
-        )}
             </div>
           </div>
 
@@ -503,6 +499,15 @@ function Inspector({ node, draft, catalogue, specOf, edit, problemFor }) {
             </Select>
           )}
         </Field>
+
+        {/* A workflow saved before the Action was known to be a stub still
+            holds it, so the warning has to appear for the chosen value too,
+            not only in the list. */}
+        {isTrigger && spec?.pollable === false && (
+          <p className="field-help" role="status" style={{ color: 'var(--warn)' }}>
+            {t('builder.trigger_never_fires')}
+          </p>
+        )}
 
         {spec && (
           <>
