@@ -2,13 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
-  ApiError, createWorkflow, fetchAbout, getWorkflow, replaceWorkflow,
-  setEnabled, validateWorkflow,
+  ApiError, createWorkflow, fetchAbout, getWorkflow, listWorkflows,
+  replaceWorkflow, setEnabled, validateWorkflow,
 } from '../api/client.js'
 import { describeFields, errorKey, reasonKey } from '../api/errors.js'
 import {
   emptyDraft, findNode, fromWorkflow, humanise, indexCatalogue, newCondition,
-  newReaction, serialise,
+  newReaction, serialise, uniqueName,
 } from '../builder/model.js'
 import useAsync from '../app/useAsync.js'
 import { paths } from '../app/paths.js'
@@ -160,6 +160,27 @@ export default function WorkflowEditor() {
     setSaving(true); setProblem(null)
     const body = serialise(draft)
     try {
+      // Two workflows with one name are two rows nobody can tell apart in
+      // the list, and the list is how you find the one to edit or switch
+      // off. The second becomes "<name> 2".
+      //
+      // Asked at save rather than while typing: renaming under the cursor
+      // as someone types the name they wanted is worse than telling them
+      // afterwards what it became. The server does not enforce this, so a
+      // failure to list is not a reason to refuse the save.
+      try {
+        const existing = await listWorkflows()
+        const taken = existing?.items ?? existing ?? []
+        const free = uniqueName(body.name, taken, { exceptId: isNew ? undefined : id })
+        if (free !== body.name) {
+          body.name = free
+          edit((d) => { d.name = free })
+          toast.info(t('builder.renamed', { name: free }))
+        }
+      } catch {
+        // Listing failed; save the name as typed rather than block on it.
+      }
+
       if (isNew) {
         const made = await createWorkflow(body)
         dirty.current = false

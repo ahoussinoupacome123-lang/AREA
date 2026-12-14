@@ -232,3 +232,40 @@ export const allNodes = (d) => [
 ]
 
 export const findNode = (d, id) => allNodes(d).find((n) => n.node_id === id)
+
+
+/**
+ * A name no other workflow of this user already has.
+ *
+ * "Invoice triage" twice over is two rows a person cannot tell apart in the
+ * list, and the list is how they find the thing they want to edit or
+ * disable. A second one becomes "Invoice triage 2", a third "Invoice
+ * triage 3".
+ *
+ * Counting starts at 2 on purpose: the first one keeps the name it was
+ * given. Renaming it to "… 1" the moment a second appears would change a
+ * row the user is not editing.
+ *
+ * `taken` is the names the client knows about. The server does not enforce
+ * uniqueness, so this cannot be a guarantee — two tabs saving at the same
+ * instant can still collide. It is a courtesy, not a constraint, and it is
+ * written here rather than in the component so it can be tested without a
+ * browser.
+ */
+export function uniqueName(wanted, taken, { exceptId } = {}) {
+  const name = (wanted ?? '').trim()
+  if (!name) return name
+  const used = new Set(
+    taken
+      .filter((w) => w.id !== exceptId)
+      .map((w) => (w.name ?? '').trim().toLowerCase()),
+  )
+  if (!used.has(name.toLowerCase())) return name
+  // If the name already ends in a number, count on from it rather than
+  // producing "Report 2 2".
+  const m = /^(.*?)[  ]+(\d+)$/.exec(name)
+  const stem = m ? m[1] : name
+  let n = m ? Number(m[2]) + 1 : 2
+  while (used.has(`${stem} ${n}`.toLowerCase())) n += 1
+  return `${stem} ${n}`
+}

@@ -75,7 +75,8 @@
     "updated": "Modifications enregistrées.",
     "valid": "Le scénario est valide.",
     "when": "Quand ceci arrive",
-    "step_n": "l'étape {{n}}"
+    "step_n": "l'étape {{n}}",
+    "renamed": "Ce nom était déjà pris, celui-ci s’appelle donc « {{name}} »."
   },
   "common": {
     "actions": "Actions",

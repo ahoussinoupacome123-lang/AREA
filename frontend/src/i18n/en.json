@@ -75,7 +75,8 @@
     "updated": "Changes saved.",
     "valid": "The workflow is valid.",
     "when": "When this happens",
-    "step_n": "step {{n}}"
+    "step_n": "step {{n}}",
+    "renamed": "That name was taken, so this one is “{{name}}”."
   },
   "common": {
     "actions": "Actions",
