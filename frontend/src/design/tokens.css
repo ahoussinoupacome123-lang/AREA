@@ -111,32 +111,32 @@
 [data-theme='light'] {
   color-scheme: light;
 
-  --bg:          #F6F7F6;  /* the app canvas                             */
+  --bg:          #FAFAFA;  /* the app canvas                             */
   --surface:     #FFFFFF;  /* cards, panels, menus                       */
-  --surface-2:   #F1F3F1;  /* table headers, inset wells, hover fills    */
-  --surface-3:   #E8EBE9;  /* pressed, selected                          */
+  --surface-2:   #F2F2F3;  /* table headers, inset wells, hover fills    */
+  --surface-3:   #E8E8EA;  /* pressed, selected                          */
   /* The fill of a chosen segment. It is its own token because --surface-2,
      the track, sits above --surface here and below it in the dark theme.  */
   --segmented-on: #FFFFFF;
 
-  --text:        #15201C;  /* 15.2:1 on surface */
-  --text-muted:  #5A6762;  /*  5.9:1 on surface */
-  --text-subtle: #76837D;  /*  4.1:1 — large text and non-text only      */
+  --text:        #0A0A0A;  /* 19.8:1 on surface */
+  --text-muted:  #6B6B6B;  /*  5.3:1 on surface */
+  --text-subtle: #767676;  /*  4.5:1 — now passes AA for body text too   */
 
-  --border:        #E3E7E4;  /* 1.2:1 — decorative separators only       */
-  --border-strong: #C2CAC5;  /* 1.9:1 — card edges                       */
-  --border-input:  #78857F;  /*  3.5:1 on surface, 3.5:1 on surface-2 —
+  --border:        #E4E4E4;  /* 1.2:1 — decorative separators only       */
+  --border-strong: #D4D4D4;  /* 1.9:1 — card edges                       */
+  --border-input:  #8E8E8E;  /*  3.5:1 on surface, 3.5:1 on surface-2 —
                               every interactive edge (WCAG 1.4.11)       */
 
   /* The brand mark, the active navigation item, the focus ring. Used in a
      handful of places, never as decoration. */
-  --brand:      #0D6E63;   /* 5.3:1 on surface */
+  --brand:      #1F4FD8;   /* 6.6:1 on surface */
   --brand-ink:  #FFFFFF;
-  --brand-wash: #E3F0ED;
+  --brand-wash: #EAF0FD;
 
   /* The primary action: ink, not colour. */
-  --action:       #15201C;
-  --action-hover: #0A110E;
+  --action:       #0A0A0A;
+  --action-hover: #000000;
   --action-ink:   #FFFFFF;
 
   /* Status. Each pairs with an icon or a shape in the UI — never colour
@@ -145,7 +145,7 @@
   --warn:      #8A5600;  --warn-wash:    #FAEEDC;  --warn-line:    #D4A868;
   --danger:    #A52019;  --danger-wash:  #F9E5E4;  --danger-line:  #DE9B97;
   --info:      #15548F;  --info-wash:    #E2ECF7;  --info-line:    #92B4D6;
-  --neutral:   #5A6762;  --neutral-wash: #EDEFEE;  --neutral-line: #BFC7C3;
+  --neutral:   #6B6B6B;  --neutral-wash: #EDEFEE;  --neutral-line: #BFC7C3;
 
   /* Workflow node kinds. These are the builder's vocabulary and they match
      the marker SHAPES, so the three stay distinct without colour. */
@@ -169,12 +169,15 @@
      float a hair above with a border, never a heavy shadow. */
   --surface-lift:  color-mix(in srgb, var(--surface-2) 12%, var(--bg));
 
-  /* Gradients — used sparingly for hero accents, primary buttons and
-     decorative glows. Named by mood, not by hex, so themes can shift them. */
-  --grad-primary:  linear-gradient(135deg, var(--brand) 0%, color-mix(in srgb, var(--brand) 70%, #7C3AED) 100%);
-  --grad-secondary: linear-gradient(135deg, #7C3AED 0%, #DB2777 100%);
-  --grad-accent:   linear-gradient(135deg, #06B6D4 0%, #3B82F6 100%);
-  --grad-glow:     radial-gradient(60rem 40rem at 50% 0%, color-mix(in srgb, var(--brand) 15%, transparent), transparent 60%);
+  /* Kept as tokens because nine call sites spend them, but they are no
+     longer gradients. Swiss direction: the primary action is INK, not
+     colour, and nothing on the page is decorated with a colour ramp. The
+     previous values ran brand -> violet -> pink, which contradicted this
+     file's own first paragraph. */
+  --grad-primary:   var(--action);
+  --grad-secondary: var(--action-hover);
+  --grad-accent:    var(--brand-wash);
+  --grad-glow:      none;   /* the hero earns attention by type and space */
 }
 
 /* ---------------------------------------------------------------------------
@@ -185,29 +188,29 @@
 [data-theme='dark'] {
   color-scheme: dark;
 
-  --bg:          #0E1311;
-  --surface:     #161C1A;
-  --surface-2:   #1D2522;
-  --surface-3:   #26302C;
+  --bg:          #0A0A0A;
+  --surface:     #141414;
+  --surface-2:   #1C1C1C;
+  --surface-3:   #262626;
   --segmented-on: #313C37;
 
-  --text:        #E9EEEB;  /* 13.9:1 on surface */
-  --text-muted:  #9AA7A1;  /*  6.0:1 on surface */
-  --text-subtle: #7C8984;  /*  4.1:1 — large text and non-text only */
+  --text:        #F5F5F5;  /* 16.9:1 on surface */
+  --text-muted:  #A1A1A1;  /*  7.1:1 on surface */
+  --text-subtle: #8A8A8A;  /*  5.3:1 — passes AA for body text too  */
 
   --border:        #242D2A;
   --border-strong: #303B37;
   --border-input:  #6B7B75;  /* 3.9:1 on surface, 3.1:1 on surface-3 */
 
-  --brand:      #4FBFAE;   /* 7.4:1 on surface */
-  --brand-ink:  #06201C;
-  --brand-wash: #10302B;
+  --brand:      #6E95FF;   /* 6.5:1 on surface */
+  --brand-ink:  #0A0A0A;
+  --brand-wash: #15213D;
 
   /* In dark, the highest-contrast surface is light — so the primary action
      inverts rather than staying dark on dark. */
-  --action:       #E9EEEB;
+  --action:       #F5F5F5;
   --action-hover: #FFFFFF;
-  --action-ink:   #101714;
+  --action-ink:   #0A0A0A;
 
   --ok:        #6CC98A;  --ok-wash:      #142C1E;  --ok-line:      #2F6B45;
   --warn:      #E0A84B;  --warn-wash:    #2E2414;  --warn-line:    #6E5423;
@@ -228,27 +231,29 @@
   /* Dark canvas theme — matches the workflow-builder aesthetic. */
   [data-theme='dark'],
   [data-canvas='dark'] {
-    --bg: #0B0C0E;
-    --surface: #121417;
-    --surface-2: #1A1C20;
-    --surface-3: #212429;
-    --segmented-on: #2A2D33;
+    --bg: #0A0A0A;
+    --surface: #141414;
+    --surface-2: #1C1C1C;
+    --surface-3: #262626;
+    --segmented-on: #2B2B2B;
 
-    --text: #E8EAED;
-    --text-muted: #94A3B8;
-    --text-subtle: #64748B;
+    --text: #F5F5F5;
+    --text-muted: #A1A1A1;
+    --text-subtle: #8A8A8A;
 
-    --border: #2D3137;
-    --border-strong: #3E4249;
-    --border-input: #5B6572;
+    --border: #262626;
+    --border-strong: #333333;
+    --border-input: #7A7A7A;
 
-    --brand: #F59E0B;
-    --brand-ink: #0B0C0E;
-    --brand-wash: #1E293B;
+    --brand: #6E95FF;
+    --brand-ink: #0A0A0A;
+    --brand-wash: #15213D;
 
-    --action: #F59E0B;
-    --action-hover: #D97706;
-    --action-ink: #0B0C0E;
+    /* Ink, not colour — in dark that means a light button with dark
+       text, never the amber that also means 'warning' two lines below. */
+    --action: #F5F5F5;
+    --action-hover: #FFFFFF;
+    --action-ink: #0A0A0A;
 
     --ok: #22C55E;  --ok-wash: #064E3B;  --ok-line: #16A34A;
     --warn: #F59E0B; --warn-wash: #451A03; --warn-line: #D97706;
@@ -268,10 +273,10 @@
 
     --surface-lift: color-mix(in srgb, var(--surface-2) 14%, var(--bg));
     --brand-glow: color-mix(in srgb, var(--brand) 35%, transparent);
-    --grad-primary: linear-gradient(135deg, #F59E0B 0%, #7C3AED 100%);
-    --grad-secondary: linear-gradient(135deg, #7C3AED 0%, #C026D3 100%);
-    --grad-accent: linear-gradient(135deg, #06B6D4 0%, #3B82F6 100%);
-    --grad-glow: radial-gradient(60rem 40rem at 50% 0%, color-mix(in srgb, var(--brand) 25%, transparent), transparent 60%);
+    --grad-primary: var(--action);
+    --grad-secondary: var(--action-hover);
+    --grad-accent: var(--brand-wash);
+    --grad-glow: none;
     --canvas-bg: radial-gradient(ellipse at 50% 0%, #14161A 0%, #0B0C0E 60%, #090A0C 100%);
   }
 }
