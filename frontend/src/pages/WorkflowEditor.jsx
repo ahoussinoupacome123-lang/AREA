@@ -6,8 +6,9 @@ import {
   replaceWorkflow, setEnabled, validateWorkflow,
 } from '../api/client.js'
 import { describeFields, errorKey, reasonKey } from '../api/errors.js'
+import { capName, fieldLabel } from '../i18n/catalogue.js'
 import {
-  emptyDraft, findNode, fromWorkflow, humanise, indexCatalogue, newCondition,
+  emptyDraft, findNode, fromWorkflow, indexCatalogue, newCondition,
   newReaction, serialise, uniqueName,
 } from '../builder/model.js'
 import useAsync from '../app/useAsync.js'
@@ -87,16 +88,21 @@ export default function WorkflowEditor() {
     const spec = specOf(node.reaction_id ?? node.expression ?? node.action_id)
     const entries = Object.entries(node.params ?? {}).filter(([, v]) => v !== '' && v != null)
     if (!spec || entries.length === 0) return null
-    return entries.slice(0, 3).map(([k, v]) => `${k}: ${v}`).join('  ·  ')
-  }, [specOf])
+    // The parameter's own name, not its wire id: a card that says
+    // "subject_contains: invoice" is showing a French user a column name.
+    return entries.slice(0, 3).map(([k, v]) => `${fieldLabel(t, k)}: ${v}`).join('  ·  ')
+  }, [specOf, t])
 
-  /** Short component name from an action_id like "gmail.new_mail" → "NEW_MAIL". */
-  const componentShortName = useCallback((cid) => {
-    if (!cid) return ''
-    const dot = cid.lastIndexOf('.')
-    const tail = dot === -1 ? cid : cid.slice(dot + 1)
-    return tail.toUpperCase().replace(/_/g, ' ')
-  }, [])
+  /**
+   * What goes on a step's badge after its role: "TRIGGER • NEW MAIL RECEIVED".
+   *
+   * It used to be built by uppercasing the tail of the id, which is how a
+   * French user ended up reading "NEW MAIL" on every card. The catalogue
+   * answers in the active language and falls back to the server's own name.
+   */
+  const componentShortName = useCallback((cid) => (
+    cid ? capName(t, cid, specOf(cid)?.name).toUpperCase() : ''
+  ), [specOf, t])
 
   const problemFor = useCallback((nodeId, paramId) => (
     problem && problem.node_id === nodeId && problem.param === paramId
@@ -130,7 +136,8 @@ export default function WorkflowEditor() {
       const where = describeFields(e.details?.fields, {
         step: (n) => t('builder.step_n', { n }),
         trigger: t('builder.trigger'),
-        humanise,
+        // The field names in a server refusal are wire ids too.
+        humanise: (id) => fieldLabel(t, id),
       })
       const base = t(reasonKey(e.details?.reason) ?? errorKey(e.code))
       toast.error(
@@ -253,7 +260,7 @@ export default function WorkflowEditor() {
       invalid={nodeHasProblem(s.node_id)}
       onSelect={() => setSelected(s.node_id)}
       onRemove={() => { edit(remove(s)); if (selected === s.node_id) setSelected('trigger') }}
-      removeLabel={t('builder.remove_step', { name: specOf(s.reaction_id)?.name ?? s.node_id })}
+      removeLabel={t('builder.remove_step', { name: capName(t, s.reaction_id, specOf(s.reaction_id)?.name) || s.node_id })}
     />
   ))
 
@@ -465,7 +472,9 @@ function Inspector({ node, draft, catalogue, specOf, edit, problemFor }) {
         </span>
         <div className="grow" style={{ minWidth: 0 }}>
           <p className="step-role">{roleLabel}</p>
-          <h2 className="card-title truncate">{spec?.name ?? t('builder.not_chosen')}</h2>
+          <h2 className="card-title truncate">
+            {spec ? capName(t, componentId, spec.name) : t('builder.not_chosen')}
+          </h2>
         </div>
         <code className="mono text-xs muted">{node.node_id}</code>
       </div>
@@ -486,7 +495,9 @@ function Inspector({ node, draft, catalogue, specOf, edit, problemFor }) {
                   one and its absence must not disable every trigger. */}
               {options.map((o) => (
                 <option key={o.id} value={o.id} disabled={o.pollable === false}>
-                  {o.pollable === false ? `${o.name} — ${t('builder.not_available_yet')}` : o.name}
+                  {o.pollable === false
+                    ? `${capName(t, o.id, o.name)} — ${t('builder.not_available_yet')}`
+                    : capName(t, o.id, o.name)}
                 </option>
               ))}
             </Select>
@@ -520,7 +531,7 @@ function Inspector({ node, draft, catalogue, specOf, edit, problemFor }) {
                     /* Read as English, with the machine name on hover. A user
                        building an automation is not reading an API. */
                     <span className="cap" key={pub.id} title={`${pub.id} (${pub.type})`}>
-                      {humanise(pub.id)}
+                      {fieldLabel(t, pub.id)}
                     </span>
                   ))}
                 </div>

@@ -82,7 +82,16 @@ export const humanise = (key) =>
     ))
     .join(' ')
 
-export function availableRefs(draft, catalogue, target, wantType) {
+/**
+ * `labels` turns an id into something a person reads. It is injected rather
+ * than imported so this module stays pure and testable — it has no `t` and no
+ * React — while the screen passes the translated versions (i18n/catalogue.js).
+ * The defaults are the English ones the builder used before there was a second
+ * language, so a caller that does not care gets the old behaviour.
+ */
+export function availableRefs(draft, catalogue, target, wantType, labels = {}) {
+  const field = labels.field ?? humanise
+  const cap = labels.cap ?? ((id, serverName) => serverName ?? id)
   const refs = []
   for (const n of nodesBefore(draft, target)) {
     const spec = catalogue.byId.get(n.componentId)
@@ -95,8 +104,8 @@ export function availableRefs(draft, catalogue, target, wantType) {
         key: pub.id,
         // What the user reads. `path` stays the machine form, because that is
         // what goes on the wire and what the server validates.
-        label: humanise(pub.id),
-        fromLabel: spec?.name ?? n.label ?? n.node_id,
+        label: field(pub.id),
+        fromLabel: cap(n.componentId, spec?.name) || n.label || n.node_id,
       })
     }
   }

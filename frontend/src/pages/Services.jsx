@@ -5,6 +5,7 @@ import {
   fetchAbout, listServices, startOAuthConnect, ApiError,
 } from '../api/client.js'
 import { errorKey } from '../api/errors.js'
+import { capName } from '../i18n/catalogue.js'
 import useAsync from '../app/useAsync.js'
 import { formatDateTime } from '../app/format.js'
 import Button from '../ui/kit/Button.jsx'
@@ -207,14 +208,15 @@ export default function Services() {
  * builder still wires it by id.
  */
 function Capability({ kind, cap }) {
+  const { t } = useTranslation()
   const isTrigger = kind === 'trigger'
   return (
-    <span className="cap" title={cap.name}>
+    <span className="cap" title={capName(t, cap.id, cap.name)}>
       <span className="cap-row">
         <span className="cap-glyph" aria-hidden="true">
           {isTrigger ? <Icon name="trigger" size={11} /> : <Icon name="action" size={11} />}
         </span>
-        <span className="cap-name">{cap.name}</span>
+        <span className="cap-name">{capName(t, cap.id, cap.name)}</span>
       </span>
     </span>
   )

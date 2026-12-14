@@ -5,11 +5,13 @@
 // CI runs it on every contribution, so a key added in English only fails the
 // pull request that added it.
 //
-// It verifies four things:
+// It verifies six things:
 //   1. every key exists in both locales
 //   2. no English string was copied into the French file unchanged
 //   3. every t('...') used by a component resolves
 //   4. every reason the server's workflow validator can return is translated
+//   5. no user-visible string typed straight into JSX
+//   6. every name the server's catalogue can show has a translation
 
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -34,6 +36,8 @@ const SAME_IN_BOTH = new Set([
   'common.actions',      // "Actions" — same spelling in French
   'site.product.shot_url', // an address in a picture of the app, not prose
   'site.product.shot_field_message', // "Message" — same word in French
+  'cat.field.url',       // "URL" — the same term in French
+  'cat.field.date',      // "Date" — the same word in French
 ])
 
 const walk = (d) => readdirSync(d).flatMap((f) => {
@@ -69,6 +73,42 @@ for (const f of walk('src')) {
     problems.push(`hardcoded label \`${m[1]}\` in ${f} — use t()`)
 }
 
+// 6. Every id the server's catalogue can put on screen has a translation.
+//
+//    about.json names Actions, REActions and conditions in English and does
+//    not name parameters at all, so the builder reads from i18n/catalogue.js.
+//    A connector added on the server with no wording here would appear in
+//    English to a French user — which is exactly how this was found. The
+//    check reads the server's own connector sources rather than a list kept
+//    by hand, so the two cannot drift.
+//
+//    It is skipped when the server tree is not beside this one (a client-only
+//    checkout), with a notice, rather than passing in silence.
+const CONNECTORS = '../backend/src/nodes/connectors'
+let catalogueChecked = 0
+try {
+  const files = readdirSync(CONNECTORS).filter((f) => f.endsWith('.ts') && !f.endsWith('.spec.ts'))
+  const ids = new Set()
+  const serviceIds = new Set()
+  for (const f of files) {
+    const src = readFileSync(join(CONNECTORS, f), 'utf8')
+    // `service: { id: 'google' }` — a provider's own name, never translated.
+    for (const m of src.matchAll(/service:\s*{\s*id:\s*'([^']+)'/g)) serviceIds.add(m[1])
+    for (const m of src.matchAll(/\bid:\s*'([a-z0-9_.]+)'/g)) ids.add(m[1])
+  }
+  for (const id of ids) {
+    if (serviceIds.has(id)) continue
+    // A dotted id is a component (gmail.new_mail); a bare one is a parameter
+    // or a published key (subject_contains).
+    const k = id.includes('.') ? `cat.cap.${id}` : `cat.field.${id}`
+    catalogueChecked++
+    if (!(k in en) || !(k in fr)) problems.push(`the server publishes "${id}" with no translation: ${k}`)
+  }
+} catch (e) {
+  if (e.code === 'ENOENT') console.warn('note: ../backend not present, skipping the catalogue check')
+  else throw e
+}
+
 const errors = readFileSync('src/api/errors.js', 'utf8')
 const reasons = [...errors.split('const REASONS')[1].split(']')[0].matchAll(/'([A-Z_]+)'/g)].map((m) => m[1])
 for (const r of reasons) {
@@ -81,4 +121,5 @@ if (problems.length) {
   process.exit(1)
 }
 console.log(`i18n ok: ${Object.keys(en).length} keys in both locales, ` +
-            `${used.size} used by components, ${reasons.length} validator reasons translated`)
+            `${used.size} used by components, ${reasons.length} validator reasons translated, ` +
+            `${catalogueChecked} catalogue names translated`)

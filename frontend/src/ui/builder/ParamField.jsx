@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import { availableRefs, humanise } from '../../builder/model.js'
+import { availableRefs } from '../../builder/model.js'
+import { catalogueLabels, fieldLabel } from '../../i18n/catalogue.js'
 import { Field, Input, Select } from '../kit/Field.jsx'
 
 /**
@@ -12,7 +13,7 @@ import { Field, Input, Select } from '../kit/Field.jsx'
 export default function ParamField({ draft, catalogue, nodeId, spec, value, onChange, problem }) {
   const { t } = useTranslation()
   const id = `${nodeId}-${spec.id}`
-  const refs = availableRefs(draft, catalogue, nodeId, spec.type)
+  const refs = availableRefs(draft, catalogue, nodeId, spec.type, catalogueLabels(t))
   const manySources = new Set(refs.map((r) => r.from)).size > 1
 
   const control = (p) => {
@@ -22,7 +23,7 @@ export default function ParamField({ draft, catalogue, nodeId, spec, value, onCh
           <input {...p} type="checkbox" className="checkbox"
                  checked={value === 'true'}
                  onChange={(e) => onChange(String(e.target.checked))} />
-          <span className="text-sm">{spec.description ?? humanise(spec.id)}</span>
+          <span className="text-sm">{spec.description ?? fieldLabel(t, spec.id)}</span>
         </label>
       )
     }
@@ -44,8 +45,9 @@ export default function ParamField({ draft, catalogue, nodeId, spec, value, onCh
   return (
     <div>
       {/* `subject_contains` is the server's parameter name, not a label a
-          user can read. */}
-      <Field id={id} label={humanise(spec.id)} required={spec.required} hint={t('builder.required')}
+          user can read — and not a label a French user can read at all,
+          which is why this goes through the catalogue (i18n/catalogue.js). */}
+      <Field id={id} label={fieldLabel(t, spec.id)} required={spec.required} hint={t('builder.required')}
              help={spec.type === 'boolean' ? undefined : spec.description}
              error={problem}>
         {control}

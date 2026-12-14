@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { capName } from '../../i18n/catalogue.js'
 import Icon from '../../ui/kit/Icon.jsx'
 
 /**
@@ -30,7 +31,9 @@ export default function WorkflowFigure({ catalogue }) {
 
   // Without a catalogue the figure still reads: it shows the SHAPE, with the
   // roles named instead of connector ids.
-  const name = (c, fallbackKey) => c?.name ?? t(fallbackKey)
+  // about.json names the connector in English; the catalogue says it in the
+  // reader's language and falls back to that name (i18n/catalogue.js).
+  const name = (c, fallbackKey) => (c ? capName(t, c.id, c.name) : t(fallbackKey))
   const id = (c) => c?.id ?? null
 
   return (

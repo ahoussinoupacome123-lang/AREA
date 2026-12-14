@@ -184,6 +184,33 @@ Shape, frozen with M8 and M9:
 }
 ```
 
+### `name` is English, and each client translates it
+
+Every `name` in this response is English, and parameters have **no `name` at
+all** — a client builds a parameter's label from its `id`. That is fine for the
+contract, which is an interface between programs, but the subject requires both
+clients to work in **two languages across the whole main flow**, and the builder
+is mostly catalogue text. Translating the chrome and leaving the catalogue in
+English leaves a French user reading "New mail received" and "Subject contains"
+on the only screen that matters.
+
+**Each client translates it, keyed by id.** The web client does this in
+`frontend/src/i18n/catalogue.js`: `cat.cap.<component id>` for an Action,
+REAction or condition, `cat.field.<param or published key>` for a parameter.
+A missing entry falls back to the server's own `name`, so a connector that
+lands before its wording still works and still appears — and
+`frontend/scripts/check-i18n.mjs` reads the server's connector sources and
+fails the build that added an id nobody translated.
+
+**Android will need the same table** the moment it grows a builder. Its strings
+are at parity today only because it does not yet render catalogue names.
+
+**Why not on the server.** Localising `about.json` means `Accept-Language` or a
+parallel `name_fr`, agreed by all three of us and sent by every client on every
+call. It is the right answer eventually and the wrong size of change two days
+before the MVP. If we do it later, the client tables become the fallback rather
+than being deleted.
+
 ### `pollable` — whether an Action can actually fire
 
 Added 2026-12-15, after three of the four Actions in the catalogue turned
