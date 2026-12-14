@@ -74,7 +74,8 @@
     "unsaved_title": "Modifications non enregistrées",
     "updated": "Modifications enregistrées.",
     "valid": "Le scénario est valide.",
-    "when": "Quand ceci arrive"
+    "when": "Quand ceci arrive",
+    "step_n": "l'étape {{n}}"
   },
   "common": {
     "actions": "Actions",
@@ -104,7 +105,8 @@
     "unknown": "Un problème est survenu.",
     "validation_failed": "Certaines informations saisies ne sont pas valides.",
     "workflow_invalid_structure": "Ce workflow ne respecte pas les règles : une condition a exactement deux branches, il y a au plus une condition, et les branches ne fusionnent pas.",
-    "workflow_undeclared_reference": "Cette étape utilise une valeur que l'étape précédente ne publie pas."
+    "workflow_undeclared_reference": "Cette étape utilise une valeur que l'étape précédente ne publie pas.",
+    "check_these": "Vérifiez {{fields}}."
   },
   "fake": {
     "banner": "Connecté à un faux serveur. Le vrai arrive avec M1 et M8 ; mettez VITE_USE_FAKE_API=false pour basculer.",

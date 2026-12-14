@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { availableRefs } from '../../builder/model.js'
+import { availableRefs, humanise } from '../../builder/model.js'
 import { Field, Input, Select } from '../kit/Field.jsx'
 
 /**
@@ -22,7 +22,7 @@ export default function ParamField({ draft, catalogue, nodeId, spec, value, onCh
           <input {...p} type="checkbox" className="checkbox"
                  checked={value === 'true'}
                  onChange={(e) => onChange(String(e.target.checked))} />
-          <span className="text-sm">{spec.description ?? spec.id}</span>
+          <span className="text-sm">{spec.description ?? humanise(spec.id)}</span>
         </label>
       )
     }
@@ -43,7 +43,9 @@ export default function ParamField({ draft, catalogue, nodeId, spec, value, onCh
 
   return (
     <div>
-      <Field id={id} label={spec.id} required={spec.required} hint={t('builder.required')}
+      {/* `subject_contains` is the server's parameter name, not a label a
+          user can read. */}
+      <Field id={id} label={humanise(spec.id)} required={spec.required} hint={t('builder.required')}
              help={spec.type === 'boolean' ? undefined : spec.description}
              error={problem}>
         {control}

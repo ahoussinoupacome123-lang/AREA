@@ -5,7 +5,7 @@ import {
   ApiError, createWorkflow, fetchAbout, getWorkflow, replaceWorkflow,
   setEnabled, validateWorkflow,
 } from '../api/client.js'
-import { errorKey, reasonKey } from '../api/errors.js'
+import { describeFields, errorKey, reasonKey } from '../api/errors.js'
 import {
   emptyDraft, findNode, fromWorkflow, humanise, indexCatalogue, newCondition,
   newReaction, serialise,
@@ -123,7 +123,21 @@ export default function WorkflowEditor() {
     if (e.details?.node_id) {
       setSelected(e.details.node_id)
     } else {
-      toast.error(t(reasonKey(e.details?.reason) ?? errorKey(e.code)))
+      // A refusal with no node to point at still has to say WHERE to look.
+      // VALIDATION_FAILED carries the offending paths, so they are named
+      // rather than swallowed behind "some of what you entered is not
+      // valid", which tells the user nothing they can act on.
+      const where = describeFields(e.details?.fields, {
+        step: (n) => t('builder.step_n', { n }),
+        trigger: t('builder.trigger'),
+        humanise,
+      })
+      const base = t(reasonKey(e.details?.reason) ?? errorKey(e.code))
+      toast.error(
+        where.length
+          ? `${base} ${t('errors.check_these', { fields: where.join(', ') })}`
+          : base,
+      )
     }
   }
 

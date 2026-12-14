@@ -74,7 +74,8 @@
     "unsaved_title": "Unsaved changes",
     "updated": "Changes saved.",
     "valid": "The workflow is valid.",
-    "when": "When this happens"
+    "when": "When this happens",
+    "step_n": "step {{n}}"
   },
   "common": {
     "actions": "Actions",
@@ -104,7 +105,8 @@
     "unknown": "Something went wrong.",
     "validation_failed": "Some of what you entered is not valid.",
     "workflow_invalid_structure": "This workflow does not follow the rules: a condition has exactly two branches, there is at most one condition, and branches do not merge.",
-    "workflow_undeclared_reference": "This step uses a value the earlier step does not publish."
+    "workflow_undeclared_reference": "This step uses a value the earlier step does not publish.",
+    "check_these": "Check {{fields}}."
   },
   "fake": {
     "banner": "Connected to a fake server. The real one arrives with M1 and M8; set VITE_USE_FAKE_API=false to switch.",

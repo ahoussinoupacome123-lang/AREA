@@ -49,3 +49,41 @@ const REASONS = new Set([
 /** Translation key for a structural reason, or null if we do not know it. */
 export const reasonKey = (reason) =>
   REASONS.has(reason) ? `reasons.${reason.toLowerCase()}` : null
+
+
+/**
+ * Turn the server's `details.fields` into something a person can act on.
+ *
+ * VALIDATION_FAILED arrives with paths and constraint names:
+ *
+ *   { "name": ["isNotEmpty"], "nodes.0.reaction_id": ["isString"] }
+ *
+ * On its own the client could only say "some of what you entered is not
+ * valid", which tells the user nothing about WHERE to look. The paths do
+ * carry that, so they are translated into "Name" and "Step 1 — Action".
+ *
+ * `step` and `trigger` are passed in already translated, because this file
+ * has no access to t().
+ */
+export function describeFields(fields, { step, trigger, humanise }) {
+  if (!fields || typeof fields !== 'object') return []
+  const seen = new Set()
+  const out = []
+  for (const path of Object.keys(fields)) {
+    let label
+    const inNode = /^nodes\.(\d+)(?:\.(.+))?$/.exec(path)
+    if (inNode) {
+      // The wire is 0-based; people count from one.
+      label = step(Number(inNode[1]) + 1)
+      if (inNode[2] && inNode[2] !== 'id' && inNode[2] !== 'type') {
+        label += ` — ${humanise(inNode[2])}`
+      }
+    } else if (path === 'trigger' || path.startsWith('trigger.')) {
+      label = trigger
+    } else {
+      label = humanise(path.split('.').pop())
+    }
+    if (!seen.has(label)) { seen.add(label); out.push(label) }
+  }
+  return out
+}
