@@ -48,8 +48,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private companion object {
-        /** Until M8 and M13 land. The real client is one edit away. */
-        const val USE_FAKE_SERVER = true
+        const val USE_FAKE_SERVER = false
     }
 }
 
