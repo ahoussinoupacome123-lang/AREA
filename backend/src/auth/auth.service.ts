@@ -11,8 +11,8 @@ import { APP_CONFIG, type AppConfig } from '../config/config';
 import { ApiError, ErrorCode } from '../common/errors';
 import { DUMMY_HASH, hashPassword, verifyPassword } from './password';
 import { USER_REPOSITORY, type UserRecord, type UserRepository } from './users.repository';
-import { confirmationMail } from '../mail/confirmation-mail';
-import { MailService } from '../mail/mail.service';
+import { alreadyRegisteredMail, confirmationMail } from '../mail/confirmation-mail';
+import { MailService, type Mail } from '../mail/mail.service';
 import type { Session, User } from './auth.dto';
 
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
@@ -60,10 +60,34 @@ export class AuthService {
    * Always succeeds from the caller's point of view, even when the email is
    * taken: answering "already registered" would let anyone test which emails
    * have an account.
+   *
+   * What it does NOT do any more is stay silent in that case. Answering 202
+   * and sending nothing is safe for the stranger and cruel to the owner of
+   * the address, who is then shown a screen asking for a code that was never
+   * sent — and whose resend button does nothing either, because a confirmed
+   * account needs no code. There is no way out of that screen and nothing
+   * says why. The caller still learns nothing; the address is told instead:
+   *
+   *   - account exists and is confirmed -> "you already have an account"
+   *   - account exists and is NOT confirmed -> a fresh code, so the person who
+   *     closed the page the first time can simply carry on
+   *
+   * This does mean register can send mail to an address the caller does not
+   * own, which is a spam vector bounded by the per-IP rate limit on /auth —
+   * the same trade every provider that does this makes.
    */
   async register(email: string, password: string): Promise<void> {
     email = normaliseEmail(email);
-    if (await this.users.findByEmail(email)) return;
+    const existing = await this.users.findByEmail(email);
+    if (existing) {
+      if (!this.config.requireConfirmation) return;
+      if (existing.confirmed) {
+        await this.trySend(alreadyRegisteredMail(existing.email, `${this.config.webUrl}/login`), existing.email);
+      } else {
+        await this.sendConfirmationCode(existing);
+      }
+      return;
+    }
 
     const user: UserRecord = {
       id: randomUUID(),
@@ -134,10 +158,20 @@ export class AuthService {
       user_id: user.id,
       expires_at: Date.now() + ttl * 1000,
     });
+    await this.trySend(confirmationMail(user.email, code, ttl), user.email);
+  }
+
+  /**
+   * Sends, and turns a failure into a log line.
+   *
+   * Every caller here has already answered 202 or is about to: a relay that is
+   * down must not become a 500 that tells the caller their address was new.
+   */
+  private async trySend(mail: Mail, to: string): Promise<void> {
     try {
-      await this.mail.send(confirmationMail(user.email, code, ttl));
+      await this.mail.send(mail);
     } catch (err) {
-      this.logger.error(`Could not send the confirmation code to ${user.email}: ${(err as Error).message}`);
+      this.logger.error(`Could not send mail to ${to}: ${(err as Error).message}`);
     }
   }
 

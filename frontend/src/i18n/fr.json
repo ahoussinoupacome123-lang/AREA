@@ -12,6 +12,7 @@
     "tagline": "Connectez vos services, puis laissez-les travailler pour vous."
   },
   "auth": {
+    "already_have_account": "Aucun code ne vous parvient ? Si cette adresse a déjà un compte, aucun code n'a été envoyé — votre messagerie n'y est pour rien.",
     "change_email": "Utiliser une autre adresse",
     "change_email_wait": "Changement d'adresse possible dans {{time}}",
     "check_your_mail": "Compte créé. Nous avons envoyé un code à six chiffres à votre adresse e-mail.",

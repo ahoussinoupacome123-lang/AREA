@@ -117,6 +117,10 @@ describe('AREA server (e2e)', () => {
     const creds = { email: 'Moise@Example.com', password: 'correct horse' };
     await http.post(`${V}/auth/register`).send(creds).expect(202);
     await http.post(`${V}/auth/register`).send(creds).expect(202); // no enumeration
+    // The second registration is answered identically and a SECOND code goes
+    // out, because the account from the first one was never confirmed: the
+    // person who closed the page can carry on instead of being stuck.
+    assert.match(String(lastCode()), /^[0-9]{6}$/);
 
     const notYet = await http.post(`${V}/auth/login`).send(creds).expect(403);
     assert.equal(notYet.body.error.code, 'AUTH_NOT_CONFIRMED');

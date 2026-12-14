@@ -12,6 +12,7 @@
     "tagline": "Connect your services, then let them work for you."
   },
   "auth": {
+    "already_have_account": "No code arriving? If this address already has an account, none was sent — there is nothing wrong with your mail.",
     "change_email": "Use a different address",
     "change_email_wait": "Change the address in {{time}}",
     "check_your_mail": "Account created. We sent a six-digit code to your email.",

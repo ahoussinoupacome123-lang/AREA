@@ -419,6 +419,25 @@ in until `POST /auth/confirm` accepts it. Registering through an identity provid
 | `POST /auth/confirm/resend` | `{ email }` | **202**, always |
 | `POST /auth/login` on an unconfirmed account | | **403 `AUTH_NOT_CONFIRMED`** |
 
+**Registering an address that already exists answers 202 and mails the
+address.** It used to answer 202 and send nothing, which is safe for a stranger
+and cruel to the owner: they are shown a screen asking for a code that was
+never sent, and the resend button does nothing either, because a confirmed
+account needs no code. There is no way out of that screen. So the caller still
+learns nothing and the address is told instead:
+
+| Existing account | What is sent |
+| --- | --- |
+| confirmed | "You already have an AREA account", with a link to sign in |
+| never confirmed | a fresh code, so whoever closed the page can carry on |
+
+The password on an existing account is **never** touched by a second
+registration — that would be account takeover with an email address as the only
+credential. This does let `register` send mail to an address the caller does not
+own, which is a spam vector bounded by the per-IP rate limit on `/auth`: the
+same trade every provider that does this makes. The web client also states the
+case on the code screen, to everyone, always, since the server will not.
+
 **A code rather than a link.** A link has to survive a mail client rewriting it and
 opens in whichever browser that client prefers, which on a phone is rarely the one
 the person registered in. Six digits are read on one device and typed on another.

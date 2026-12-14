@@ -150,6 +150,43 @@ describe('account confirmation by code', () => {
     assert.equal(session.user.confirmed, true);
   });
 
+  it('tells the address when it already has a confirmed account', async () => {
+    const { auth, outbox } = build();
+    await auth.confirm(EMAIL, await codeFor(auth, outbox));
+
+    // Registering it again: 202 to the caller, who learns nothing...
+    await auth.register(EMAIL, 'a completely different password');
+    // ...and a message to the owner, who would otherwise be stuck on a screen
+    // asking for a code that was never sent.
+    const mail = outbox.last();
+    assert.equal(mail.to, 'pacome@example.com');
+    assert.match(mail.subject, /already have an AREA account/);
+    assert.match(mail.text, /Sign in instead/);
+    // No code in it: a confirmed account has nothing to confirm.
+    assert.equal(outbox.codeOf(mail), undefined);
+
+    // And the password did not change — that would be account takeover.
+    const { session } = await auth.login(EMAIL, PASSWORD);
+    assert.equal(session.user.email, 'pacome@example.com');
+    await assert.rejects(
+      auth.login(EMAIL, 'a completely different password'),
+      (e: ApiError) => e.code === 'AUTH_INVALID_CREDENTIALS',
+    );
+  });
+
+  it('sends a fresh code when the existing account was never confirmed', async () => {
+    const { auth, outbox } = build();
+    const first = await codeFor(auth, outbox);
+
+    // Someone who closed the page and started again gets to carry on, rather
+    // than being told nothing and left with no way through.
+    await auth.register(EMAIL, PASSWORD);
+    const second = outbox.codeOf(outbox.last());
+    assert.match(second ?? '', /^[0-9]{6}$/);
+    assert.notEqual(second, first);
+    await auth.confirm(EMAIL, second!);
+  });
+
   it('skips the whole step when confirmation is turned off (dev)', async () => {
     const { auth, outbox } = build({ requireConfirmation: false });
     await auth.register(EMAIL, PASSWORD);

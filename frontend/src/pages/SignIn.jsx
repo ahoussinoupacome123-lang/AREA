@@ -250,6 +250,16 @@ export default function SignIn({ initialMode = 'login' }) {
               </p>
             )}
 
+            {/* The one hint someone stuck on this screen will get. Shown to
+                everyone, always, so it reveals nothing the server refuses to:
+                a person whose address already has an account is waiting for a
+                code that was never sent, and nothing else on this page would
+                ever tell them so. They are also mailed about it. */}
+            <p className="text-xs muted">
+              {t('auth.already_have_account')}{' '}
+              <Link className="link" to={paths.login}>{t('auth.sign_in')}</Link>
+            </p>
+
             <p className="auth-switch">
               {/* Both of these are disabled rather than hidden, and both say
                   what they are waiting for. A control that vanishes leaves
