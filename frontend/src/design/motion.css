@@ -249,3 +249,114 @@
     a.list-item:hover svg:last-child { transform: none; }
   }
 }
+
+/* ===========================================================================
+   THE SIGNAL — the one captivating moment on the public page.
+   ---------------------------------------------------------------------------
+   The hero figure draws a real automation: a trigger, a condition, two
+   branches. Static, it is a diagram. Moving, it is the product's claim —
+   "automations that run when you are not there" — demonstrated instead of
+   written.
+
+   A pulse travels the rail, and each node's marker lights as the pulse
+   reaches it. The timings are one cycle: 3.4s, inside the 2.5–4s a loop is
+   allowed, and it restarts on hover rather than running a second copy.
+
+   Everything here sits inside the no-preference query, so reduced motion
+   leaves the figure as the diagram it already was.
+   ========================================================================= */
+@media (prefers-reduced-motion: no-preference) {
+
+  /* The rail already exists as .wf-fig-run::before. This is a second, bright
+     segment riding it: a short gradient that falls from the trigger to the
+     fork and fades out. */
+  .wf-fig-run::after {
+    content: '';
+    position: absolute;
+    left: 11px; top: 14px;
+    width: 2px; height: 34px;
+    border-radius: var(--radius-pill);
+    background: linear-gradient(
+      to bottom,
+      transparent,
+      var(--brand) 35%,
+      var(--brand) 65%,
+      transparent
+    );
+    opacity: 0;
+    animation: wf-signal 3.4s var(--ease) infinite;
+    pointer-events: none;
+  }
+  /* `top` in percentages, not a translate in pixels: the rail itself ends at
+     `bottom: 50%`, so the pulse has to stop where the rail stops at whatever
+     height the figure happens to be. A pixel distance would be right at one
+     width and wrong at every other. */
+  @keyframes wf-signal {
+    0%   { top: 4%;  opacity: 0; }
+    8%   { top: 9%;  opacity: 1; }
+    42%  { top: 44%; opacity: 1; }
+    52%  { top: 50%; opacity: 0; }
+    100% { top: 50%; opacity: 0; }
+  }
+
+  /* Each marker lights as the pulse passes it. The delays are the pulse's
+     own timings, so the light tracks the signal rather than blinking on its
+     own schedule. */
+  .wf-fig-node::before {
+    animation: wf-arrive 3.4s var(--ease) infinite;
+  }
+  /* The run's children are, in order: trigger, condition, then the fork. */
+  .wf-fig-run > .wf-fig-node:nth-child(1)::before { animation-delay: 0.10s; }
+  .wf-fig-run > .wf-fig-node:nth-child(2)::before { animation-delay: 1.25s; }
+  @keyframes wf-arrive {
+    0%, 6%   { box-shadow: 0 0 0 2px currentColor; }
+    10%      { box-shadow: 0 0 0 2px currentColor, 0 0 0 6px color-mix(in srgb, currentColor 28%, transparent); }
+    26%      { box-shadow: 0 0 0 2px currentColor; }
+    100%     { box-shadow: 0 0 0 2px currentColor; }
+  }
+
+  /* The true branch takes the signal last: the crossbar brightens, then the
+     branch head. Reading order, not decoration. */
+  .wf-fig-branch[data-outcome='true'] .branch-glyph {
+    animation: wf-branch 3.4s var(--ease) infinite;
+    animation-delay: 1.9s;
+  }
+  @keyframes wf-branch {
+    0%, 4%  { transform: scale(1);    opacity: 0.85; }
+    12%     { transform: scale(1.35); opacity: 1; }
+    30%     { transform: scale(1);    opacity: 0.85; }
+    100%    { transform: scale(1);    opacity: 0.85; }
+  }
+
+  /* Hover restarts the cycle rather than layering a second one, so pointing
+     at the figure replays the run from the trigger. */
+  .wf-figure:hover .wf-fig-run::after,
+  .wf-figure:hover .wf-fig-node::before,
+  .wf-figure:hover .branch-glyph { animation-name: none; }
+  .wf-figure:hover .wf-fig-run::after { animation-name: wf-signal; }
+  .wf-figure:hover .wf-fig-node::before { animation-name: wf-arrive; }
+  .wf-figure:hover .wf-fig-branch[data-outcome='true'] .branch-glyph { animation-name: wf-branch; }
+
+  /* --- quieter touches, the rest of the public page -------------------- */
+
+  /* A link's underline draws from the left instead of appearing. */
+  .site-nav a:not(.btn)::after,
+  .site-footer a::after {
+    content: ''; display: block; height: 1px; margin-top: 2px;
+    background: currentColor;
+    transform: scaleX(0); transform-origin: left;
+    transition: transform var(--dur-base) var(--ease-out);
+  }
+  .site-nav a:not(.btn):hover::after,
+  .site-nav a:not(.btn):focus-visible::after,
+  .site-footer a:hover::after,
+  .site-footer a:focus-visible::after { transform: scaleX(1); }
+
+  /* The feature icon already scales on hover; give the card the 2px lift
+     the rest of the system uses so the whole tile answers the pointer. */
+  .feature, .how-step {
+    transition: transform var(--dur-base) var(--ease-out),
+                border-color var(--dur-instant) var(--ease);
+  }
+  .feature:hover, .how-step:hover { transform: translateY(-2px); }
+}
