@@ -102,6 +102,7 @@
       "drive.save_attachment": "Save a mail attachment to Drive",
       "github.comment_issue": "Comment on an issue",
       "github.issue_assigned": "An issue is assigned to me",
+      "github.label_issue": "Label an issue",
       "github.review_requested": "A pull request review is requested from me",
       "gmail.add_label": "Label a mail",
       "gmail.new_mail": "New mail received",

@@ -102,6 +102,7 @@
       "drive.save_attachment": "Enregistrer une pièce jointe dans Drive",
       "github.comment_issue": "Commenter un ticket",
       "github.issue_assigned": "Un ticket m'est assigné",
+      "github.label_issue": "Étiqueter un ticket",
       "github.review_requested": "Une revue de pull request m'est demandée",
       "gmail.add_label": "Étiqueter un mail",
       "gmail.new_mail": "Nouveau mail reçu",
