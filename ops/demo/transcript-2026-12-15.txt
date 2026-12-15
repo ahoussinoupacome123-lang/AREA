@@ -1,0 +1,58 @@
+Script started on 2026-12-15 01:59:44+01:00 [COMMAND="bash ops/demo/run-demo.sh" <not executed on terminal>]
+
+== 1. The stack answers
+   ok   GET /ping
+   ok   GET /about.json
+backup: Up 7 hours
+postgres: Up 7 hours (healthy)
+server: Up 21 minutes (healthy)
+web: Up About an hour (healthy)
+
+== 2. The catalogue the clients build themselves from
+   schema_version 1.2, 5 services, 4 Actions, 7 REActions, 3 conditions
+     Action    gmail.new_mail             pollable=True
+     Action    github.issue_assigned      pollable=True
+     Action    github.review_requested    pollable=True
+     Action    timer.weekly_at            pollable=True
+     REAction  gmail.send_mail
+     REAction  gmail.add_label
+     REAction  drive.save_attachment
+     REAction  calendar.create_event
+     REAction  github.comment_issue
+     REAction  discord.send_message
+     REAction  notion.create_page
+     conditions: text.contains, text.equals, number.gt
+
+== 3. The demo workflow, as the server stores it
+   trigger | trigger | gmail.new_mail | next=- | on_true=-
+   cond_1 | condition | text.contains | next=- | on_true=node_1
+   node_1 | reaction | gmail.send_mail | next=node_2 | on_true=-
+   node_2 | reaction | gmail.send_mail | next=- | on_true=-
+   ok   the workflow is switched on
+   runs so far: 4
+
+== 4. Two mails arrive: one urgent, one not
+sent: "AREA demo - urgent invoice from a client" -> 250 2.0.0 OK  1797296386 5b1f17b1804b1-4bd853ecdf7sm64555235e9.3 - gsmtp
+sent: "AREA demo - routine newsletter" -> 250 2.0.0 OK  1797296388 ffacd0b85a97d-4e90186eba5sm1575190f8f.6 - gsmtp
+
+== 5. The scheduler notices, with no client open
+   server-1  | [Nest] 1  - 12/15/2026, 12:59:05 AM     LOG [Hooks] workflow a28d0000-0000-4000-8000-000000000a28: new gmail.new_mail occurrence 1a27735cac89ffa4, starting a run
+   server-1  | [Nest] 1  - 12/15/2026, 12:59:20 AM     LOG [Hooks] workflow a28d0000-0000-4000-8000-000000000a28: new gmail.new_mail occurrence 1a27735d3c636c91, starting a run
+   server-1  | [Nest] 1  - 12/15/2026, 12:59:51 AM     LOG [Hooks] workflow a28d0000-0000-4000-8000-000000000a28: new gmail.new_mail occurrence 1a277367793639c0, starting a run
+   server-1  | [Nest] 1  - 12/15/2026, 12:59:51 AM     LOG [Hooks] workflow a28d0000-0000-4000-8000-000000000a28: new gmail.new_mail occurrence 1a2773670fed0a62, starting a run
+
+== 6. What the runs did
+   2026-12-15 00:59:51 | success | cond_1=success, node_1=success, node_2=success
+   2026-12-15 00:59:51 | success | cond_1=success
+   2026-12-15 00:59:21 | success | cond_1=success
+   2026-12-15 00:59:05 | success | cond_1=success, node_1=success, node_2=success
+
+== 7. Verdict
+   ok   a run took the TRUE branch: condition + two REActions
+   ok   a run took the FALSE branch and still succeeded
+   ok   no failed run
+
+   DEMO OK — trigger -> condition -> two REActions, from Compose.
+
+
+Script done on 2026-12-15 01:59:54+01:00 [COMMAND_EXIT_CODE="0"]
