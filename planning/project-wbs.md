@@ -115,6 +115,7 @@ Dated from the MVP (16/12) to the Final (17/01/2027):
 | F19 | Final planning artifacts reflecting what happened | 0.5 | all | Alexis | 11/01 → 15/01 |
 | F20 | Post-mortem | 1 | all | All | 11/01 → 15/01 |
 | F21 | Presentation, live demo script, fallback recording, rehearsal | 1.5 | F3, F20 | All | 11/01 → 15/01 |
+| F22 | `about.json` publishes a `pattern` and an `example` per parameter, and both builders enforce them | 1 | M9 | Pacome + Moïse | 17/12 → 23/12 |
 
 ## Critical path to the MVP
 
@@ -151,6 +152,23 @@ Clients and server are built in parallel. The OpenAPI description is the contrac
 | Murchid (mobile) | M8, M13 | Same: mock from the spec. The login screen can be built before the endpoint. |
 | Moïse (engine) | M10/M11 schema and repositories | In-memory repository behind the same interface until M11 lands |
 | Alexis (hooks M19) | M18 executor | Hook scheduler and dedup are testable alone against `hook_events` |
+
+
+### Known gaps carried out of the MVP
+
+Found while getting the MVP working on 14–15/12 and deliberately NOT fixed
+before the defence. Each is real, each is explainable, and none is a surprise.
+
+| Gap | Why it matters | Where it goes |
+| --- | --- | --- |
+| A parameter has no declared format. `Time` accepts "tomorrow", `Weekdays` accepts "monday"; the workflow saves and the trigger then **silently never fires**, because the connector returns "no occurrences" for anything it cannot parse — indistinguishable from "nothing happened yet" | Worse than an error: nothing tells the user. The fix belongs in the catalogue, not the client: hardcoding "Time means HH:MM" would name a connector inside a client built from `about.json` alone | **F22** |
+| `discord.send_message` cannot work. It sends the user's OAuth bearer token to `POST /channels/{id}/messages`, which Discord refuses — verified 15/12: 200 from `/users/@me`, 401 from the messages endpoint. It needs the app's **bot** token, a different auth model. The seeded workflows also pass channel *names* where a numeric id is wanted | One of the two REActions M22 counts as done | **F2** |
+| `drive.save_attachment` and `notion.create_page` are advertised in `about.json` and throw `NOT_IMPLEMENTED` | A jury that picks one watches it fail | **F2** |
+| `effect_claims` exists — table, repository, tests on both storages — and **nothing calls it**. The executor never claims an effect, so the engine's guarantee is *at most once per occurrence*, not *exactly once per node*, and a run interrupted by a crash is not resumed | ENG-RETRY advertises idempotency of side effects; the trigger half (`hook_events`) is real, the REAction half is not | **F14** |
+| A workflow stopped by the loop guard carries no reason a client can show — there is no field for one, so it simply appears disabled | The person is not told why their automation stopped | **F14** |
+| A 403 meaning "this Google API is not enabled in the project" maps to `SERVICE_NOT_CONNECTED`, so the user is told to reconnect a connection that is fine | Sends someone down the wrong path. Hit on 15/12 testing `calendar.create_event` | **F13** |
+| The Android client has no catalogue translation table. Its strings are at parity only because it does not render catalogue names yet | The two-language requirement covers the whole main flow on **both** clients | **F2** |
+| OIDC login answers 501, so SEC-AUTH's mobile criteria (redirect handling, authorization-code interception) cannot be shown | 2 catalogue points | **F1**, **F13** |
 
 ## Updates
 
