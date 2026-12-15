@@ -47,6 +47,17 @@ export interface AppConfig {
   retryBaseDelayMs: number;
   /** M19: how often the hook scheduler polls every enabled workflow's Action. */
   hookPollIntervalSeconds: number;
+  /**
+   * Loop guard: a workflow that starts more than this many runs inside
+   * loopGuardWindowSeconds is switched off. 0 turns the guard off entirely.
+   *
+   * It exists because a workflow can feed itself: a trigger on "mail from X
+   * about Y" whose REAction sends exactly such a mail produces a new, genuinely
+   * distinct occurrence every poll, so hook_events cannot help - each message
+   * really is new. One did this on 15/12 and sent ten mails in ninety seconds.
+   */
+  loopGuardRuns: number;
+  loopGuardWindowSeconds: number;
   isProduction: boolean;
 }
 
@@ -114,6 +125,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     retryAttempts: int('RETRY_ATTEMPTS', env.RETRY_ATTEMPTS, 3),
     retryBaseDelayMs: int('RETRY_BASE_DELAY_MS', env.RETRY_BASE_DELAY_MS, 1_000),
     hookPollIntervalSeconds: int('HOOK_POLL_INTERVAL_SECONDS', env.HOOK_POLL_INTERVAL_SECONDS, 15),
+    // 0 is allowed here and means "no guard", so int() cannot validate it.
+    loopGuardRuns: Number(env.LOOP_GUARD_RUNS ?? 10),
+    loopGuardWindowSeconds: int('LOOP_GUARD_WINDOW_SECONDS', env.LOOP_GUARD_WINDOW_SECONDS, 300),
     isProduction,
   };
 }

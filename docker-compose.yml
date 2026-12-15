@@ -83,6 +83,10 @@ services:
       MAIL_FROM: ${MAIL_FROM:-AREA <no-reply@area.local>}
       AUTH_RATE_LIMIT_PER_MINUTE: ${AUTH_RATE_LIMIT_PER_MINUTE:-10}
       HOOK_POLL_INTERVAL_SECONDS: ${HOOK_POLL_INTERVAL_SECONDS:-15}
+      # Loop guard: more runs than this inside the window and the workflow
+      # is switched off. 0 turns it off entirely.
+      LOOP_GUARD_RUNS: ${LOOP_GUARD_RUNS:-10}
+      LOOP_GUARD_WINDOW_SECONDS: ${LOOP_GUARD_WINDOW_SECONDS:-300}
       RETRY_ATTEMPTS: ${RETRY_ATTEMPTS:-3}
       RETRY_BASE_DELAY_MS: ${RETRY_BASE_DELAY_MS:-1000}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}

@@ -563,6 +563,33 @@ clients can see:
   environment variable. Named here so both clients can tell a user what "soon"
   means rather than inventing a number.
 
+### 8.3b A workflow that feeds itself is switched off
+
+A workflow can be its own trigger. "When mail arrives from X with *money* in
+the subject" whose REAction sends exactly such a mail to X produces a **new**
+message on every poll, so every occurrence id is new, so `hook_events` correctly
+lets each one through. The deduplication is working perfectly and the loop runs
+for ever. One did this on 15/12: ten runs and ten emails in ninety seconds.
+
+Nothing in the data distinguishes that from a genuinely busy mailbox, so the
+only honest signal is the rate. **A workflow that starts more than
+`LOOP_GUARD_RUNS` runs (10) inside `LOOP_GUARD_WINDOW_SECONDS` (300) is switched
+off**, and the reason is logged at error level. `LOOP_GUARD_RUNS=0` turns the
+guard off.
+
+**It switches the workflow off rather than quietly declining to poll it.** A
+workflow that reads "On" and is never polled is a lie told by the interface, and
+the person needs to know their automation was stopped. A missing or malformed
+limit means *no* guard rather than a guard that fires on everything: the failure
+mode of this code is switching off somebody's working automation, so it errs
+towards doing nothing.
+
+**What it does not do.** It cannot tell you *why*, because a workflow has no
+field to carry a reason — the client shows it as simply disabled. Giving a
+stopped workflow a reason the UI can show is the obvious next step. The count
+also lives in memory, so a server restart rebuilds it; a loop still running is
+caught again within one window.
+
 ### 8.4 Pagination
 
 **Cursor-based, on every collection, from the first endpoint.**
