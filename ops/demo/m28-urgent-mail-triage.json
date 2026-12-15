@@ -1,0 +1,45 @@
+{
+  "name": "MVP demo - urgent mail triage",
+  "enabled": false,
+  "trigger": {
+    "node_id": "trigger",
+    "action_id": "gmail.new_mail",
+    "params": {
+      "subject_contains": "AREA demo"
+    }
+  },
+  "nodes": [
+    {
+      "id": "cond_1",
+      "type": "condition",
+      "expression": "text.contains",
+      "params": {
+        "value": "{{ trigger.subject }}",
+        "needle": "urgent",
+        "case_sensitive": "false"
+      },
+      "on_true": "node_1"
+    },
+    {
+      "id": "node_1",
+      "type": "reaction",
+      "reaction_id": "gmail.send_mail",
+      "params": {
+        "to": "REPLACE_WITH_THE_CONNECTED_ADDRESS",
+        "subject": "Triage result: urgent",
+        "body": "Urgent mail detected.\nSubject: {{ trigger.subject }}\nFrom: {{ trigger.from }}"
+      },
+      "next": "node_2"
+    },
+    {
+      "id": "node_2",
+      "type": "reaction",
+      "reaction_id": "gmail.send_mail",
+      "params": {
+        "to": "REPLACE_WITH_THE_CONNECTED_ADDRESS",
+        "subject": "Triage log entry",
+        "body": "Logged message {{ trigger.message_id }}"
+      }
+    }
+  ]
+}
