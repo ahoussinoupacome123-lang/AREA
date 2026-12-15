@@ -36,7 +36,14 @@ export interface ProviderCall {
   /** The service id, for the message only. Never a token. */
   service: string;
   url: string;
-  method?: 'GET' | 'POST' | 'PATCH' | 'PUT';
+  /**
+   * Required, with no default. It used to default to POST, and every read
+   * call that forgot to say so was quietly sent as a POST — which is how
+   * `GET /gmail/v1/users/me/messages` became Gmail's SEND endpoint and
+   * answered 400 for a week. A default here cannot be safe in both
+   * directions, so there is none: the compiler asks instead.
+   */
+  method: 'GET' | 'POST' | 'PATCH' | 'PUT';
   accessToken: string;
   /** Sent as JSON when present. */
   body?: unknown;
@@ -61,7 +68,7 @@ export interface ProviderCall {
  * useful.
  */
 export async function callProvider(call: ProviderCall): Promise<Record<string, unknown>> {
-  const { service, url, method = 'POST', accessToken, body, headers = {} } = call;
+  const { service, url, method, accessToken, body, headers = {} } = call;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), PROVIDER_TIMEOUT_MS);
   let response: Response;

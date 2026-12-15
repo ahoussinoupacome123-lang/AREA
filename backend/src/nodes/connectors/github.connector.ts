@@ -29,6 +29,7 @@ export const github: Connector = {
       poll: async (ctx): Promise<Occurrence[]> => {
         const items = (await callProvider({
           service: 'github',
+          method: 'GET',
           url: `${API}/issues?filter=assigned&state=open&per_page=${MAX_PER_POLL}`,
           accessToken: await ctx.accessToken(),
           headers: GH_HEADERS,
@@ -76,6 +77,7 @@ export const github: Connector = {
         if (ctx.params.repo) q.push(`repo:${ctx.params.repo}`);
         const found = (await callProvider({
           service: 'github',
+          method: 'GET',
           url: `${API}/search/issues?per_page=${MAX_PER_POLL}&q=${encodeURIComponent(q.join(' '))}`,
           accessToken: await ctx.accessToken(),
           headers: GH_HEADERS,
@@ -112,7 +114,8 @@ export const github: Connector = {
         const number = assertNumber(ctx.params.number);
         await callProvider({
           service: 'github',
-          url: `https://api.github.com/repos/${repo}/issues/${number}/comments`,
+          method: 'POST',
+    url: `https://api.github.com/repos/${repo}/issues/${number}/comments`,
           accessToken: await ctx.accessToken(),
           body: { body: ctx.params.text },
           // GitHub asks for an explicit API version; without it the response

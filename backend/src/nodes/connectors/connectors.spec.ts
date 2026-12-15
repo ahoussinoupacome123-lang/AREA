@@ -10,6 +10,7 @@ import { ProviderError, callProvider } from './provider-call';
 import type { Connector, NodeContext } from '../node.types';
 import { google } from './google.connector';
 import { github } from './github.connector';
+import { discord } from './discord.connector';
 
 const ctx = (params: Record<string, string>): NodeContext => ({
   userId: 'user-1',
@@ -118,7 +119,7 @@ describe('callProvider error mapping (M22, feeds M27)', () => {
   };
   const failing = async (status: number) => {
     answering(status);
-    return callProvider({ service: 's', url: 'https://x/y', accessToken: 't' }).then(
+    return callProvider({ service: 's', method: 'GET', url: 'https://x/y', accessToken: 't' }).then(
       () => assert.fail(`${status} should have thrown`),
       (e: unknown) => e as ProviderError,
     );
@@ -144,7 +145,7 @@ describe('callProvider error mapping (M22, feeds M27)', () => {
 
   it('never puts the token in the message it raises', async () => {
     answering(500, 'boom');
-    await callProvider({ service: 's', url: 'https://x/y', accessToken: 'super-secret-token' }).then(
+    await callProvider({ service: 's', method: 'GET', url: 'https://x/y', accessToken: 'super-secret-token' }).then(
       () => assert.fail('should have thrown'),
       (e: ProviderError) => assert.ok(!e.message.includes('super-secret-token')),
     );
@@ -156,7 +157,7 @@ describe('callProvider error mapping (M22, feeds M27)', () => {
       seen = init;
       return new Response('{}', { status: 200 });
     }) as unknown as typeof fetch;
-    await callProvider({ service: 's', url: 'https://x/y', accessToken: 'tok', body: { a: 1 } });
+    await callProvider({ service: 's', method: 'POST', url: 'https://x/y', accessToken: 'tok', body: { a: 1 } });
     assert.equal((seen!.headers as Record<string, string>).Authorization, 'Bearer tok');
     assert.equal(seen!.body, '{"a":1}');
   });
@@ -165,7 +166,7 @@ describe('callProvider error mapping (M22, feeds M27)', () => {
     globalThis.fetch = (async () => {
       throw new TypeError('fetch failed');
     }) as typeof fetch;
-    await callProvider({ service: 's', url: 'https://x/y', accessToken: 't' }).then(
+    await callProvider({ service: 's', method: 'GET', url: 'https://x/y', accessToken: 't' }).then(
       () => assert.fail('should have thrown'),
       (e: ProviderError) => {
         assert.equal(e.retryable, true);
@@ -293,5 +294,70 @@ describe('hooks poll real providers (gmail.new_mail, github.*)', () => {
     }) as unknown as typeof fetch;
     await action(github, 'github.issue_assigned').poll!(ctx());
     assert.equal(sentHeaders['User-Agent'], 'AREA', 'the User-Agent names the product, never the user');
+  });
+});
+
+/**
+ * The bug these exist for: `callProvider` used to default to POST, and every
+ * read call that did not say otherwise was sent as one. `GET .../messages` is
+ * Gmail's list; POST to the same path is its SEND endpoint, so the hook
+ * answered 400 "'raw' RFC822 payload required" on every poll for a week while
+ * the unit tests stayed green — they stubbed callProvider itself, so nothing
+ * ever looked at the verb.
+ *
+ * These stub `fetch` instead, which is the only layer where the method is
+ * visible, and they assert it. A poll that reaches for POST now fails here.
+ */
+describe('pollers read with GET, senders write with POST', () => {
+  const realFetch = globalThis.fetch;
+  afterEach(() => { globalThis.fetch = realFetch; });
+
+  /** Records every request the connector makes. */
+  const record = (payload: unknown) => {
+    const seen: { url: string; method?: string }[] = [];
+    globalThis.fetch = (async (url: string, init: RequestInit) => {
+      seen.push({ url: String(url), method: init?.method });
+      return new Response(JSON.stringify(payload), { status: 200, headers: { 'content-type': 'application/json' } });
+    }) as unknown as typeof fetch;
+    return seen;
+  };
+
+  const ctx = (params: Record<string, string>) => ({
+    params,
+    accessToken: async () => 'tok',
+    now: new Date('2026-12-15T00:00:00Z'),
+  });
+
+  it('gmail.new_mail lists and reads with GET', async () => {
+    const gmail = google.actions.find((a) => a.id === 'gmail.new_mail')!;
+    const seen = record({ messages: [{ id: 'm1' }], payload: { headers: [], mimeType: 'text/plain' }, snippet: '' });
+    await gmail.poll!(ctx({ from: 'a@example.com', subject_contains: 'invoice' }) as never);
+    assert.ok(seen.length >= 1, 'the poll made no request at all');
+    for (const r of seen) assert.equal(r.method, 'GET', `${r.url} was not a GET`);
+    // And the list really is the list endpoint, not send.
+    assert.match(seen[0].url, /\/messages\?/);
+    assert.doesNotMatch(seen[0].url, /\/send/);
+  });
+
+  it('github pollers read with GET', async () => {
+    for (const id of ['github.issue_assigned', 'github.review_requested']) {
+      const action = github.actions.find((a) => a.id === id)!;
+      const seen = record({ items: [], total_count: 0 });
+      await action.poll!(ctx({ repo: 'owner/repo' }) as never);
+      for (const r of seen) assert.equal(r.method, 'GET', `${id}: ${r.url} was not a GET`);
+    }
+  });
+
+  it('the senders still POST', async () => {
+    const send = google.reactions.find((r) => r.id === 'gmail.send_mail')!;
+    const seen = record({ id: 'sent' });
+    await send.execute!(ctx({ to: 'a@example.com', subject: 's', body: 'b' }) as never);
+    assert.equal(seen[0].method, 'POST');
+    assert.match(seen[0].url, /\/messages\/send/);
+
+    const discordSend = discord.reactions[0];
+    const seen2 = record({});
+    await discordSend.execute!(ctx({ channel: '1', text: 'hi' }) as never);
+    assert.equal(seen2[0].method, 'POST');
   });
 });

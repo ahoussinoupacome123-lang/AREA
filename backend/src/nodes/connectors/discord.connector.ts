@@ -20,6 +20,7 @@ export const discord: Connector = {
       execute: async (ctx) => {
         await callProvider({
           service: 'discord',
+    method: 'POST',
           url: `${DISCORD_API}/channels/${ctx.params.channel}/messages`,
           accessToken: await ctx.accessToken(),
           body: { content: ctx.params.text },

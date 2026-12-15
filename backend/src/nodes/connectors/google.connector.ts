@@ -47,6 +47,7 @@ export const google: Connector = {
         const accessToken = await ctx.accessToken();
         const list = (await callProvider({
           service: 'google',
+          method: 'GET',
           url: `${GMAIL}/messages?maxResults=${MAX_PER_POLL}&q=${encodeURIComponent(q.join(' '))}`,
           accessToken,
         })) as { messages?: { id: string }[] };
@@ -57,6 +58,7 @@ export const google: Connector = {
           // above is therefore a cap on calls per poll as well.
           const full = (await callProvider({
             service: 'google',
+            method: 'GET',
             url: `${GMAIL}/messages/${encodeURIComponent(id)}?format=full`,
             accessToken,
           })) as GmailMessage;
@@ -83,6 +85,7 @@ export const google: Connector = {
       execute: async (ctx) => {
         await callProvider({
           service: 'google',
+          method: 'POST',
           url: 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send',
           accessToken: await ctx.accessToken(),
           body: { raw: rfc2822({ to: ctx.params.to, subject: ctx.params.subject, body: ctx.params.body }) },
