@@ -4,6 +4,39 @@ The milestone asks for a recording of the demo to fall back on, and a rehearsal.
 This folder holds **the server-side half, recorded and replayable**. The web and
 Android half needs a screen, so it needs one of you.
 
+## The video
+
+**`demo-2026-12-15.gif`** — 22 frames, about 12 seconds, 1020x604, 561 KB. It
+plays in any browser, in VLC, in Slack and in a slide, with no tooling. Open it
+and you watch the real demo run: the containers, the catalogue, the workflow as
+the server stores it, two mails going out, the scheduler picking them up **with
+no client open**, the runs with their per-node outcomes, and a green `DEMO OK`.
+
+It was built by `render-recording.py` from the terminal session below, so it is
+a drawing of a real run rather than a re-enactment. One frame per real burst of
+output, in the recorded order and pacing. **The single edit is that a wait
+longer than 2.2 s is shortened** — the demo spends up to two minutes waiting for
+a poll and nobody watches that. The timestamps printed inside the frames are the
+real ones, so the true elapsed time stays visible on screen.
+
+Rebuild it after a fresh run with:
+
+```sh
+ops/demo/run-demo.sh                       # or record a new session, below
+python3 ops/demo/render-recording.py recording-2026-12-15 demo-2026-12-15.gif
+```
+
+**It shows the server. It does not show the web client or the phone** — the
+machine that made it has no browser, no screen and no ffmpeg. That half still
+needs one of you with a screen recorder; see the last section.
+
+To capture a new session to render from:
+
+```sh
+script -q --log-timing ops/demo/new.timing --log-out ops/demo/new.cast \
+       -c "bash ops/demo/run-demo.sh"
+```
+
 ## What is already recorded
 
 `recording-2026-12-15.cast` with `recording-2026-12-15.timing` is a real
