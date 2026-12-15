@@ -115,11 +115,47 @@ export const github: Connector = {
         await callProvider({
           service: 'github',
           method: 'POST',
-    url: `https://api.github.com/repos/${repo}/issues/${number}/comments`,
+          url: `https://api.github.com/repos/${repo}/issues/${number}/comments`,
           accessToken: await ctx.accessToken(),
           body: { body: ctx.params.text },
           // GitHub asks for an explicit API version; without it the response
           // shape can change under us on their schedule rather than ours.
+          headers: { 'X-GitHub-Api-Version': '2022-11-28' },
+        });
+        return {};
+      },
+    },
+    {
+      id: 'github.label_issue',
+      name: 'Label an issue',
+      params: [
+        { id: 'repo', type: 'string', required: true },
+        { id: 'number', type: 'integer', required: true },
+        { id: 'labels', type: 'string', required: true },
+      ],
+      publishes: [],
+      /**
+       * Several labels at once, comma-separated, because triage usually adds
+       * more than one and a workflow that needs three nodes to add three
+       * labels is a workflow nobody builds. GitHub creates a label that does
+       * not exist yet, so this cannot fail for that reason.
+       */
+      execute: async (ctx) => {
+        const repo = assertRepo(ctx.params.repo);
+        const number = assertNumber(ctx.params.number);
+        const labels = String(ctx.params.labels ?? '')
+          .split(',')
+          .map((l) => l.trim())
+          .filter(Boolean);
+        if (labels.length === 0) {
+          throw new ProviderError(ErrorCode.VALIDATION_FAILED, false, 'at least one label is required', 400);
+        }
+        await callProvider({
+          service: 'github',
+          method: 'POST',
+          url: `https://api.github.com/repos/${repo}/issues/${number}/labels`,
+          accessToken: await ctx.accessToken(),
+          body: { labels },
           headers: { 'X-GitHub-Api-Version': '2022-11-28' },
         });
         return {};

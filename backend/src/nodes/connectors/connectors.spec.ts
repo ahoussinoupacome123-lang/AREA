@@ -361,3 +361,107 @@ describe('pollers read with GET, senders write with POST', () => {
     assert.equal(seen2[0].method, 'POST');
   });
 });
+
+/**
+ * The REActions implemented on 15/12 so that two services could each offer
+ * two of them, which is what Milestone 2 asks a demo workflow to contain.
+ * They stub `fetch`, so the verb, the URL and the body are all asserted.
+ */
+describe('the reactions added for the MVP demo', () => {
+  const realFetch = globalThis.fetch;
+  afterEach(() => { globalThis.fetch = realFetch; });
+
+  type Seen = { url: string; method?: string; body?: unknown };
+
+  /** Answers each call in turn, recording what was asked. */
+  const stub = (replies: unknown[]) => {
+    const seen: Seen[] = [];
+    let i = 0;
+    globalThis.fetch = (async (url: string, init: RequestInit) => {
+      seen.push({
+        url: String(url),
+        method: init?.method,
+        body: init?.body ? JSON.parse(String(init.body)) : undefined,
+      });
+      const reply = replies[Math.min(i++, replies.length - 1)];
+      return new Response(JSON.stringify(reply), { status: 200, headers: { 'content-type': 'application/json' } });
+    }) as unknown as typeof fetch;
+    return seen;
+  };
+  const ctx = (params: Record<string, string>) => ({ params, accessToken: async () => 'tok' }) as never;
+  const reaction = (connector: typeof google, id: string) => connector.reactions.find((r) => r.id === id)!;
+
+  it('gmail.add_label uses a system label as its own id, with no lookup', async () => {
+    const seen = stub([{}]);
+    await reaction(google, 'gmail.add_label').execute!(ctx({ message_id: 'm1', label: 'starred' }));
+    assert.equal(seen.length, 1, 'a system label needs no lookup call');
+    assert.equal(seen[0].method, 'POST');
+    assert.match(seen[0].url, /\/messages\/m1\/modify$/);
+    assert.deepEqual(seen[0].body, { addLabelIds: ['STARRED'] });
+  });
+
+  it('gmail.add_label resolves a user label by name', async () => {
+    const seen = stub([{ labels: [{ id: 'Label_9', name: 'Invoices' }] }, {}]);
+    await reaction(google, 'gmail.add_label').execute!(ctx({ message_id: 'm1', label: 'invoices' }));
+    assert.equal(seen[0].method, 'GET', 'the label list is a read');
+    assert.match(seen[0].url, /\/labels$/);
+    // Matched case-insensitively, and the ID went on the wire, not the name.
+    assert.deepEqual(seen[1].body, { addLabelIds: ['Label_9'] });
+  });
+
+  it('gmail.add_label creates a label that does not exist yet', async () => {
+    const seen = stub([{ labels: [] }, { id: 'Label_42' }, {}]);
+    await reaction(google, 'gmail.add_label').execute!(ctx({ message_id: 'm1', label: 'Brand new' }));
+    assert.equal(seen[1].method, 'POST');
+    assert.match(seen[1].url, /\/labels$/);
+    assert.equal((seen[1].body as { name: string }).name, 'Brand new');
+    assert.deepEqual(seen[2].body, { addLabelIds: ['Label_42'] });
+  });
+
+  it('gmail.add_label refuses an empty label instead of calling the provider', async () => {
+    const seen = stub([{}]);
+    await assert.rejects(
+      reaction(google, 'gmail.add_label').execute!(ctx({ message_id: 'm1', label: '  ' })),
+      (e: ProviderError) => e.code === 'VALIDATION_FAILED',
+    );
+    assert.equal(seen.length, 0, 'nothing should have been sent');
+  });
+
+  it('calendar.create_event computes the end from the duration', async () => {
+    const seen = stub([{ id: 'evt' }]);
+    await reaction(google, 'calendar.create_event').execute!(
+      ctx({ title: 'Review', start: '2026-12-16T09:00:00Z', duration: '45' }));
+    assert.equal(seen[0].method, 'POST');
+    const body = seen[0].body as { summary: string; start: { dateTime: string }; end: { dateTime: string } };
+    assert.equal(body.summary, 'Review');
+    assert.equal(body.start.dateTime, '2026-12-16T09:00:00.000Z');
+    assert.equal(body.end.dateTime, '2026-12-16T09:45:00.000Z');
+  });
+
+  it('calendar.create_event refuses a start that is not a date, and a duration that is not minutes', async () => {
+    const seen = stub([{}]);
+    const bad = reaction(google, 'calendar.create_event').execute!;
+    await assert.rejects(bad(ctx({ title: 'x', start: 'next tuesday', duration: '30' })),
+      (e: ProviderError) => e.code === 'VALIDATION_FAILED');
+    await assert.rejects(bad(ctx({ title: 'x', start: '2026-12-16T09:00:00Z', duration: '0' })),
+      (e: ProviderError) => e.code === 'VALIDATION_FAILED');
+    assert.equal(seen.length, 0);
+  });
+
+  it('github.label_issue sends every label in one call', async () => {
+    const seen = stub([{}]);
+    await reaction(github, 'github.label_issue').execute!(
+      ctx({ repo: 'owner/repo', number: '7', labels: 'bug, urgent ,,triage' }));
+    assert.equal(seen[0].method, 'POST');
+    assert.match(seen[0].url, /\/repos\/owner\/repo\/issues\/7\/labels$/);
+    // Trimmed, and the empty one between the commas dropped.
+    assert.deepEqual(seen[0].body, { labels: ['bug', 'urgent', 'triage'] });
+  });
+
+  it('github.label_issue refuses a repo that would address another repository', async () => {
+    const seen = stub([{}]);
+    await assert.rejects(reaction(github, 'github.label_issue').execute!(
+      ctx({ repo: 'owner/repo/../other', number: '7', labels: 'bug' })));
+    assert.equal(seen.length, 0);
+  });
+});

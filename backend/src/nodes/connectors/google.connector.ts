@@ -1,6 +1,7 @@
 // Google — one OAuth2 consent covers Gmail, Drive and Calendar (services.md).
 import { Connector, NodeNotImplementedError, Occurrence } from '../node.types';
-import { callProvider } from './provider-call';
+import { callProvider, ProviderError } from './provider-call';
+import { ErrorCode } from '../../common/errors';
 import { rfc2822 } from './mail';
 
 export const google: Connector = {
@@ -101,7 +102,33 @@ export const google: Connector = {
         { id: 'label', type: 'string', required: true },
       ],
       publishes: [],
-      execute: async () => { throw new NodeNotImplementedError('gmail.add_label'); },
+      /**
+       * Gmail labels a message by ID, not by name, so the name a person typed
+       * has to be resolved first. System labels (STARRED, IMPORTANT, UNREAD…)
+       * are their own id; a user label is looked up by name, and CREATED if it
+       * does not exist yet - which is what someone asking to label a mail
+       * "Invoices" means, rather than a failure telling them to go and make the
+       * label by hand first.
+       */
+      execute: async (ctx) => {
+        const accessToken = await ctx.accessToken();
+        const wanted = String(ctx.params.label ?? '').trim();
+        if (!wanted) {
+          throw new ProviderError(ErrorCode.VALIDATION_FAILED, false, 'a label is required', 400);
+        }
+        const id = SYSTEM_LABELS.has(wanted.toUpperCase())
+          ? wanted.toUpperCase()
+          : await labelId(accessToken, wanted);
+
+        await callProvider({
+          service: 'google',
+          method: 'POST',
+          url: `${GMAIL}/messages/${encodeURIComponent(String(ctx.params.message_id))}/modify`,
+          accessToken,
+          body: { addLabelIds: [id] },
+        });
+        return {};
+      },
     },
     {
       id: 'drive.save_attachment',
@@ -125,7 +152,34 @@ export const google: Connector = {
         { id: 'duration', type: 'integer', required: true, description: 'Minutes' },
       ],
       publishes: [],
-      execute: async () => { throw new NodeNotImplementedError('calendar.create_event'); },
+      /**
+       * `start` is an ISO 8601 instant and `duration` a number of minutes, so
+       * the end is computed here rather than asked for twice: two fields that
+       * must agree are two fields that can disagree.
+       */
+      execute: async (ctx) => {
+        const start = new Date(String(ctx.params.start));
+        if (Number.isNaN(start.getTime())) {
+          throw new ProviderError(ErrorCode.VALIDATION_FAILED, false, 'start is not a date', 400);
+        }
+        const minutes = Number(ctx.params.duration);
+        if (!Number.isFinite(minutes) || minutes <= 0) {
+          throw new ProviderError(ErrorCode.VALIDATION_FAILED, false, 'duration must be minutes', 400);
+        }
+        const end = new Date(start.getTime() + minutes * 60_000);
+        await callProvider({
+          service: 'google',
+          method: 'POST',
+          url: 'https://www.googleapis.com/calendar/v3/calendars/primary/events',
+          accessToken: await ctx.accessToken(),
+          body: {
+            summary: String(ctx.params.title ?? ''),
+            start: { dateTime: start.toISOString() },
+            end: { dateTime: end.toISOString() },
+          },
+        });
+        return {};
+      },
     },
   ],
 };
@@ -138,6 +192,33 @@ const GMAIL = 'https://gmail.googleapis.com/gmail/v1/users/me';
 /** Runs started by one poll. The scheduler runs them in order, so this is a
  *  bound on how long one poll can hold the queue. */
 const MAX_PER_POLL = 10;
+
+/** Labels whose id IS their name; everything else has to be looked up. */
+const SYSTEM_LABELS = new Set([
+  'INBOX', 'SPAM', 'TRASH', 'UNREAD', 'STARRED', 'IMPORTANT', 'SENT', 'DRAFT',
+]);
+
+/** The id of a user label with this name, creating it when it is missing. */
+async function labelId(accessToken: string, name: string): Promise<string> {
+  const list = (await callProvider({
+    service: 'google',
+    method: 'GET',
+    url: `${GMAIL}/labels`,
+    accessToken,
+  })) as { labels?: { id: string; name: string }[] };
+
+  const found = (list.labels ?? []).find((l) => l.name.toLowerCase() === name.toLowerCase());
+  if (found) return found.id;
+
+  const made = (await callProvider({
+    service: 'google',
+    method: 'POST',
+    url: `${GMAIL}/labels`,
+    accessToken,
+    body: { name, labelListVisibility: 'labelShow', messageListVisibility: 'show' },
+  })) as { id: string };
+  return made.id;
+}
 
 interface GmailPart {
   filename?: string;

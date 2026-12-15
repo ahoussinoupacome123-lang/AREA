@@ -176,7 +176,7 @@ describe('AREA server (e2e)', () => {
       { id: 'node_1', type: 'condition', expression: 'text.contains', params: { value: '{{ trigger.subject }}', needle: 'invoice' }, on_true: 'node_2', on_false: 'node_4' },
       { id: 'node_2', type: 'reaction', reaction_id: 'drive.save_attachment', params: { attachment_id: '{{ trigger.attachment_id }}', folder: 'Invoices' }, next: 'node_3' },
       { id: 'node_3', type: 'reaction', reaction_id: 'discord.send_message', params: { channel: 'general', text: 'Stored {{ node_2.file_url }}' } },
-      { id: 'node_4', type: 'reaction', reaction_id: 'gmail.add_label', params: { message_id: '{{ trigger.message_id }}', label: 'Other' } },
+      { id: 'node_4', type: 'reaction', reaction_id: 'notion.create_page', params: { database: 'Triage', title: '{{ trigger.subject }}', content: 'Not an invoice' } },
     ],
   };
 
@@ -190,7 +190,9 @@ describe('AREA server (e2e)', () => {
     assert.deepEqual(m.body.error.details, { reason: 'MERGE', node_id: 'node_3' });
 
     const crossBranch = structuredClone(invoice);
-    crossBranch.nodes[3].params!.message_id = '{{ node_2.file_id }}';
+    // node_4 sits on the FALSE branch and node_2 on the TRUE one, so this
+    // reference reaches across a branch that never ran.
+    crossBranch.nodes[3].params!.content = '{{ node_2.file_id }}';
     const c = await http.post(`${V}/workflows`).set(auth()).send(crossBranch).expect(422);
     assert.equal(c.body.error.code, 'WORKFLOW_UNDECLARED_REFERENCE');
     assert.equal(c.body.error.details.reason, 'SOURCE_NOT_BEFORE');
@@ -225,7 +227,7 @@ describe('AREA server (e2e)', () => {
 
     const res = await http.put(`${V}/workflows/${workflowId}/enabled`).set(auth()).send({ enabled: true }).expect(409);
     assert.equal(res.body.error.code, 'SERVICE_NOT_CONNECTED');
-    assert.deepEqual(res.body.error.details, { services: ['google', 'discord'] });
+    assert.deepEqual(res.body.error.details, { services: ['google', 'discord', 'notion'] });
   });
 
   it('runs the OAuth2 subscription flow on the server, with single-use state and PKCE (M21)', async () => {
@@ -256,7 +258,11 @@ describe('AREA server (e2e)', () => {
     const runs = await http.get(`${V}/runs?workflow_id=${workflowId}`).set(auth()).expect(200);
     const run = runs.body.items[0];
     assert.equal(run.workflow_id, workflowId);
-    assert.equal(run.outcome, 'failed'); // gmail.add_label is declared but not implemented yet (M22)
+    // notion.create_page is declared in about.json and still a stub, which is
+    // the point of this test: a node that cannot run must be REPORTED, not
+    // hidden. gmail.add_label used to play this part until it was implemented
+    // on 15/12 - if Notion lands too, move this to whatever is still a stub.
+    assert.equal(run.outcome, 'failed');
     assert.deepEqual(run.nodes, [
       { node_id: 'node_1', outcome: 'success', attempts: 1 },
       { node_id: 'node_4', outcome: 'failed', error_code: 'NOT_IMPLEMENTED', attempts: 1 },
