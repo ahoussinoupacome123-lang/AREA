@@ -4,7 +4,36 @@ The milestone asks for a recording of the demo to fall back on, and a rehearsal.
 This folder holds **the server-side half, recorded and replayable**. The web and
 Android half needs a screen, so it needs one of you.
 
-## The video
+## The web client's video
+
+**`web-demo-2026-12-15.webm`** — 56 seconds, 1024x640, 2.1 MB. Plays in any
+browser and in VLC. It is the **real application**, served by the web container
+and talking to the server on 8080: nothing here is a mock-up or a slide.
+
+In order: the public page, signing in, building a workflow from the catalogue
+the server published (trigger, a condition with its two branches, an action,
+with `{{ trigger.subject }}` references offered as chips), the server checking
+the shape, saving it, the services page, and the whole application switched to
+French.
+
+It is recorded by `record-web-demo.js`, which drives a real Chromium with
+Playwright. To re-record it:
+
+```sh
+npm init -y && npm i playwright && npx playwright install chromium   # outside the repo
+TAKE=take1 node ops/demo/record-web-demo.js
+```
+
+Playwright is deliberately NOT a dependency of the web client: it would add a
+browser download to every CI run for a file that is made once.
+
+It signs in as `demo@area.local`, a throwaway local account, so **no personal
+address appears in a committed video** — the first take showed a real mailbox in
+the sidebar, which is why that take was discarded. Create the account with the
+server's own hashing if your database does not have it (see the README in this
+folder for the snippet used).
+
+## The server's video
 
 **`demo-2026-12-15.gif`** — 22 frames, about 12 seconds, 1020x604, 561 KB. It
 plays in any browser, in VLC, in Slack and in a slide, with no tooling. Open it
