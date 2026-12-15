@@ -42,6 +42,14 @@ export const newCondition = (expression = '') =>
 
 /** Every node that runs before `target`, in run order. Only these may be referenced. */
 export function nodesBefore(draft, target) {
+  // Nothing runs before the trigger, so a trigger parameter can reference
+  // nothing at all — least of all the trigger's OWN published values, which is
+  // what this used to offer: the Time field of `timer.weekly_at` listed Date
+  // and Weekday, the two keys that step produces. Inserting one produced a
+  // workflow the server then refused with SOURCE_NOT_BEFORE, which is the
+  // builder offering a shape the engine rejects.
+  if (target === draft.trigger.node_id) return []
+
   const out = [{ node_id: draft.trigger.node_id, label: draft.trigger.action_id, componentId: draft.trigger.action_id, isTrigger: true }]
   const push = (n) => out.push({ node_id: n.node_id, label: n.reaction_id ?? n.expression, componentId: n.reaction_id })
   for (const s of draft.steps) { if (s.node_id === target) return out; push(s) }

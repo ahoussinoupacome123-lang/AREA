@@ -88,6 +88,13 @@ describe('availableRefs', () => {
     assert.ok(atSecond.includes('{{ node_1.file_url }}'), 'the step before it published this')
   })
 
+  it('offers NOTHING on the trigger: a step cannot reference its own output', () => {
+    const draft = draftWith({ ...newReaction('gmail.send_mail'), node_id: 'node_1' })
+    assert.deepEqual(availableRefs(draft, catalogue, 'trigger'), [])
+    // The bug this replaces: timer.weekly_at publishes Date and Weekday, and
+    // its own Time field offered both. The server refuses that workflow.
+  })
+
   it('filters by the type the parameter accepts', () => {
     const draft = draftWith({ ...newReaction('gmail.send_mail'), node_id: 'node_1' })
     assert.equal(availableRefs(draft, catalogue, 'node_1', 'integer').length, 0)
