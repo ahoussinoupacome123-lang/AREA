@@ -355,9 +355,13 @@ describe('pollers read with GET, senders write with POST', () => {
     assert.equal(seen[0].method, 'POST');
     assert.match(seen[0].url, /\/messages\/send/);
 
+    // Discord posts with the application's bot token and a numeric channel id
+    // (see the discord.send_message suite below for why).
+    process.env.DISCORD_BOT_TOKEN = 'bot-secret';
     const discordSend = discord.reactions[0];
     const seen2 = record({});
-    await discordSend.execute!(ctx({ channel: '1', text: 'hi' }) as never);
+    await discordSend.execute!(ctx({ channel: '123456789012345678', text: 'hi' }) as never);
+    delete process.env.DISCORD_BOT_TOKEN;
     assert.equal(seen2[0].method, 'POST');
   });
 });
@@ -462,6 +466,66 @@ describe('the reactions added for the MVP demo', () => {
     const seen = stub([{}]);
     await assert.rejects(reaction(github, 'github.label_issue').execute!(
       ctx({ repo: 'owner/repo/../other', number: '7', labels: 'bug' })));
+    assert.equal(seen.length, 0);
+  });
+});
+
+/**
+ * Discord posts with the application's BOT token.
+ *
+ * Found on 15/12: with the user's OAuth2 token the same credential gets 200
+ * from /users/@me and 401 from the messages endpoint, because Discord does not
+ * accept bearer tokens there. The connector had been counted as implemented
+ * since M22 and could never have worked.
+ */
+describe('discord.send_message', () => {
+  const realFetch = globalThis.fetch;
+  const realToken = process.env.DISCORD_BOT_TOKEN;
+  afterEach(() => {
+    globalThis.fetch = realFetch;
+    if (realToken === undefined) delete process.env.DISCORD_BOT_TOKEN;
+    else process.env.DISCORD_BOT_TOKEN = realToken;
+  });
+
+  const seen: { url: string; method?: string; auth?: string; body?: unknown }[] = [];
+  const stub = () => {
+    seen.length = 0;
+    globalThis.fetch = (async (url: string, init: RequestInit) => {
+      const h = init.headers as Record<string, string>;
+      seen.push({ url: String(url), method: init?.method, auth: h?.Authorization,
+                  body: init?.body ? JSON.parse(String(init.body)) : undefined });
+      return new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } });
+    }) as unknown as typeof fetch;
+  };
+  const send = discord.reactions[0].execute!;
+  const ctx = (params: Record<string, string>) => ({
+    params,
+    accessToken: async () => { throw new Error('the user token must NOT be used here'); },
+  }) as never;
+
+  it('sends the bot token under the Bot scheme, never the user token', async () => {
+    process.env.DISCORD_BOT_TOKEN = 'bot-secret';
+    stub();
+    await send(ctx({ channel: '123456789012345678', text: 'hello' }));
+    assert.equal(seen[0].method, 'POST');
+    assert.equal(seen[0].auth, 'Bot bot-secret');
+    assert.match(seen[0].url, /\/channels\/123456789012345678\/messages$/);
+    assert.deepEqual(seen[0].body, { content: 'hello' });
+  });
+
+  it('refuses a channel NAME before calling, which Discord would answer 404', async () => {
+    process.env.DISCORD_BOT_TOKEN = 'bot-secret';
+    stub();
+    await assert.rejects(send(ctx({ channel: 'general', text: 'hi' })),
+      (e: ProviderError) => e.code === 'VALIDATION_FAILED');
+    assert.equal(seen.length, 0, 'nothing should have been sent');
+  });
+
+  it('says what is missing when the server has no bot token', async () => {
+    delete process.env.DISCORD_BOT_TOKEN;
+    stub();
+    await assert.rejects(send(ctx({ channel: '123456789012345678', text: 'hi' })),
+      (e: ProviderError) => e.code === 'NOT_IMPLEMENTED');
     assert.equal(seen.length, 0);
   });
 });

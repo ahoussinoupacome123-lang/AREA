@@ -47,4 +47,9 @@
     <string name="err_validation_failed">Le serveur a refusé cette requête.</string>
     <string name="err_unreachable">Impossible de joindre le serveur. Vérifiez l\'adresse et votre réseau.</string>
     <string name="err_generic">Une erreur est survenue. Réessayez.</string>
+    <string name="lang_en">EN</string>
+    <string name="lang_fr">FR</string>
+    <string name="theme_system">Auto</string>
+    <string name="theme_light">Clair</string>
+    <string name="theme_dark">Sombre</string>
 </resources>

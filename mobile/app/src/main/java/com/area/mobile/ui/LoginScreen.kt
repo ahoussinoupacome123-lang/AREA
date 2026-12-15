@@ -16,6 +16,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.area.mobile.data.Language
+import com.area.mobile.data.ThemeChoice
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -40,6 +42,10 @@ import com.area.mobile.R
  */
 @Composable
 fun LoginScreen(
+    language: Language,
+    theme: ThemeChoice,
+    onLanguage: (Language) -> Unit,
+    onTheme: (ThemeChoice) -> Unit,
     email: String,
     password: String,
     state: LoginState,
@@ -55,6 +61,7 @@ fun LoginScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        SettingsBar(language, theme, onLanguage, onTheme)
         Text(
             text = stringResource(R.string.login_title),
             style = MaterialTheme.typography.headlineSmall,

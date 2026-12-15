@@ -563,6 +563,30 @@ clients can see:
   environment variable. Named here so both clients can tell a user what "soon"
   means rather than inventing a number.
 
+### 8.2c Discord posts with a bot token, not the user's
+
+Every other provider here takes the user's OAuth2 access token as a bearer
+token. **Discord does not for messages.** `POST /channels/{id}/messages` is a
+bot endpoint: with the user's token it answers **401**, while `/users/@me` with
+the same token answers 200 — measured on 15/12, which is how a REAction counted
+as implemented since M22 turned out never to have worked.
+
+So `discord.send_message` sends `Authorization: Bot <DISCORD_BOT_TOKEN>`, the
+application's own credential, configured per deployment.
+
+**The user's grant still matters.** The authorize call asks for the `bot` scope
+with the Send Messages permission, which is what installs the bot in *their*
+server; without connecting Discord there is nowhere to post. The connection is
+the permission, the bot token is the credential — they are not the same thing,
+and conflating them is what the first implementation did.
+
+**`channel` is a numeric id, not a name.** `general` is refused before the call,
+because Discord answers a name with a 404 that reads as "no such channel"
+rather than "wrong kind of value".
+
+Without `DISCORD_BOT_TOKEN` the REAction answers `NOT_IMPLEMENTED` and says what
+is missing, rather than failing with a 401 the user cannot act on.
+
 ### 8.3b A workflow that feeds itself is switched off
 
 A workflow can be its own trigger. "When mail arrives from X with *money* in

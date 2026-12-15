@@ -45,6 +45,13 @@ export interface ProviderCall {
    */
   method: 'GET' | 'POST' | 'PATCH' | 'PUT';
   accessToken: string;
+  /**
+   * How the token is presented. OAuth2 bearer tokens are the norm, but
+   * Discord's message endpoints refuse them: they take the application's BOT
+   * token under the `Bot` scheme instead. Defaults to Bearer, because that is
+   * what every other provider here wants.
+   */
+  authScheme?: 'Bearer' | 'Bot';
   /** Sent as JSON when present. */
   body?: unknown;
   headers?: Record<string, string>;
@@ -68,7 +75,7 @@ export interface ProviderCall {
  * useful.
  */
 export async function callProvider(call: ProviderCall): Promise<Record<string, unknown>> {
-  const { service, url, method, accessToken, body, headers = {} } = call;
+  const { service, url, method, accessToken, authScheme = 'Bearer', body, headers = {} } = call;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), PROVIDER_TIMEOUT_MS);
   let response: Response;
@@ -77,7 +84,7 @@ export async function callProvider(call: ProviderCall): Promise<Record<string, u
       method,
       signal: controller.signal,
       headers: {
-        Authorization: `Bearer ${accessToken}`,
+        Authorization: `${authScheme} ${accessToken}`,
         Accept: 'application/json',
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
         ...headers,

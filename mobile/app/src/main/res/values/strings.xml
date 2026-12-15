@@ -47,4 +47,9 @@
     <string name="err_validation_failed">The server refused that request.</string>
     <string name="err_unreachable">Cannot reach the server. Check the address and your network.</string>
     <string name="err_generic">Something went wrong. Try again.</string>
+    <string name="lang_en">EN</string>
+    <string name="lang_fr">FR</string>
+    <string name="theme_system">Auto</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
 </resources>

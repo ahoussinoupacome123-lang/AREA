@@ -12,6 +12,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.area.mobile.data.Language
+import com.area.mobile.data.ThemeChoice
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -34,6 +36,10 @@ import com.area.mobile.R
  */
 @Composable
 fun ServerAddressScreen(
+    language: Language,
+    theme: ThemeChoice,
+    onLanguage: (Language) -> Unit,
+    onTheme: (ThemeChoice) -> Unit,
     address: String,
     status: ServerStatus,
     onAddressChange: (String) -> Unit,
@@ -46,6 +52,7 @@ fun ServerAddressScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        SettingsBar(language, theme, onLanguage, onTheme)
         Text(
             text = stringResource(R.string.server_section),
             style = MaterialTheme.typography.titleLarge,

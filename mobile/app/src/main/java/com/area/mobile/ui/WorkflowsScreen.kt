@@ -16,6 +16,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.area.mobile.data.Language
+import com.area.mobile.data.ThemeChoice
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -41,11 +43,16 @@ import com.area.mobile.data.Workflow
  */
 @Composable
 fun WorkflowsScreen(
+    language: Language,
+    theme: ThemeChoice,
+    onLanguage: (Language) -> Unit,
+    onTheme: (ThemeChoice) -> Unit,
     state: WorkflowsState,
     onToggle: (Workflow, Boolean) -> Unit,
     onSignOut: () -> Unit,
 ) {
     Column(modifier = Modifier.safeDrawingPadding().fillMaxSize()) {
+        SettingsBar(language, theme, onLanguage, onTheme)
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp, 16.dp, 16.dp, 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,

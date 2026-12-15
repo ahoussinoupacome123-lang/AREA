@@ -1,9 +1,10 @@
 package com.area.mobile
 
+import android.content.Context
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -12,11 +13,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.area.mobile.data.ApiResult
+import com.area.mobile.data.AppSettings
 import com.area.mobile.data.AreaApi
 import com.area.mobile.data.FakeAreaApi
 import com.area.mobile.data.HttpAreaApi
+import com.area.mobile.data.Language
 import com.area.mobile.data.ServerConfig
 import com.area.mobile.data.SessionStore
+import com.area.mobile.data.ThemeChoice
 import com.area.mobile.data.Workflow
 import com.area.mobile.ui.LoginScreen
 import com.area.mobile.ui.LoginState
@@ -24,6 +28,8 @@ import com.area.mobile.ui.ServerAddressScreen
 import com.area.mobile.ui.ServerStatus
 import com.area.mobile.ui.WorkflowsScreen
 import com.area.mobile.ui.WorkflowsState
+import com.area.mobile.ui.theme.AreaTheme
+import java.util.Locale
 import kotlinx.coroutines.launch
 
 /**
@@ -38,13 +44,47 @@ import kotlinx.coroutines.launch
  */
 class MainActivity : ComponentActivity() {
 
+    /**
+     * The chosen language is applied BEFORE any resource is read, which is why
+     * it happens here and not in a composable: `stringResource` resolves
+     * against this context, so a locale set later would leave the first screen
+     * in the previous language.
+     */
+    override fun attachBaseContext(newBase: Context) {
+        val tag = AppSettings(newBase).language.tag
+        super.attachBaseContext(if (tag.isEmpty()) newBase else newBase.withLocale(tag))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val config = ServerConfig(applicationContext)
         val session = SessionStore(applicationContext)
+        val settings = AppSettings(applicationContext)
         val api: AreaApi = if (USE_FAKE_SERVER) FakeAreaApi() else HttpAreaApi(config, session)
 
-        setContent { MaterialTheme { AreaApp(config, session, api) } }
+        setContent {
+            // The theme is state: changing it recomposes. The language is not:
+            // resources are resolved from the context, so it takes a restart
+            // of this activity, which is what recreate() does.
+            var theme by remember { mutableStateOf(settings.theme) }
+            var language by remember { mutableStateOf(settings.language) }
+
+            AreaTheme(theme) {
+                AreaApp(
+                    config = config,
+                    session = session,
+                    api = api,
+                    language = language,
+                    theme = theme,
+                    onLanguage = {
+                        settings.language = it
+                        language = it
+                        recreate()
+                    },
+                    onTheme = { settings.theme = it; theme = it },
+                )
+            }
+        }
     }
 
     private companion object {
@@ -54,8 +94,24 @@ class MainActivity : ComponentActivity() {
 
 private enum class Screen { SERVER, LOGIN, WORKFLOWS }
 
+/** Applies a language tag to a context, for [MainActivity.attachBaseContext]. */
+private fun Context.withLocale(tag: String): Context {
+    val locale = Locale.forLanguageTag(tag)
+    Locale.setDefault(locale)
+    val config = Configuration(resources.configuration).apply { setLocale(locale) }
+    return createConfigurationContext(config)
+}
+
 @Composable
-private fun AreaApp(config: ServerConfig, session: SessionStore, api: AreaApi) {
+private fun AreaApp(
+    config: ServerConfig,
+    session: SessionStore,
+    api: AreaApi,
+    language: Language,
+    theme: ThemeChoice,
+    onLanguage: (Language) -> Unit,
+    onTheme: (ThemeChoice) -> Unit,
+) {
     // A phone that already knows its server and is signed in opens on the list.
     var screen by remember {
         mutableStateOf(
@@ -73,6 +129,10 @@ private fun AreaApp(config: ServerConfig, session: SessionStore, api: AreaApi) {
             var address by remember { mutableStateOf(config.address) }
             var status by remember { mutableStateOf<ServerStatus>(ServerStatus.Untested) }
             ServerAddressScreen(
+                language = language,
+                theme = theme,
+                onLanguage = onLanguage,
+                onTheme = onTheme,
                 address = address,
                 status = status,
                 onAddressChange = { address = it; status = ServerStatus.Untested },
@@ -99,6 +159,10 @@ private fun AreaApp(config: ServerConfig, session: SessionStore, api: AreaApi) {
             var password by remember { mutableStateOf("") }
             var state by remember { mutableStateOf<LoginState>(LoginState.Idle) }
             LoginScreen(
+                language = language,
+                theme = theme,
+                onLanguage = onLanguage,
+                onTheme = onTheme,
                 email = email,
                 password = password,
                 state = state,
@@ -134,6 +198,10 @@ private fun AreaApp(config: ServerConfig, session: SessionStore, api: AreaApi) {
             LaunchedEffect(Unit) { load() }
 
             WorkflowsScreen(
+                language = language,
+                theme = theme,
+                onLanguage = onLanguage,
+                onTheme = onTheme,
                 state = state,
                 onSignOut = {
                     session.clear()
