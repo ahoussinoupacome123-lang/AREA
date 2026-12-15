@@ -36,6 +36,35 @@ hand. Adding a connector changes no client code. That is ENG-EXT, and
 `pollable` is derived from whether a connector implements `poll()`, so the
 catalogue cannot claim a trigger the code cannot deliver.
 
+## 1b. Why React on the web, and native on the phone
+
+Two different answers, and they are not in tension.
+
+**The web client is React + Vite.** The builder is stateful interface — a chain
+of steps, an inspector bound to whichever one is selected, validation feedback
+arriving from the server — and writing that against the DOM by hand means
+writing our own state-to-DOM reconciliation. That is the thing React already
+is, so "no framework" would not have been less code, only less tested code. The
+recorded comparison in [tech-selection/frontend.md](tech-selection/frontend.md)
+is React against Vue, both taken to the same working screen: **58 against 47**
+on the weighted matrix, decided by the two criteria weighted highest — the
+node-editor ecosystem and the team's familiarity — rather than by bundle size,
+which the PoC measured and which mattered least.
+
+**The Android client is Kotlin + Compose, deliberately NOT React Native**,
+which was built and measured beside it
+([tech-selection/mobile.md](tech-selection/mobile.md)). It lost on security
+surface: React Native ships its JavaScript bundle **readable inside the APK**
+(`assets/index.android.bundle`, about 1 MB) and brings 859 npm packages to
+audit, while Kotlin reaches the Android Keystore directly instead of through a
+wrapper. For a client whose whole job is holding a session token on someone
+else's device, that is the criterion that decides it.
+
+So: one product, two clients, each written in what its platform actually
+rewards. What keeps them consistent is the contract and `about.json`, not a
+shared codebase — which is also why neither client had to change when a
+connector was added.
+
 ## 2. What a workflow is
 
 One **trigger** (an Action), then steps in order, with **at most one condition**
