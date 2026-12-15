@@ -318,9 +318,12 @@
   "settings": {
     "account": "Account",
     "appearance": "Appearance",
+    "download_apk": "Download the APK",
     "email_help": "Changing the address of an account is not available yet.",
     "lang_help": "Applies immediately, and is remembered on this device.",
     "lead": "Your account, and how this client behaves.",
+    "mobile": "Android client",
+    "mobile_help": "The phone app talks to the same server as this page. Install it on an Android device, enter this server address, and sign in with the same account.",
     "theme_help": "Matching the system follows your device, and changes with it."
   },
   "site": {

@@ -318,9 +318,12 @@
   "settings": {
     "account": "Compte",
     "appearance": "Apparence",
+    "download_apk": "Télécharger l'APK",
     "email_help": "Changer l’adresse d’un compte n’est pas encore possible.",
     "lang_help": "S’applique immédiatement, et est retenu sur cet appareil.",
     "lead": "Votre compte, et le comportement de ce client.",
+    "mobile": "Client Android",
+    "mobile_help": "L'application mobile utilise le même serveur que cette page. Installez-la sur un appareil Android, saisissez cette adresse de serveur, puis connectez-vous avec le même compte.",
     "theme_help": "Suivre le système reprend le réglage de votre appareil, et change avec lui."
   },
   "site": {

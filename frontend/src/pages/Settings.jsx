@@ -100,6 +100,26 @@ export default function Settings() {
           </div>
         </div>
       </section>
+
+      {/* The subject requires the web client to offer the Android APK. A plain
+          <a download>, not a fetch: the browser has to hand the file to the
+          phone's package installer, which a blob URL does not do. The file is
+          served from public/, so it is part of the built site rather than
+          something a separate step has to remember to copy. */}
+      <section className="card section" aria-labelledby="set-mobile">
+        <div className="card-head"><h2 className="card-title" id="set-mobile">{t('settings.mobile')}</h2></div>
+        <div className="card-body stack" style={{ gap: 'var(--space-4)' }}>
+          <p className="text-sm muted" style={{ margin: 0, maxWidth: 'var(--measure)' }}>
+            {t('settings.mobile_help')}
+          </p>
+          <div>
+            <a className="btn btn-primary" href="/client.apk" download>
+              <Icon name="external" size={15} />
+              {t('settings.download_apk')}
+            </a>
+          </div>
+        </div>
+      </section>
     </div>
   )
 }
