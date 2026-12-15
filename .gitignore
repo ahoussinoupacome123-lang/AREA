@@ -11,6 +11,12 @@ dist/
 build/
 target/
 *.apk
+# ...except the one the web client hands out. The subject requires the web
+# client to offer the APK, so a fresh clone has to serve it: if it is built
+# rather than committed, `docker compose up` on a clean machine produces a
+# site whose download link 404s. Rebuild it with mobile/build-apk.sh and copy
+# it here whenever the Android client changes.
+!frontend/public/client.apk
 *.aab
 
 # Environment and secrets
